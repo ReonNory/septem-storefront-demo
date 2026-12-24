@@ -7,11 +7,12 @@ import {
   updateUserRoleByAdmin,
 } from "@/lib/ordersApi";
 import { USER_ROLE_META, type UserRole } from "@/lib/config";
-import SetupBanner from "./SetupBanner";
+import { useHydrated } from "./useHydrated";
 
-const ALL_ROLES: UserRole[] = ["customer", "support", "admin", "serviceer"];
+const ALL_ROLES: UserRole[] = ["customer", "support", "admin", "booster"];
 
 export default function StaffUsersView() {
+  const hydrated = useHydrated();
   const auth = useStore($auth);
   const [profiles, setProfiles] = useState<UserProfile[]>([]);
   const [draftRoles, setDraftRoles] = useState<Record<string, UserRole>>({});
@@ -38,15 +39,15 @@ export default function StaffUsersView() {
   };
 
   useEffect(() => {
-    if (!auth.initialized) return;
+    if (!hydrated || !auth.initialized) return;
     if (!auth.user || !admin) {
       setLoading(false);
       return;
     }
     void loadProfiles();
-  }, [auth.initialized, auth.user?.id, admin]);
+  }, [hydrated, auth.initialized, auth.user?.id, admin]);
 
-  if (!auth.initialized) {
+  if (!hydrated || !auth.initialized) {
     return (
       <div className="mx-auto max-w-[1040px] px-[24px] py-[40px] text-slate-400">
         Checking permissions...
@@ -56,12 +57,14 @@ export default function StaffUsersView() {
 
   if (!auth.user) {
     return (
-      <div className="mx-auto max-w-[680px] px-[24px] py-[44px] space-y-[20px]">
-        <SetupBanner />
+      <div className="mx-auto max-w-[680px] px-[24px] py-[44px]">
         <div className="rounded-[12px] border border-white/10 bg-[#111827]/80 p-[32px] text-center">
           <h1 className="text-[24px] font-extrabold text-white">
             Admin Sign-In Required
           </h1>
+          <p className="mt-[6px] text-[14px] text-slate-400">
+            Switch to Admin via the DEMO pill at bottom-left to manage roles.
+          </p>
           <a
             href="/login?next=/staff/users"
             className="mt-[18px] inline-block rounded-full bg-[#D9A33A] px-[24px] py-[10px] text-[14px] font-bold text-[#181104] hover:bg-[#F0C75E]"
@@ -79,11 +82,10 @@ export default function StaffUsersView() {
         <div className="rounded-[12px] border border-rose-400/35 bg-rose-500/10 p-[30px] text-center">
           <ShieldAlert className="mx-auto h-[36px] w-[36px] text-rose-300" />
           <h1 className="mt-[12px] text-[22px] font-extrabold text-white">
-            Admin Only · Admin Only可访问
+            Admin Only
           </h1>
           <p className="mt-[8px] text-[14px] text-rose-200">
-            Account &amp; role management is restricted to Admin (主控). Support (客服)
-            accounts can manage orders but cannot manage user accounts.
+            Account &amp; role management is restricted to Admins. Support accounts can manage orders but cannot access user accounts or assign roles.
           </p>
           <div className="mt-[20px] flex justify-center gap-[10px]">
             <a
@@ -142,10 +144,10 @@ export default function StaffUsersView() {
         <div>
           <h1 className="flex items-center gap-[10px] text-[28px] font-extrabold text-white">
             <Users className="h-[26px] w-[26px] text-[#F0C75E]" />
-            Account Roles · Admin User Management
+            Account Roles
           </h1>
           <p className="mt-[4px] text-[13px] text-slate-400">
-            Assign Admin (主控), Support (客服), Customer (客户), or Serviceer (预留) roles.
+            Assign Admin, Support, Customer, or Coach roles (enforced via RLS in production).
           </p>
         </div>
 
@@ -185,7 +187,7 @@ export default function StaffUsersView() {
                     <span
                       className={`rounded-full border px-[9px] py-[1px] text-[11px] font-bold ${roleMeta.badgeClass}`}
                     >
-                      {roleMeta.label} · {roleMeta.labelZh}
+                      {roleMeta.label}
                     </span>
                     {isSelf && (
                       <span className="rounded bg-white/10 px-[6px] py-[1px] text-[10px] font-semibold text-slate-300">
@@ -195,7 +197,7 @@ export default function StaffUsersView() {
                   </div>
                   <div className="mt-[4px] text-[12px] text-slate-400">
                     {p.email}
-                    {p.discord_username ? ` · Discord: ${p.discord_username}` : ""}
+                    {p.discord_username ? ` · Handle: ${p.discord_username}` : ""}
                     {" · "}Joined {new Date(p.created_at).toLocaleDateString()}
                   </div>
                 </div>
@@ -214,7 +216,7 @@ export default function StaffUsersView() {
                   >
                     {ALL_ROLES.map((r) => (
                       <option key={r} value={r}>
-                        {USER_ROLE_META[r].label} ({USER_ROLE_META[r].labelZh})
+                        {USER_ROLE_META[r].label}
                       </option>
                     ))}
                   </select>

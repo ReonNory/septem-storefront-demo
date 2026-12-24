@@ -177,7 +177,7 @@ export default function AccountView() {
           >
             <ShieldCheck className="h-[22px] w-[22px] text-[#F0C75E]" />
             <h2 className="mt-[12px] text-[17px] font-bold text-[#F0C75E]">
-              Staff Orders / 客服订单后台
+              Staff Orders Console
             </h2>
             <p className="mt-[4px] text-[13px] text-slate-300">
               View all customer orders, update status, and confirm custom quote prices.
@@ -192,7 +192,7 @@ export default function AccountView() {
           >
             <Users className="h-[22px] w-[22px] text-indigo-300" />
             <h2 className="mt-[12px] text-[17px] font-bold text-indigo-200">
-              Account Roles / 主控账号管理
+              Account Roles (Admin)
             </h2>
             <p className="mt-[4px] text-[13px] text-slate-300">
               Admin only: view registered users and assign support / admin roles.

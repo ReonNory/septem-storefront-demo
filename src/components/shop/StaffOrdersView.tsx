@@ -19,13 +19,13 @@ import {
   formatMoney,
   ORDER_STATUS_LIST,
   ORDER_STATUS_META,
-  QUOTE_NOTE_ZH,
   QUOTE_PLACEHOLDER,
   type OrderStatus,
 } from "@/lib/config";
-import SetupBanner from "./SetupBanner";
+import { useHydrated } from "./useHydrated";
 
 export default function StaffOrdersView() {
+  const hydrated = useHydrated();
   const auth = useStore($auth);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all");
@@ -33,13 +33,11 @@ export default function StaffOrdersView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Per-order draft status & staff_note
   const [draftStatus, setDraftStatus] = useState<Record<string, OrderStatus>>({});
   const [draftNote, setDraftNote] = useState<Record<string, string>>({});
   const [savingOrderId, setSavingOrderId] = useState<string | null>(null);
   const [savedOrderId, setSavedOrderId] = useState<string | null>(null);
 
-  // Per-item draft quote price
   const [draftPrice, setDraftPrice] = useState<Record<string, string>>({});
   const [savingItemId, setSavingItemId] = useState<string | null>(null);
 
@@ -78,33 +76,32 @@ export default function StaffOrdersView() {
   };
 
   useEffect(() => {
-    if (!auth.initialized) return;
+    if (!hydrated || !auth.initialized) return;
     if (!auth.user || !staff) {
       setLoading(false);
       return;
     }
     void loadOrders(statusFilter);
-  }, [auth.initialized, auth.user?.id, staff, statusFilter]);
+  }, [hydrated, auth.initialized, auth.user?.id, staff, statusFilter]);
 
-  if (!auth.initialized) {
+  if (!hydrated || !auth.initialized) {
     return (
       <div className="mx-auto max-w-[1180px] px-[24px] py-[40px] text-slate-400">
-        Loading staff portal...
+        Loading staff console...
       </div>
     );
   }
 
   if (!auth.user) {
     return (
-      <div className="mx-auto max-w-[680px] px-[24px] py-[44px] space-y-[20px]">
-        <SetupBanner />
+      <div className="mx-auto max-w-[680px] px-[24px] py-[44px]">
         <div className="rounded-[12px] border border-white/10 bg-[#111827]/80 p-[32px] text-center">
           <ShieldCheck className="mx-auto h-[34px] w-[34px] text-[#F0C75E]" />
           <h1 className="mt-[12px] text-[24px] font-extrabold text-white">
             Staff Sign-In Required
           </h1>
           <p className="mt-[6px] text-[14px] text-slate-400">
-            Sign in with a support or admin account to manage orders.
+            Switch to Support or Admin via the DEMO pill at bottom-left to manage orders.
           </p>
           <a
             href="/login?next=/staff/orders"
@@ -122,10 +119,10 @@ export default function StaffOrdersView() {
       <div className="mx-auto max-w-[680px] px-[24px] py-[44px]">
         <div className="rounded-[12px] border border-rose-400/35 bg-rose-500/10 p-[28px] text-center">
           <h1 className="text-[22px] font-extrabold text-white">
-            Access Denied · 无权限访问
+            Access Denied
           </h1>
           <p className="mt-[8px] text-[14px] text-rose-200">
-            This portal is restricted to Support (客服) and Admin (主控) accounts.
+            This console is restricted to Support and Admin accounts. Use the DEMO pill at bottom-left to switch roles.
           </p>
           <a
             href="/account"
@@ -194,10 +191,10 @@ export default function StaffOrdersView() {
         <div>
           <span className="inline-flex items-center gap-[6px] rounded-full border border-[#F0C75E]/40 bg-[#F0C75E]/10 px-[10px] py-[3px] text-[11px] font-bold text-[#F0C75E]">
             <ShieldCheck className="h-[13px] w-[13px]" />
-            {admin ? "Admin · 主控" : "Support · 客服"}
+            {admin ? "Admin" : "Support"}
           </span>
           <h1 className="mt-[8px] text-[28px] font-extrabold text-white">
-            Staff Orders · 客服订单后台
+            Staff Orders Console
           </h1>
         </div>
 
@@ -208,7 +205,7 @@ export default function StaffOrdersView() {
               className="inline-flex items-center gap-[6px] rounded-full border border-indigo-400/40 bg-indigo-500/15 px-[15px] py-[8px] text-[12px] font-bold text-indigo-200 hover:bg-indigo-500/25"
             >
               <Users className="h-[14px] w-[14px]" />
-              Account Roles · 账号管理
+              Account Roles
             </a>
           )}
           <button
@@ -222,7 +219,6 @@ export default function StaffOrdersView() {
         </div>
       </div>
 
-      {/* 筛选 + 搜索 */}
       <div className="mt-[22px] flex flex-wrap items-center justify-between gap-[12px]">
         <div className="flex flex-wrap gap-[6px]">
           <button
@@ -234,7 +230,7 @@ export default function StaffOrdersView() {
                 : "border-white/15 bg-white/[0.03] text-slate-300 hover:border-white/30"
             }`}
           >
-            All · 全部
+            All
           </button>
           {ORDER_STATUS_LIST.map((st) => {
             const meta = ORDER_STATUS_META[st];
@@ -262,7 +258,7 @@ export default function StaffOrdersView() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search Order ID, Discord, Character..."
+            placeholder="Search Order ID, Handle, Region..."
             className="w-full rounded-full border border-white/15 bg-[#111827] py-[8px] pl-[34px] pr-[14px] text-[16px] text-white outline-none focus:border-[#F0C75E]/60 sm:py-[7px] sm:text-[13px]"
           />
         </div>
@@ -289,7 +285,6 @@ export default function StaffOrdersView() {
                 key={order.id}
                 className="rounded-[12px] border border-white/10 bg-[#111827]/85 p-[16px] sm:p-[20px]"
               >
-                {/* 订单头部 */}
                 <div className="flex flex-wrap items-center justify-between gap-[10px] border-b border-white/10 pb-[12px]">
                   <div className="flex flex-wrap items-center gap-[10px]">
                     <span className="font-mono text-[16px] font-extrabold text-[#F0C75E]">
@@ -298,11 +293,11 @@ export default function StaffOrdersView() {
                     <span
                       className={`rounded-full border px-[10px] py-[2px] text-[11px] font-bold ${stMeta.badgeClass}`}
                     >
-                      {stMeta.label} · {stMeta.labelZh}
+                      {stMeta.label}
                     </span>
                     {order.has_quote_items && (
                       <span className="rounded-full border border-[#F0C75E]/40 bg-[#F0C75E]/15 px-[9px] py-[2px] text-[11px] font-bold text-[#F0C75E]">
-                        有待改价面议项
+                        Pending Quote
                       </span>
                     )}
                   </div>
@@ -311,18 +306,17 @@ export default function StaffOrdersView() {
                   </span>
                 </div>
 
-                {/* 客户信息 + 金额 */}
                 <div className="mt-[12px] grid gap-[10px] rounded-[8px] bg-black/25 p-[12px] text-[13px] sm:grid-cols-2 lg:grid-cols-4">
                   <div>
-                    <span className="block text-[11px] text-slate-400">Character / 角色</span>
+                    <span className="block text-[11px] text-slate-400">Player Handle</span>
                     <span className="font-bold text-white">{order.character_name}</span>
                   </div>
                   <div>
-                    <span className="block text-[11px] text-slate-400">Server / 区服</span>
+                    <span className="block text-[11px] text-slate-400">Region</span>
                     <span className="font-bold text-white">{order.server_region}</span>
                   </div>
                   <div>
-                    <span className="block text-[11px] text-slate-400">Discord</span>
+                    <span className="block text-[11px] text-slate-400">Contact</span>
                     <span className="font-bold text-[#9BA5FF]">{order.discord_username}</span>
                   </div>
                   <div>
@@ -349,7 +343,6 @@ export default function StaffOrdersView() {
                   </p>
                 )}
 
-                {/* 订单明细（面议项可由客服直接修改价格） */}
                 <div className="mt-[14px] space-y-[8px]">
                   {order.order_items.map((it) => {
                     const awaitingQuote = it.is_quote && !it.price_confirmed;
@@ -380,9 +373,7 @@ export default function StaffOrdersView() {
                                   : "bg-[#4EB80D]/20 text-[#7AE835]"
                               }`}
                             >
-                              {awaitingQuote
-                                ? `${QUOTE_PLACEHOLDER} · ${QUOTE_NOTE_ZH}`
-                                : "已确认报价"}
+                              {awaitingQuote ? `${QUOTE_PLACEHOLDER} · Awaiting Quote` : "Quote Confirmed"}
                             </span>
                           )}
                         </div>
@@ -402,19 +393,17 @@ export default function StaffOrdersView() {
                                     [it.id]: e.target.value,
                                   }))
                                 }
-                                placeholder="输入单价"
+                                placeholder="Unit price"
                                 className="w-full rounded-[6px] border border-[#F0C75E]/40 bg-[#111827] py-[6px] pl-[22px] pr-[8px] text-[16px] font-bold text-white outline-none focus:border-[#F0C75E] sm:w-[112px] sm:py-[5px] sm:text-[12px]"
                               />
                             </div>
                             <button
                               type="button"
                               disabled={savingItemId === it.id}
-                              onClick={() =>
-                                void handleConfirmQuotePrice(order.id, it.id)
-                              }
+                              onClick={() => void handleConfirmQuotePrice(order.id, it.id)}
                               className="shrink-0 cursor-pointer rounded-[6px] bg-[#D9A33A] px-[12px] py-[7px] text-[12px] font-extrabold text-[#181104] hover:bg-[#F0C75E] disabled:opacity-50 sm:px-[10px] sm:py-[5px] sm:text-[11px]"
                             >
-                              {savingItemId === it.id ? "..." : "确认修改价格"}
+                              {savingItemId === it.id ? "..." : "Confirm Price"}
                             </button>
                           </div>
                         ) : (
@@ -427,11 +416,10 @@ export default function StaffOrdersView() {
                   })}
                 </div>
 
-                {/* 状态更新与客服备注 */}
                 <div className="mt-[14px] flex flex-col gap-[10px] border-t border-white/10 pt-[14px] lg:flex-row lg:items-center">
                   <div className="flex min-w-0 items-center gap-[8px]">
                     <label className="shrink-0 text-[12px] font-bold text-slate-400">
-                      Status / 状态:
+                      Status:
                     </label>
                     <select
                       value={draftStatus[order.id] ?? order.status}
@@ -445,7 +433,7 @@ export default function StaffOrdersView() {
                     >
                       {ORDER_STATUS_LIST.map((st) => (
                         <option key={st} value={st}>
-                          {ORDER_STATUS_META[st].label} ({ORDER_STATUS_META[st].labelZh})
+                          {ORDER_STATUS_META[st].label}
                         </option>
                       ))}
                     </select>
@@ -460,7 +448,7 @@ export default function StaffOrdersView() {
                         [order.id]: e.target.value,
                       }))
                     }
-                    placeholder="Staff note shown to customer (e.g. Scheduled for 8PM EST)..."
+                    placeholder="Staff note shown to customer..."
                     className="min-w-0 flex-1 rounded-[7px] border border-white/15 bg-[#0f1422] px-[12px] py-[8px] text-[16px] text-white outline-none focus:border-[#F0C75E] sm:py-[7px] sm:text-[13px]"
                   />
 
