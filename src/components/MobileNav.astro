@@ -1,7 +1,6 @@
 ---
 // MobileNav.astro - 移动端左侧抽屉，复用桌面侧边栏
 import Sidenav from "@/components/Sidenav.astro";
-import { DISCORD_INVITE_URL } from "@/lib/config";
 ---
 
 <div id="mobile-nav" class="mobile-nav md:hidden" aria-hidden="true">
@@ -44,10 +43,8 @@ import { DISCORD_INVITE_URL } from "@/lib/config";
         </a>
       </div>
       <a
-        href={DISCORD_INVITE_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="mt-2 flex h-10 w-full items-center justify-center rounded-full bg-[#5865F2] text-[13px] font-bold text-white transition-colors hover:bg-[#4752C4]"
+        href="/staff/orders"
+        class="mt-2 flex h-10 w-full items-center justify-center rounded-full bg-[#D9A33A] text-[13px] font-bold text-[#181104] transition-colors hover:bg-[#F0C75E]"
       >
         Open Staff Console →
       </a>

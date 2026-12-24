@@ -5,7 +5,6 @@ import { Heart, ShoppingCart, User, ShieldCheck, LogIn } from "lucide-react";
 import { $auth, initAuth, isStaffRole } from "@/lib/authStore";
 import { $cart, $cartToast, getCartSummary } from "@/lib/cartStore";
 import { $favorites } from "@/lib/favoritesStore";
-import { DISCORD_INVITE_URL } from "@/lib/config";
 import SiteSearch from "./SiteSearch";
 
 interface Props {
@@ -108,17 +107,16 @@ export default function HeaderActions({ discordLogoSrc }: Props) {
         )}
 
         <a
-          href={DISCORD_INVITE_URL}
-          
-          className="hidden h-[36px] items-center gap-[6px] rounded-full bg-[#5865F2] px-[10px] text-[12px] font-bold tracking-wide text-white shadow-[0_0_16px_rgba(88,101,242,0.4)] transition-all duration-200 hover:bg-[#4752C4] hover:shadow-[0_0_24px_rgba(88,101,242,0.65)] sm:flex md:px-[14px] md:text-[13px]"
-          title="Open Staff Console"
+          href="/#demo-community"
+          className="hidden h-[36px] items-center gap-[6px] rounded-full border border-[#F0C75E]/40 bg-[#F0C75E]/10 px-[10px] text-[12px] font-bold tracking-wide text-[#F0C75E] transition-colors duration-200 hover:border-[#F0C75E] hover:bg-[#F0C75E]/20 sm:flex md:px-[14px] md:text-[13px]"
+          title="About Septem Demo"
         >
           <img
             src={discordLogoSrc}
             alt=""
-            className="h-[16px] w-[16px] brightness-0 invert md:h-[18px] md:w-[18px]"
+            className="h-[15px] w-[15px] brightness-0 invert md:h-[16px] md:w-[16px]"
           />
-          <span className="hidden lg:inline">Discord</span>
+          <span className="hidden lg:inline">About</span>
         </a>
       </div>
 
