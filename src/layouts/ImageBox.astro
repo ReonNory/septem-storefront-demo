@@ -1,0 +1,62 @@
+---
+interface Props {
+  image: string;
+  /**
+   * 顶部模式：背景只铺顶部 460px 并向下渐隐，而不是撑满整页。
+   * 用于横版 hero 图（2800×800），整页 cover 会把它放大到模糊。
+   */
+  topOnly?: boolean;
+}
+
+const { image, topOnly = false } = Astro.props;
+const imageUrl = `url(${image})`;
+---
+
+<div class:list={["imaged-box min-w-full", { "imaged-box--top": topOnly }]}>
+  <slot></slot>
+</div>
+
+<style define:vars={{ imageUrl }}>
+  .imaged-box {
+    /* position: relative; */
+    /* background-color: #2d6432; */
+    background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0), #0F1422EF, #0F1422FF),var(--imageUrl);
+    background-size: cover;
+    background-position: top;
+    background-repeat: no-repeat;
+    /* height: inherit; */
+    /* z-index: 999; */
+  }
+
+  /* 顶部模式：背景收缩到顶部 460px，其余交给 body 底色，内容永远在背景之上 */
+  .imaged-box--top {
+    position: relative;
+    isolation: isolate;
+    background-image: none;
+  }
+
+  .imaged-box--top::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 460px;
+    z-index: -1;
+    /* 左右+上下双层渐隐遮罩：保证亮色背景图左侧白字与面包屑始终清晰可读 */
+    background-image: linear-gradient(
+        90deg,
+        rgba(15, 20, 34, 0.94) 0%,
+        rgba(15, 20, 34, 0.74) 45%,
+        rgba(15, 20, 34, 0.28) 100%
+      ),
+      linear-gradient(
+        to bottom,
+        rgba(15, 20, 34, 0.22),
+        rgba(15, 20, 34, 0.78) 55%,
+        #0f1422
+      ),
+      var(--imageUrl);
+    background-size: cover;
+    background-position: top;
+    background-repeat: no-repeat;
+  }
+</style>

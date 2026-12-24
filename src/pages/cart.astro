@@ -1,0 +1,12 @@
+---
+import { getCollection } from "astro:content";
+import Layout from "@/layouts/Layout.astro";
+import CartView from "@/components/shop/CartView";
+import { catalogKeys } from "@/lib/catalogSelections.mjs";
+const products = (await getCollection("products")).map(p => p.data);
+const selections = catalogKeys(products);
+---
+
+<Layout title="Shopping Cart" description="Review your selected Septem serviceing services." hideSidebar>
+  <CartView selections={selections} client:load />
+</Layout>

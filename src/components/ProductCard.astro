@@ -1,0 +1,136 @@
+---
+import { startingPrice } from "@/lib/productPricing";
+import type { CollectionEntry } from "astro:content";
+import { Icon } from "astro-icon/components";
+
+export interface Props {
+  product: CollectionEntry<"products">;
+}
+
+const { product } = Astro.props;
+const fromPrice = startingPrice(product.data);
+
+const allTags = ["hot", "new", "off"];
+
+const tag = allTags.filter((v) =>
+  product.data.tag.toLowerCase().includes(v),
+)?.[0];
+---
+
+<div class="card relative h-[225px] w-full min-w-0 overflow-hidden rounded bg-[#0f1422] md:h-[380px]">
+  <img
+    src={product.data.image}
+    alt={product.data.name}
+    loading="lazy"
+    decoding="async"
+    class="card-img pointer-events-none absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 ease-out"
+  />
+  <div
+    aria-hidden="true"
+    class="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-black/70 to-black"
+  />
+  <a
+    class="relative z-[1] flex h-full w-full min-w-0 flex-col justify-end"
+    href={product.data.externalUrl ?? `/products/${product.data.id}`}
+    aria-label={product.data.externalUrl ? product.data.name + " — Request a quote via demo contact (opens in a new tab)" : undefined}
+    target={product.data.externalUrl ? "_blank" : undefined}
+    rel={product.data.externalUrl ? "noopener noreferrer" : undefined}
+  >
+    {
+        tag === "hot" && (
+          <div class="flex items-center absolute top-[20px] left-[16px] rounded font-semibold bg-[#FF9548] text-[10pt] px-2 py-1">
+            <Icon name="solar:fire-bold" />
+            <span class="px-1">{product.data.tag}</span>
+          </div>
+        )
+      }
+      {
+        tag === "new" && (
+          <div class="flex items-center absolute top-[20px] left-[20px] rounded font-semibold bg-[#FFD748] text-[10pt] px-2 py-1">
+            <Icon name="solar:star-shine-bold" />
+            <span class="px-1">{product.data.tag}</span>
+          </div>
+        )
+      }
+      {
+        tag === "off" && (
+          <div class="flex items-center absolute top-[20px] left-[20px] rounded font-semibold bg-[#96D473] text-[10pt] px-2 py-1">
+            <Icon name="solar:tag-price-bold" />
+            <span class="px-1">{product.data.tag}</span>
+          </div>
+        )
+    }
+    <div class="card-copy min-w-0 px-[18px] pt-[18px] pb-[20px] text-white md:px-[20px] md:pt-[30px] md:pb-[20px]">
+      <h3 class="text-[15px] font-bold leading-tight tracking-wider md:text-[18pt] md:leading-normal">{product.data.name.replace(/\s*Savage Raid$/, "")}</h3>
+      <div class="card-highlights hidden md:block">
+        {
+          product.data.highlights.map((highlight) => (
+            <div class="text-[10pt] flex flex-row items-center mt-[5px]">
+              <Icon name="solar:alt-arrow-right-bold" class="text-indigo-400" />
+              <span class="font-medium text-slate-300 pl-[4px]">{highlight}</span>
+            </div>
+          ))
+        }
+      </div>
+      <span class="card-price flex flex-wrap items-baseline mt-[10px] gap-x-1.5">
+        {fromPrice === null ? (
+            <span class="text-[12pt] font-semibold text-[#F0C75E]">{product.data.guide ? "Compare tiers" : product.data.externalUrl ? "Discord ↗" : "Request a quote"}</span>
+          ) : (
+            <>
+              <span class="text-[12pt] text-slate-300 font-medium">From</span>
+              <span class="text-[16pt] font-medium">${fromPrice.toFixed(2)}</span>
+            </>
+          )}
+      </span>
+    </div>
+  </a>
+</div>
+
+<style>
+  .card {
+    container-type: inline-size;
+  }
+
+  @container (max-width: 228px) {
+    .card-copy { padding: 16px 17px 19px; overflow-wrap: anywhere; }
+    .card-copy h3 { font-size: 15px; line-height: 1.25; letter-spacing: 0; }
+    .card-highlights { display: none; }
+    .card-price span { font-size: 13px; }
+    .card-price span + span { font-size: 17px; }
+  }
+
+  @container (max-width: 150px) {
+    .card-copy h3 { font-size: 14px; }
+    .card-price { margin-top: 6px; }
+    .card-price span + span { font-size: 15px; }
+  }
+
+  .card:hover .card-img {
+    transform: scale(1.08);
+  }
+
+  /* 与首页卡片一致的金色装饰框 */
+  .card::after {
+    content: "";
+    position: absolute;
+    inset: 9px;
+    z-index: 2;
+    pointer-events: none;
+    border: 1px solid rgba(217, 163, 58, 0.32);
+    border-radius: 2px;
+    background:
+      linear-gradient(#d9a33a, #d9a33a) left top / 20px 2px no-repeat,
+      linear-gradient(#d9a33a, #d9a33a) left top / 2px 20px no-repeat,
+      linear-gradient(#d9a33a, #d9a33a) right top / 20px 2px no-repeat,
+      linear-gradient(#d9a33a, #d9a33a) right top / 2px 20px no-repeat,
+      linear-gradient(#d9a33a, #d9a33a) left bottom / 20px 2px no-repeat,
+      linear-gradient(#d9a33a, #d9a33a) left bottom / 2px 20px no-repeat,
+      linear-gradient(#d9a33a, #d9a33a) right bottom / 20px 2px no-repeat,
+      linear-gradient(#d9a33a, #d9a33a) right bottom / 2px 20px no-repeat;
+    transition: border-color 0.25s ease;
+  }
+
+  .card:hover::after {
+    border-color: rgba(240, 199, 94, 0.55);
+  }
+</style>

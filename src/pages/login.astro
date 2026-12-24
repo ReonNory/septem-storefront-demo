@@ -1,0 +1,9 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import AuthForm from "@/components/shop/AuthForm";
+import ChatLogo from "@/assets/chat_logo.svg";
+---
+
+<Layout title="Sign In" description="Sign in to the Septem demo storefront." hideSidebar>
+  <AuthForm client:load mode="login" discordLogoSrc={ChatLogo.src} />
+</Layout>

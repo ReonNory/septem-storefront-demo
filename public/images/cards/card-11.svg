@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 760" width="600" height="760">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B1A16"/>
+      <stop offset="100%" stop-color="#090D14"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.4716666666666667" cy="0.4486842105263158" r="0.62">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.34"/>
+      <stop offset="48%" stop-color="#047857" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#090D14" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="rgba(255,255,255,0.035)" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="600" height="760" fill="url(#bg)"/>
+  <rect width="600" height="760" fill="url(#grid)"/>
+  <rect width="600" height="760" fill="url(#glow)"/>
+  <g transform="rotate(47 300 280)" opacity="0.22">
+    <circle cx="300" cy="280" r="190" fill="none" stroke="#34D399" stroke-width="1.2" stroke-dasharray="10 14"/>
+    <circle cx="300" cy="280" r="150" fill="none" stroke="#6EE7B7" stroke-width="0.9" stroke-dasharray="3 9"/>
+  </g>
+  <g transform="translate(200, 175) scale(1.0)">
+    <polygon points="100,28 162,64 162,136 100,172 38,136 38,64" fill="none" stroke="#34D399" stroke-width="4.5"/><polygon points="100,58 136,79 136,121 100,142 64,121 64,79" fill="#34D399" fill-opacity="0.15" stroke="#6EE7B7" stroke-width="2.5"/>
+  </g>
+  <line x1="64" y1="432" x2="536" y2="432" stroke="#34D399" stroke-opacity="0.22" stroke-width="1"/>
+  <text x="64" y="468" font-family="Orbitron, sans-serif" font-size="18" letter-spacing="5" fill="#6EE7B7" opacity="0.72">ROLE-11</text>
+  <rect x="24" y="24" width="552" height="712" rx="14" fill="none" stroke="#34D399" stroke-opacity="0.18" stroke-width="1"/>
+</svg>

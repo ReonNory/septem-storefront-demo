@@ -1,0 +1,1229 @@
+---
+import { startingPrice } from "@/lib/productPricing";
+import { weaponUpgrades } from "@/lib/weaponUpgrades.mjs";
+import { categoryMatches } from "@/lib/categoryMatch";
+import Layout from "@/layouts/Layout.astro";
+import { getCollection } from "astro:content";
+import { Icon } from "astro-icon/components";
+import ProductCarousel from "@/components/interactives/ProductCarousel";
+import WeaponGrid from "@/components/WeaponGrid.astro";
+import ProductFavoriteButton from "@/components/shop/ProductFavoriteButton";
+import { DISCORD_INVITE_URL as DISCORD, QUOTE_NOTE_EN, QUOTE_PLACEHOLDER } from "@/lib/config";
+import "@fontsource/rubik";
+
+export async function getStaticPaths() {
+	const allProducts = await getCollection("products");
+	return allProducts.map((v) => ({
+		params: { id: v.data.id },
+		props: { product: v },
+	}));
+}
+
+const { product } = Astro.props;
+const upgrades = product.data.fullUpgradePrice ? weaponUpgrades(product.data) : null;
+
+const SITE_URL = "https://septem.example";
+const absImage = new URL(
+	product.data.detailImg ?? product.data.image,
+	SITE_URL,
+).href;
+
+const fromPrice = startingPrice(product.data);
+const quoteOnly = fromPrice === null;
+const jsonLd = {
+	"@context": "https://schema.org",
+	"@type": "Product",
+	name: product.data.name,
+	image: [absImage],
+	description: product.data.description,
+	brand: { "@type": "Brand", name: "Septem" },
+	offers: quoteOnly ? undefined : {
+		"@type": "Offer",
+		price: String(fromPrice),
+		priceCurrency: "USD",
+		availability: "https://schema.org/InStock",
+		url: new URL(`/products/${product.data.id}/`, SITE_URL).href,
+	},
+};
+
+const [allProducts, cats] = await Promise.all([
+	getCollection("products"),
+	getCollection("categories"),
+]);
+
+// Related products share an explicit top-level category. A repeated child
+// label such as "Custom" cannot establish membership in another group.
+const bySlug = new Map(cats.map(({ data }) => [data.slug, data]));
+const myGroups = cats.filter(({ data }) =>
+	data.kind === "group" && categoryMatches(product.data.category, data, bySlug),
+);
+const group = myGroups[0];
+
+// 档位自带武器外观时，预览要跟着档位切换
+const hasTierWeapons = product.data.tiers?.some((t) => t.weapons?.length) ?? false;
+
+const categoryProducts = allProducts
+	.filter(
+		(p) =>
+			p.id !== product.id &&
+			!p.data.hidden &&
+			myGroups.some(({ data }) => categoryMatches(p.data.category, data, bySlug)),
+	);
+const related = categoryProducts.slice(0, 8);
+
+const help = product.data.help;
+const standardPanel = !product.data.externalUrl && !product.data.zones?.length;
+const raids = product.data.guide
+	? categoryProducts.filter(p => p.data.tiers?.some(t => t.name === "Clear Coaching"))
+		.sort((a, b) => (a.data.order ?? 0) - (b.data.order ?? 0))
+	: [];
+const bundle = categoryProducts.find(p => p.data.id === 4);
+// Match the card price without reordering progression tiers or weapon stages.
+const defaultTierIndex = upgrades || product.data.addons?.length || product.data.tierGroups?.length
+	? 0
+	: Math.max(0, product.data.tiers?.findIndex(t => !t.quote && t.price === fromPrice) ?? 0);
+const defaultTier = product.data.tiers?.[defaultTierIndex];
+const initialIsQuote = Boolean(
+	product.data.tierGroups?.[0]?.options?.[0]?.quote ??
+		defaultTier?.quote ??
+		false,
+);
+const minAddon = product.data.addons?.length ? Math.min(...product.data.addons.map(a => a.price)) : 0;
+const initialPrice =
+	product.data.tierGroups?.[0]?.options?.[0]?.price ??
+	defaultTier?.price ??
+	product.data.price;
+---
+
+{product.data.hidden ? (
+	<Layout title="Service unavailable" noindex>
+		<section class="px-5 py-16 text-center">
+			<h1 class="text-2xl font-bold text-white">This service is currently unavailable.</h1>
+			<a class="mt-5 inline-block text-[#F0C75E] underline" href="/categories">Browse available services</a>
+		</section>
+	</Layout>
+) : product.data.guide ? (
+	<Layout title={product.data.name + " — Compare raids"} description={product.data.description} image={product.data.image}>
+		<main class="mx-auto max-w-5xl px-4 py-10 text-white sm:px-8">
+			<p class="text-xs font-bold uppercase tracking-widest text-[#F0C75E]">Service comparison guide</p>
+			<h1 class="mt-3 text-3xl font-bold sm:text-4xl">{product.data.name}</h1>
+			<p class="mt-4 max-w-3xl leading-relaxed text-slate-300">
+				Compare tiers side-by-side before picking a session.
+				All options and prices below are fictional demo entries.
+			</p>
+			<h2 class="mb-3 mt-9 text-xl font-bold">Compare flagship encounters <span class="text-sm font-normal text-slate-400">USD</span></h2>
+			<div class="grid gap-3">
+				{raids.map(({ data }) => (
+					<a href={`/products/${data.id}`} class="group grid gap-4 rounded-xl border border-white/10 bg-[#111827] p-4 transition hover:border-[#F0C75E] focus-visible:outline-[#F0C75E] md:grid-cols-2 md:items-center">
+						<div class="flex items-center gap-4">
+							<img src={data.image} alt="" class="h-14 w-16 shrink-0 rounded-lg object-cover sm:w-24" />
+							<h3 class="font-bold group-hover:text-[#F0C75E]">{data.name} <span aria-hidden="true" class="text-[#F0C75E]">→</span></h3>
+						</div>
+						<dl class="grid grid-cols-[1fr_1.6fr_1fr] gap-1 text-center">
+							{data.tiers?.map(t => (
+								<div>
+									<dt class="text-xs text-slate-300">{t.name}</dt>
+									<dd class="mt-1 font-bold text-[#F0C75E]">{t.quote ? "Quote" : `$${t.price}`}</dd>
+								</div>
+							))}
+						</dl>
+					</a>
+				))}
+			</div>
+			{bundle && (
+				<a href={`/products/${bundle.data.id}`} class="mt-6 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F0C75E]/40 bg-[#F0C75E]/10 p-5">
+					<h2 class="text-lg font-bold">Planning more than one clear?</h2>
+					<span class="flex flex-col gap-1 font-semibold text-[#F0C75E]">
+						{bundle.data.tiers?.map(t => (
+							<span>{t.name} · {t.quote ? "Quote" : `$${t.price}`} →</span>
+						))}
+						<small class="font-normal text-slate-300">Dancing Mad is excluded from the 3-raid bundle.</small>
+					</span>
+				</a>
+			)}
+		</main>
+	</Layout>
+) : (
+<Layout
+	title={quoteOnly ? product.data.name + " — Request a quote" : `${product.data.name} — From $${fromPrice.toFixed(2)}`}
+	description={product.data.description}
+	image={product.data.detailImg ?? product.data.image}
+	jsonLd={jsonLd}
+>
+	<!-- 顶部渐隐背景：等你换图时改 url 即可 -->
+	<div class="relative">
+		<div class="pointer-events-none absolute inset-x-0 top-0 h-[460px] overflow-hidden">
+			<div
+				class="absolute inset-0 bg-cover bg-top bg-no-repeat"
+				style={`background-image: url('${product.data.heroBg ?? "/bkgImg.svg"}')`}
+			>
+			</div>
+			<div
+				class="absolute inset-0 bg-gradient-to-b from-[#0f1422]/25 via-[#0f1422]/80 to-[#0f1422]"
+			>
+			</div>
+		</div>
+
+		<div class="relative px-[16px] py-[20px] sm:px-[24px] lg:px-[30px] lg:py-[26px]">
+		<!-- 面包屑 -->
+		<nav class="mb-[20px] flex flex-wrap items-center gap-[8px] text-[12px]">
+			<a href="/" class="text-slate-400 transition-colors hover:text-white">Home</a>
+			<span class="text-slate-600">/</span>
+			{
+				group && (
+					<>
+						<a
+							href={`/categories/${group.data.slug}`}
+							class="text-slate-400 transition-colors hover:text-white"
+						>
+							{group.data.title}
+						</a>
+						<span class="text-slate-600">/</span>
+					</>
+				)
+			}
+			<span class="text-slate-200">{product.data.name}</span>
+		</nav>
+
+		<div class="flex flex-col gap-[26px] lg:flex-row">
+			<!-- 左：标题 / 描述 / 卖点 / 主图 -->
+			<div class="min-w-0 flex-1">
+				<div class="flex flex-wrap items-start justify-between gap-[12px]">
+					<h1 class="text-[24px] font-extrabold leading-tight text-white sm:text-[30px] lg:text-[34px]">
+						{product.data.name}
+					</h1>
+					<ProductFavoriteButton client:load productId={product.data.id} />
+				</div>
+
+				<p class="mt-[14px] max-w-[760px] text-[15px] leading-relaxed text-slate-300">
+					{product.data.description}
+				</p>
+				<p class="mt-3 text-sm leading-relaxed text-slate-300">
+					<strong id="service-mode-label" class="mr-2 text-white">
+						{defaultTier?.stackSize ? "Stack multiplier enabled" : "Demo Service"}
+					</strong>
+					<span id="service-mode-desc">
+						{defaultTier?.stackSize
+							? "Stackable resource pack — adjust quantity right on this page. Fixed services use standard demo booking."
+							: "Our team logs into your game account to complete the service on your character."}
+					</span>
+				</p>
+				{product.data.id !== 82 && (
+					<div class="mt-3 text-sm leading-relaxed text-slate-300">
+						<strong class="mr-2 text-white">Estimated delivery</strong>
+						<span id="delivery-estimate" class="font-semibold text-[#F0C75E]" aria-live="polite"
+							data-standard={product.data.deliveryEstimate}>
+							{product.data.deliveryEstimate ?? "Flexible"}
+						</span>
+						<p class="mt-1 text-xs leading-relaxed text-slate-400">
+							We’ll confirm timing in the staff console (demo mode). Completion times may vary with your character’s progress and account availability.
+						</p>
+					</div>
+				)}
+				{product.data.serviceLink && (
+					<a
+						href={`/products/${product.data.serviceLink.id}`}
+						class="mt-4 inline-flex items-center gap-2 rounded-lg border border-[#D9A33A]/40 bg-[#D9A33A]/10 px-4 py-3 text-sm font-semibold text-[#F0C75E] hover:underline"
+					>
+						{product.data.serviceLink.label}
+						<span aria-hidden="true">→</span>
+					</a>
+				)}
+
+				{
+					product.data.highlights.length > 0 && (
+						<ul class="mt-[22px] grid gap-[10px] sm:grid-cols-2">
+							{product.data.highlights.map((h) => (
+								<li class="flex items-start gap-[8px] text-[14px] text-slate-300">
+									<Icon
+										name="solar:check-circle-bold"
+										class="mt-[2px] flex-none text-[15px] text-[#4EB80D]"
+									/>
+									<span>{h}</span>
+								</li>
+							))}
+						</ul>
+					)
+				}
+
+				<div class:list={["mt-[20px] overflow-hidden rounded-[8px] border border-white/10 sm:mt-[28px]", { hidden: product.data.zones?.length }]}>
+					<img
+						src={product.data.detailImg ?? product.data.image}
+						alt={product.data.name}
+						class="block max-h-[260px] w-full object-cover sm:max-h-[420px] lg:max-h-[560px]"
+						style={{
+							objectPosition: product.data.imagePosition ?? "center",
+							...(product.data.pixelArt ? { imageRendering: "pixelated" as const } : {}),
+						}}
+					/>
+				</div>
+			</div>
+
+			<!-- 右：价格卡（滚动时吸附） -->
+			{product.data.externalUrl ? (
+				<a href={product.data.externalUrl} class="self-start rounded-lg bg-[#F0C75E] p-4 font-bold text-slate-900">Request a quote via demo contact</a>
+			) : (
+			<aside
+				id="product-order-panel"
+				class="scroll-mt-20 w-full lg:w-[330px] lg:flex-none"
+				data-product-id={product.data.id}
+				data-product-name={product.data.name}
+				data-product-image={product.data.image}
+				data-base-price={product.data.price}
+				data-min-addon={minAddon}
+			>
+				<div
+					class:list={["rounded-[8px] border border-white/10 bg-[#111827]/70 p-[22px] lg:sticky lg:top-[80px]", { hidden: product.data.zones?.length }]}
+				>
+					{standardPanel && help?.req.length ? (
+						<section class="mb-4 border-b border-white/10 pb-4">
+							<h2 class="flex items-center gap-2 text-sm font-bold text-white">
+								<Icon name="solar:shield-warning-bold" class="text-[#F0C75E]" />
+								Requirements
+							</h2>
+							<ul class="mt-2 list-disc space-y-1 pl-4 text-[13px] leading-relaxed text-slate-300 marker:text-[#D9A33A]">
+								{help.req.map(line => <li>{line}</li>)}
+							</ul>
+						</section>
+					) : null}
+					{
+						product.data.tierGroups?.length ? (
+							<div>
+								<select
+									id="role-select"
+									class="w-full rounded-[6px] border border-white/15 bg-[#0f1422] px-[12px] py-[10px] text-[16px] font-semibold text-slate-200 outline-none focus:border-[#F0C75E]/60 sm:text-[13px]"
+								>
+									{product.data.tierGroups.map((g, i) => (
+										<option value={i}>{g.name}</option>
+									))}
+								</select>
+								<div
+									id="level-buttons"
+									class:list={[
+										"mt-[8px] grid gap-[6px]",
+										product.data.tierGroups[0].options.length === 1
+											? "grid-cols-1"
+											: product.data.tierGroups[0].options.length === 2
+												? "grid-cols-2"
+												: product.data.tierGroups[0].options.length === 3
+													? "grid-cols-3"
+													: "grid-cols-2 sm:grid-cols-4",
+									]}
+								>
+									{product.data.tierGroups[0].options.map((o, i) => (
+										<button
+											type="button"
+											class:list={[
+												"tier-btn level-btn w-full rounded-[6px] border border-white/15 px-[6px] py-[8px] text-center text-[12px] font-semibold text-slate-200 transition-colors",
+												{ "is-active": i === 0 },
+											]}
+											data-price={o.price}
+											data-name={o.name}
+											data-quote={o.quote ? "1" : ""}
+											data-desc={o.desc ?? ""}
+										>
+											{o.name}
+										</button>
+									))}
+								</div>
+								<div id="tier-config" class="hidden" data-groups={JSON.stringify(product.data.tierGroups)}></div>
+							</div>
+						) : product.data.tiers?.length ? (
+							product.data.tiers.length > 8 && !product.data.tiers.every((t) => t.wide) ? (
+								<select
+									id="tier-select"
+									class="w-full rounded-[6px] border border-white/15 bg-[#0f1422] px-[12px] py-[10px] text-[16px] font-semibold text-slate-200 outline-none focus:border-[#F0C75E]/60 sm:text-[13px]"
+								>
+									{product.data.tiers.map((t, i) => (
+										<option value={i} selected={i === defaultTierIndex} data-price={t.price} data-name={t.name} data-quote={t.quote ? "1" : ""} data-desc={t.desc ?? ""}>
+											{t.name} — {t.quote ? "Quote" : `$${t.price}`}
+										</option>
+									))}
+								</select>
+							) : (
+							<div class="grid grid-cols-1 gap-[8px] min-[420px]:grid-cols-2">
+								{upgrades && <div class="col-span-full min-w-0 text-[13px] font-semibold text-slate-200">
+									<label for="weapon-start">Current weapon</label>
+									<select id="weapon-start" class="my-2 w-full rounded-md border border-white/15 bg-[#0f1422] p-3 text-base">
+										<option value="0">Starting from scratch</option>
+										{product.data.tiers.filter(t => !t.quote).slice(0, -1).map((t, i) =>
+											<option value={i + 1}>{t.name}</option>)}
+									</select>
+									<p>Choose your target stage</p>
+								</div>}
+								{(upgrades ?? product.data.tiers).map((t, i) => (
+									<button
+										type="button"
+										data-upgrade-start={upgrades?.[i].start}
+										style={upgrades && upgrades[i].start > 0 ? "display:none" : undefined}
+										class:list={[
+											"tier-btn",
+											"flex w-full items-center justify-between gap-[10px] rounded-[6px] border border-white/15 px-[12px] py-[10px] text-left transition-colors sm:py-[9px]",
+											{ "is-active": i === defaultTierIndex, "min-[420px]:col-span-2": t.wide },
+										]}
+										data-price={t.price}
+										data-name={t.name}
+										data-desc={t.desc ?? ""}
+										data-quote={t.quote ? "1" : ""}
+										data-stack-size={product.data.tiers?.[i]?.stackSize}
+										data-tier-index={upgrades?.[i].end ?? i}
+									>
+										<span class="min-w-0 text-[13px] font-semibold text-slate-200">
+											{upgrades?.[i].label ?? t.name}
+										</span>
+										<span class="shrink-0 text-[13px] font-bold text-[#F0C75E]">
+											{t.quote ? "Quote" : `$${t.price}`}
+										</span>
+									</button>
+								))}
+							</div>
+							)
+						) : (
+							<div class="flex items-baseline gap-[6px] text-white">
+								<span class="text-[13px] font-medium text-slate-400">From</span>
+								<span class="text-[40px] font-extrabold leading-none tracking-tight">
+									${product.data.price}
+								</span>
+							</div>
+						)
+					}
+
+					{product.data.addons?.length ? (
+						<div class="mt-[14px] flex flex-col gap-[6px]">
+							<p class="text-[10px] font-semibold uppercase tracking-[0.1em] text-slate-500">Add-ons</p>
+							{product.data.addons.map((a) => (
+								<label class="addon-row flex cursor-pointer items-center justify-between gap-[10px] rounded-[6px] border border-white/10 bg-white/[0.02] px-[10px] py-[7px] transition-colors">
+									<span class="flex items-center gap-[8px]">
+										<input type="checkbox" class="addon-box" data-price={a.price} data-name={a.name} />
+										<span class="text-[12px] font-semibold text-slate-200">{a.name}</span>
+									</span>
+									<span class="text-[12px] font-bold text-[#F0C75E]">+${a.price}</span>
+								</label>
+							))}
+						</div>
+					) : null}
+
+					{product.data.tiers?.some(t => t.stackSize) && (
+						<div id="stack-controls" hidden={!defaultTier?.stackSize} class="mt-4 border-y border-white/10 py-3">
+							<div class="flex flex-wrap items-center justify-between gap-2">
+								<label for="stack-count" class="text-sm font-semibold text-white">Stacks</label>
+								<div class="flex rounded-lg border border-white/20 bg-[#0f1422] text-white">
+									<button type="button" id="stack-minus" aria-label="One less stack" class="size-11 text-xl disabled:opacity-30">−</button>
+									<select id="stack-count" class="h-11 w-14 bg-[#0f1422] text-center text-base font-bold">
+										{Array.from({ length: 99 }, (_, i) => <option value={i + 1}>{i + 1}</option>)}
+									</select>
+									<button type="button" id="stack-plus" aria-label="One more stack" class="size-11 text-xl disabled:opacity-30">+</button>
+								</div>
+							</div>
+							<p id="stack-summary" class="mt-2 text-xs text-slate-300" aria-live="polite"></p>
+						</div>
+					)}
+
+					<div class="mt-[16px] flex items-baseline gap-[6px] text-white">
+						<span class="text-[13px] font-medium text-slate-400">Total</span>
+						<span
+							id="tier-price"
+							class="text-[34px] font-extrabold leading-none tracking-tight"
+						>
+							{initialIsQuote ? QUOTE_PLACEHOLDER : minAddon ? `From $${(initialPrice + minAddon).toFixed(2)}` : `$${initialPrice.toFixed(2)}`}
+						</span>
+					</div>
+					<p
+						id="quote-note"
+						class:list={[
+							"mt-[8px] rounded-[6px] border border-[#F0C75E]/30 bg-[#F0C75E]/10 px-[10px] py-[6px] text-[11px] font-semibold leading-relaxed text-[#F0C75E]",
+							{ hidden: !initialIsQuote },
+						]}
+					>
+						{QUOTE_NOTE_EN}
+					</p>
+					<p id="tier-desc" class="mt-[8px] min-h-[18px] text-[12px] leading-relaxed text-slate-400">
+						{product.data.tierGroups?.[0]?.options?.[0]?.desc ?? defaultTier?.desc ?? ""}
+					</p>
+					{product.data.id === 4 && (
+						<p class="mt-[6px] rounded-[6px] border border-[#F0C75E]/25 bg-[#F0C75E]/10 px-[10px] py-[6px] text-[11px] leading-relaxed text-[#F0C75E]">
+							Include your target job and current level in checkout notes or via demo contact.
+						</p>
+					)}
+					{upgrades ? (
+						<p class="mt-[4px] text-[11px] leading-relaxed text-[#F0C75E]">
+							Prices cover only the stages after your current weapon through your target. Timing is flexible.
+						</p>
+					) : null}
+
+					<div class="mt-[10px] space-y-[4px] text-[12px] text-slate-400">
+						<div class="flex items-center gap-[6px]">
+							<Icon name="solar:global-linear" class="flex-none text-[#F0C75E]/80" />
+							<span>Regions: <strong class="font-semibold text-slate-200">NA · EU · OCE · JP</strong>{product.data.id !== 82 && " · Choose your region and enter your home world (optional) at checkout."}</span>
+						</div>
+						<div class="flex items-center gap-[6px]">
+							<Icon name="solar:clock-circle-linear" class="flex-none" />
+							<span>Schedule confirmed via demo contact</span>
+						</div>
+					</div>
+
+					<button
+						id="btn-buy-now"
+						type="button"
+						data-cta
+						class="mt-[16px] flex w-full cursor-pointer items-center justify-center gap-[8px] rounded-full bg-[#D9A33A] py-[12px] text-[14px] font-bold text-[#181104] transition-colors hover:bg-[#F0C35A]"
+					>
+						<Icon name="solar:bag-check-bold" class="flex-none text-[16px]" />
+						Order Now
+					</button>
+
+					<button
+						id="btn-add-to-cart"
+						type="button"
+						data-cta
+						class="mt-[10px] flex w-full cursor-pointer items-center justify-center gap-[8px] rounded-full border border-[#D9A33A]/50 bg-transparent py-[11px] text-[14px] font-semibold text-slate-100 transition-colors hover:border-[#F0C35A] hover:bg-[#D9A33A]/10 hover:text-white"
+					>
+						<Icon name="solar:cart-large-2-bold" class="flex-none text-[16px]" />
+						Add to Cart
+					</button>
+
+					<p class="mt-[12px] text-center text-[13px] text-[#9CA3AF]">
+						{product.data.customInquiry ? "Need something custom? " : "Prefer to ask first? "}
+						<a
+							href={DISCORD}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="font-semibold text-slate-300 underline decoration-white/20 underline-offset-4 transition-colors hover:text-[#F0C35A] hover:decoration-[#F0C35A]"
+						>
+							{product.data.customInquiry ? "Custom request via demo contact" : "Contact (Demo)"} →
+						</a>
+					</p>
+
+					<p id="addon-warning" class="mt-[10px] hidden text-center text-[12px] font-semibold text-[#FF7A7A]">
+						Pick one add-on to continue.
+					</p>
+
+					<p class="mt-[14px] text-center text-[11px] leading-relaxed text-slate-500">
+						No online payment required — submit your order and confirm payment via demo contact.
+					</p>
+				</div>
+			</aside>
+			)}
+		</div>
+
+		{standardPanel && (
+			<div id="quick-order" hidden>
+				<a href="#product-order-panel" class="min-w-0 flex-1" aria-label="Review requirements and change selection">
+					<span class="flex items-center gap-2">
+						<strong id="quick-price" class="text-xl tracking-tight text-white" aria-live="polite"></strong>
+						<span class="text-xs font-semibold text-[#F0C75E]">Details ↑</span>
+					</span>
+					<span id="quick-option" class="block truncate text-xs text-slate-300"></span>
+				</a>
+				<button id="quick-buy" type="button" data-cta
+					class="min-h-11 shrink-0 rounded-full bg-[#D9A33A] px-5 text-sm font-bold text-[#181104] transition-colors hover:bg-[#F0C35A]">
+					Order Now
+				</button>
+			</div>
+		)}
+
+				<!-- Multi-zone stacked layout -->
+		{
+			product.data.zones?.length ? (
+				<div class="mt-[24px] space-y-[40px]">
+					{product.data.zones.map((z) => (
+						<section class="grid gap-[24px] lg:grid-cols-[minmax(0,1fr)_330px] lg:items-start">
+							<div class="lg:self-stretch">
+								{z.image ? (
+									<div class="zone-figure relative min-h-[420px] h-full w-full overflow-hidden rounded-[10px] border border-white/10">
+										<img
+											src={z.image}
+											alt={z.name}
+											class="absolute inset-0 h-full w-full object-cover object-top"
+											loading="lazy"
+										/>
+									</div>
+								) : (
+									<div class="flex h-[240px] w-full items-center justify-center rounded-[10px] border border-dashed border-white/15 text-[12px] text-slate-500">
+										Artwork pending
+									</div>
+								)}
+							</div>
+							<aside
+								class="zone-card rounded-[8px] border border-white/10 bg-[#111827]/70 p-[22px]"
+								data-zone-name={z.name}
+								data-zone-price={z.tiers?.[0]?.price ?? z.price}
+								data-zone-default-tier={z.tiers?.[0]?.name ?? ""}
+								data-zone-default-quote={z.tiers?.[0]?.quote ? "1" : ""}
+							>
+								<h3 class="text-[20px] font-bold text-white">{z.name}</h3>
+								<p class="mt-[8px] text-[13px] leading-relaxed text-slate-400">{z.description}</p>
+								<div class="mt-[14px] flex items-baseline gap-[6px]">
+									<span class="text-[13px] font-medium text-slate-400">Total</span>
+									<span class="zone-price text-[30px] font-extrabold leading-none tracking-tight text-white">
+										{z.tiers?.[0]?.quote ? QUOTE_PLACEHOLDER : `$${z.tiers?.[0]?.price ?? z.price}`}
+									</span>
+								</div>
+								<p class:list={["zone-quote-note mt-[6px] rounded-[6px] border border-[#F0C75E]/30 bg-[#F0C75E]/10 px-[8px] py-[5px] text-[11px] font-semibold text-[#F0C75E]", { hidden: !z.tiers?.[0]?.quote }]}>
+									{QUOTE_NOTE_EN}
+								</p>
+								{z.tiers?.length ? (
+									<div class="zone-tiers mt-[10px] grid grid-cols-2 gap-[6px]">
+										{z.tiers.map((t, ti) => (
+											<button
+												type="button"
+												class:list={[
+													"zone-tier-btn w-full rounded-[6px] border border-white/15 px-[8px] py-[7px] text-center text-[12px] font-semibold text-slate-200 transition-colors",
+													{ "is-active": ti === 0 },
+												]}
+												data-price={t.price}
+												data-name={t.name}
+												data-desc={t.desc ?? ""}
+												data-quote={t.quote ? "1" : ""}
+											>
+												{t.name}
+											</button>
+										))}
+									</div>
+								) : null}
+								{z.highlights?.length ? (
+									<ul class="mt-[12px] space-y-[6px]">
+										{z.highlights.map((h) => (
+											<li class="flex items-start gap-[6px] text-[12px] text-slate-300">
+												<Icon name="solar:check-circle-bold" class="mt-[2px] flex-none text-[#4EB80D]" />
+												<span>{h}</span>
+											</li>
+										))}
+									</ul>
+								) : null}
+								{z.achievements?.length ? (
+									<div class="mt-[14px] border-t border-white/10 pt-[12px]">
+										<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+											Achievements
+										</span>
+										<div class="mt-[8px] grid grid-cols-1 gap-[6px]">
+											{z.achievements.map((a) => (
+												<button
+													type="button"
+													class="zone-tier-btn flex w-full items-center justify-between gap-[10px] rounded-[6px] border border-white/15 px-[10px] py-[7px] text-left text-[12px] font-semibold text-slate-200 transition-colors"
+													data-price={a.price}
+													data-name={a.name}
+													data-desc={a.desc ?? ""}
+													data-quote={(a as { quote?: boolean }).quote ? "1" : ""}
+												>
+													<span>{a.name}</span>
+													<span class="text-[#F0C75E]">{(a as { quote?: boolean }).quote ? "Quote" : `$${a.price}`}</span>
+												</button>
+											))}
+										</div>
+									</div>
+								) : null}
+								<div class="mt-[12px] space-y-[6px] text-[13px] text-slate-400">
+									<div class="flex items-center gap-[6px]">
+										<Icon name="solar:global-linear" class="flex-none text-[#F0C75E]/80" />
+										<span>Regions: <strong class="font-semibold text-slate-200">NA · EU · OCE · JP</strong>{product.data.id !== 82 && " · Choose your region and enter your home world (optional) at checkout."}</span>
+									</div>
+									<div class="flex items-center gap-[6px]">
+										<Icon name="solar:clock-circle-linear" class="flex-none" />
+										<span>Schedule confirmed via demo contact</span>
+									</div>
+								</div>
+								<div class="mt-[16px] flex flex-col gap-[8px]">
+									<button
+										type="button"
+										data-zone-buy
+										class="flex h-[40px] w-full cursor-pointer items-center justify-center gap-[6px] rounded-full bg-[#D9A33A] text-[13px] font-bold text-[#181104] transition-colors hover:bg-[#F0C35A]"
+									>
+										<Icon name="solar:bag-check-bold" />
+										Order Now
+									</button>
+									<button
+										type="button"
+										data-zone-add
+										class="flex h-[38px] w-full cursor-pointer items-center justify-center gap-[6px] rounded-full border border-[#D9A33A]/50 bg-transparent text-[13px] font-semibold text-slate-100 transition-colors hover:border-[#F0C35A] hover:bg-[#D9A33A]/10 hover:text-white"
+									>
+										<Icon name="solar:cart-large-2-bold" />
+										Add to Cart
+									</button>
+									<p class="mt-[4px] text-center text-[13px] text-[#9CA3AF]">
+										Prefer to ask first?{" "}
+										<a
+											href={DISCORD}
+											target="_blank"
+											rel="noopener noreferrer"
+											class="font-semibold text-slate-300 underline decoration-white/20 underline-offset-4 transition-colors hover:text-[#F0C35A] hover:decoration-[#F0C35A]"
+										>
+											Contact (Demo) →
+										</a>
+									</p>
+								</div>
+							</aside>
+						</section>
+					))}
+				</div>
+			) : null
+		}
+
+		<!-- 价值说明前置：How it works & Requirements -->
+		{
+			help && (
+				<details open class="group mt-[38px] overflow-hidden rounded-[8px] border border-white/10 bg-[#111827]/50">
+					<summary class="flex cursor-pointer select-none flex-wrap items-center justify-between gap-x-4 gap-y-1 border-l-4 border-[#D9A33A] bg-white/[0.02] px-[20px] py-[16px] text-[15px] font-bold text-white transition-colors hover:bg-white/[0.04]">
+						<span class="flex items-center gap-[10px]">
+							<span class="inline-block text-[10px] text-[#F0C75E] transition-transform duration-150 group-open:rotate-180">▼</span>
+							<span>{standardPanel ? "How it works & rewards" : "How it works & Requirements"}</span>
+						</span>
+						<span class="text-[12px] font-medium text-slate-400">
+							{standardPanel
+								? `What you get · How it works · ${help.how.length} steps`
+								: `What you get · How it works · Requirements`}
+						</span>
+					</summary>
+					<div class:list={["grid gap-4 border-t border-white/10 p-5", standardPanel ? "lg:grid-cols-2" : "lg:grid-cols-3"]}>
+						<section class="rounded-[8px] border border-white/10 bg-[#111827]/50 p-[20px]">
+						<h2 class="flex items-center gap-[8px] text-[15px] font-bold text-white">
+						<Icon name="solar:gift-bold" class="flex-none text-[#F0C75E]" />
+						What You'll Get
+						</h2>
+						<ul class="mt-[14px] space-y-[10px] text-[14px] leading-[1.55] text-slate-300">
+						{help.what.map((x) => (
+						<li class="flex gap-[8px]">
+						<span class="flex-none text-[#4EB80D]">✓</span>
+						<span>{x}</span>
+						</li>
+						))}
+						</ul>
+						</section>
+						<section class="rounded-[8px] border border-white/10 bg-[#111827]/50 p-[20px]">
+						<h2 class="flex items-center gap-[8px] text-[15px] font-bold text-white">
+						<Icon name="solar:route-bold" class="flex-none text-[#5865F2]" />
+						How It Works
+						</h2>
+						<ol class="mt-[14px] space-y-[10px] text-[14px] leading-[1.55] text-slate-300">
+						{help.how.map((x, i) => (
+						<li class="flex gap-[8px]">
+						<span class="flex-none text-[#F0C75E]">{i + 1}.</span>
+						<span>{x}</span>
+						</li>
+						))}
+						</ol>
+						</section>
+						{!standardPanel && (
+<section class="rounded-[8px] border border-white/10 bg-[#111827]/50 p-[20px]">
+						<h2 class="flex items-center gap-[8px] text-[15px] font-bold text-white">
+						<Icon name="solar:shield-warning-bold" class="flex-none text-[#E8B84B]" />
+						Requirements
+						</h2>
+						<ul class="mt-[14px] space-y-[10px] text-[14px] leading-[1.55] text-slate-300">
+						{help.req.map((x) => (
+						<li class="flex gap-[8px]">
+						<span class="flex-none text-slate-500">•</span>
+						<span>{x}</span>
+						</li>
+						))}
+						</ul>
+						</section>
+						)}
+					</div>
+				</details>
+			)
+		}
+
+		<!-- 武器预览（档位自带外观时按档位切换） -->
+		{
+			hasTierWeapons ? (
+				<div>
+					{product.data.tiers?.map((t, i) =>
+						t.weapons?.length ? (
+							<div
+								class:list={["tier-weapons-group", { hidden: i !== defaultTierIndex }]}
+								data-tier={i}
+							>
+								<WeaponGrid
+									weapons={t.weapons}
+									note="Preview artwork still pending."
+									subtitle="Every job's weapon at this stage"
+								/>
+							</div>
+						) : null,
+					)}
+				</div>
+			) : product.data.rewards?.weapons?.length ? (
+				<WeaponGrid
+					weapons={product.data.rewards.weapons}
+					note={
+						product.data.rewards.weapons.some((w) => !w.image)
+							? "Some artwork still pending."
+							: undefined
+					}
+				/>
+			) : null
+		}
+
+		{
+			product.data.mounts?.length ? (
+				<section class="mt-[44px] pb-[10px]">
+					<h2 class="text-[26px] font-bold text-white">Mount Preview</h2>
+					<p class="mt-[6px] text-[13px] text-slate-400">
+						The mount behind this achievement
+					</p>
+					<div class="mt-[18px] grid grid-cols-2 gap-[16px] sm:grid-cols-3 lg:grid-cols-4">
+						{product.data.mounts.map((m) => (
+							<figure class="overflow-hidden rounded-[10px] border border-white/10 bg-white/[0.03]">
+								{m.image ? (
+									<img
+										src={m.image}
+										alt={m.name}
+										class="aspect-square w-full object-cover"
+										loading="lazy"
+									/>
+								) : (
+									<div class="flex aspect-square w-full items-center justify-center border-b border-dashed border-white/15 text-[12px] text-slate-500">
+										{m.name}
+									</div>
+								)}
+								<figcaption class="px-[12px] py-[10px]">
+									<span class="block text-[13px] font-semibold text-slate-200">{m.name}</span>
+									{m.note && <span class="block text-[11px] text-slate-500">{m.note}</span>}
+								</figcaption>
+							</figure>
+						))}
+					</div>
+				</section>
+			) : null
+		}
+
+<!-- 相关服务 -->
+		{
+			related.length > 0 && (
+				<section class="mt-[42px]">
+					<h2 class="mb-[18px] text-[22px] font-bold text-white">Related Services</h2>
+					<ProductCarousel client:visible products={related} />
+				</section>
+			)
+		}
+		</div>
+	</div>
+</Layout>
+)}
+
+<script>
+	import { addToCart, type AddCartInput } from "@/lib/cartStore";
+	import { initAuth, $auth } from "@/lib/authStore";
+	import { QUOTE_PLACEHOLDER } from "@/lib/config";
+
+	// 价格档位切换 + 加入购物车 / 立即下单（按钮 / 下拉 / 职能+等级两级 / 多区域 都支持）
+	(() => {
+		const panel = document.getElementById("product-order-panel");
+		const priceEl = document.getElementById("tier-price");
+		const descEl = document.getElementById("tier-desc");
+		const quoteNoteEl = document.getElementById("quote-note");
+		if (!panel || !priceEl) return;
+
+		const productId = Number(panel.dataset.productId || "0");
+		const productName = panel.dataset.productName || "";
+		const productImage = panel.dataset.productImage || "";
+
+		const roleSel = document.getElementById("role-select") as HTMLSelectElement | null;
+		const select = document.getElementById("tier-select") as HTMLSelectElement | null;
+		const warningEl = document.getElementById("addon-warning");
+
+		const activeTierBtn = document.querySelector<HTMLElement>(".tier-btn.is-active");
+		const initialSelectOpt = select ? select.options[select.selectedIndex] : null;
+
+		let basePrice =
+			activeTierBtn?.dataset.price ??
+			initialSelectOpt?.dataset.price ??
+			panel.dataset.basePrice ??
+			"0";
+		let baseTierName =
+			activeTierBtn?.dataset.name ?? initialSelectOpt?.dataset.name ?? "";
+		let isCurrentQuote =
+			activeTierBtn?.dataset.quote === "1" ||
+			initialSelectOpt?.dataset.quote === "1";
+
+		const getSelectedAddon = () => {
+			const box = document.querySelector<HTMLInputElement>(".addon-box:checked");
+			if (!box) return null;
+			return {
+				name: box.dataset.name ?? "",
+				price: parseFloat(box.dataset.price ?? "0"),
+			};
+		};
+
+		const addonSum = () => getSelectedAddon()?.price ?? 0;
+		const addonCount = () =>
+			document.querySelectorAll<HTMLInputElement>(".addon-box:checked").length;
+
+		const stacks = document.getElementById("stack-controls");
+		const stackCount = document.querySelector<HTMLSelectElement>("#stack-count");
+		const minus = document.querySelector<HTMLButtonElement>("#stack-minus");
+		const plus = document.querySelector<HTMLButtonElement>("#stack-plus");
+		const stackSummary = document.getElementById("stack-summary");
+		const quantity = () => stacks && !stacks.hidden && stackCount ? Number(stackCount.value) : 1;
+
+		const delivery = document.getElementById("delivery-estimate");
+		const serviceModeLabel = document.getElementById("service-mode-label");
+		const serviceModeDesc = document.getElementById("service-mode-desc");
+		const bar = document.getElementById("quick-order");
+		const quickBuy = document.getElementById("quick-buy");
+		const quickPrice = document.getElementById("quick-price");
+		const quickOption = document.getElementById("quick-option");
+		const syncQuickOrder = () => {
+			if (!quickPrice || !quickOption) return;
+			const item = buildNormalCartPayload();
+			quickPrice.textContent = priceEl.textContent;
+			const label = [item.tier_name, item.addon_name].filter(Boolean).join(" · ") || productName;
+			quickOption.textContent = item.quantity > 1 ? item.quantity + " × " + label : label;
+		};
+		const refreshTotal = () => {
+			if (delivery?.dataset.standard) {
+				delivery.textContent = (isCurrentQuote || baseTierName === "BiS") ? "Flexible" : delivery.dataset.standard;
+			}
+			if (serviceModeLabel && serviceModeDesc) {
+				const isTradableStack = Boolean(stacks && !stacks.hidden);
+				serviceModeLabel.textContent = isTradableStack ? "Stack multiplier enabled" : "Demo Service";
+				serviceModeDesc.textContent = isTradableStack
+					? "Stackable resource pack — adjust quantity right on this page. Fixed services use standard demo booking."
+					: "Our team logs into your game account to complete the service on your character.";
+			}
+			if (isCurrentQuote) {
+				priceEl.textContent = QUOTE_PLACEHOLDER;
+				syncQuickOrder();
+				quoteNoteEl?.classList.remove("hidden");
+				return;
+			}
+			quoteNoteEl?.classList.add("hidden");
+			const total = (parseFloat(basePrice) + addonSum()) * quantity();
+			if (stacks && !stacks.hidden && minus && plus && stackSummary) {
+				const size = Number(document.querySelector<HTMLElement>(".tier-btn.is-active")?.dataset.stackSize);
+				minus.disabled = quantity() <= 1;
+				plus.disabled = quantity() >= 99;
+				stackSummary.textContent = (size * quantity()).toLocaleString("en-US") + " items · $" + Number(basePrice).toFixed(2) + " per stack";
+			}
+			priceEl.textContent = needsAddon()
+				? `From $${(total + Number(panel.dataset.minAddon)).toFixed(2)}`
+				: `$${total.toFixed(2)}`;
+			syncQuickOrder();
+			if (warningEl && addonCount() > 0) warningEl.classList.add("hidden");
+		};
+
+		// 非 Custom 档必须挑一个附加项才能继续
+		const needsAddon = () =>
+			!isCurrentQuote &&
+			baseTierName !== "Custom" &&
+			document.querySelectorAll(".addon-box").length > 0 &&
+			addonCount() === 0;
+
+		const applyPrice = (
+			price: string | undefined,
+			desc: string | undefined,
+			name?: string,
+			isQuote?: boolean,
+		) => {
+			basePrice = price ?? "0";
+			if (name !== undefined) baseTierName = name;
+			isCurrentQuote = Boolean(isQuote);
+			refreshTotal();
+			if (descEl) descEl.textContent = desc || "";
+		};
+
+		const buildNormalCartPayload = () => {
+			const addon = getSelectedAddon();
+			let tierLabel = baseTierName;
+			if (roleSel) {
+				const roleText = roleSel.options[roleSel.selectedIndex]?.text || "";
+				tierLabel = roleText && baseTierName ? `${roleText} · ${baseTierName}` : baseTierName || roleText;
+			}
+			const unitPrice = isCurrentQuote ? 0 : Math.round((parseFloat(basePrice) + addonSum()) * 100) / 100;
+			return {
+				product_id: productId,
+				product_name: productName,
+				product_image: productImage,
+				tier_name: tierLabel,
+				addon_name: addon?.name || "",
+				zone_name: "",
+				unit_price: unitPrice,
+				is_quote: isCurrentQuote,
+				quantity: quantity(),
+			};
+		};
+
+		if (stackCount && stacks) {
+			const step = (by: number) => {
+				stackCount.value = String(Math.min(99, Math.max(1, quantity() + by)));
+				refreshTotal();
+			};
+			minus?.addEventListener("click", () => step(-1));
+			plus?.addEventListener("click", () => step(1));
+			stackCount.addEventListener("change", refreshTotal);
+			refreshTotal();
+		}
+
+		// 附加项单选：勾一个就取消其它；勾选/取消后刷新总价
+		document.addEventListener("change", (e) => {
+			const target = e.target as HTMLElement | null;
+			if (!target?.classList.contains("addon-box")) return;
+			const box = target as HTMLInputElement;
+			if (box.checked) {
+				document.querySelectorAll<HTMLInputElement>(".addon-box").forEach((other) => {
+					if (other !== box) other.checked = false;
+				});
+				warningEl?.classList.add("hidden");
+			}
+			refreshTotal();
+		});
+
+		// 加入购物车 & 立即下单（常规商品）
+		const addBtn = document.getElementById("btn-add-to-cart");
+		const buyBtn = document.getElementById("btn-buy-now");
+
+		const actions = document.querySelectorAll<HTMLButtonElement>(
+			"#btn-add-to-cart, #btn-buy-now, #quick-buy, [data-zone-add], [data-zone-buy]",
+		);
+		const feedback = document.createElement("p");
+		feedback.setAttribute("role", "alert");
+		feedback.className = "mt-2 text-sm text-rose-300";
+		let pending = false;
+		const purchase = async (button: HTMLElement, input: AddCartInput, checkout: boolean) => {
+			if (pending) return;
+			pending = true;
+			feedback.remove();
+			const original = [...button.childNodes];
+			actions.forEach(b => b.disabled = true);
+			button.setAttribute("aria-busy", "true");
+			button.textContent = checkout ? "Preparing checkout…" : "Adding…";
+			const release = () => {
+				button.replaceChildren(...original);
+				button.removeAttribute("aria-busy");
+				actions.forEach(b => b.disabled = false);
+				pending = false;
+			};
+			try {
+				await initAuth();
+				if (!$auth.get().initialized) throw new Error("Session not ready");
+				const result = await addToCart(input);
+				if (result.limitExceeded) {
+					release();
+					feedback.textContent = "Your cart can hold up to 99 of this selection. Reduce the quantity and try again.";
+					button.after(feedback);
+					return;
+				}
+				if (!result.ok) throw new Error("Cart update failed");
+				if (checkout) {
+					// A restored back/forward-cache page needs its original controls.
+					window.addEventListener("pageshow", release, { once: true });
+					window.location.assign("/checkout");
+					return;
+				}
+				button.textContent = "Added ✓";
+				window.setTimeout(release, 550);
+			} catch {
+				release();
+				feedback.textContent = "We couldn’t confirm this selection. Check your cart before trying again.";
+				button.after(feedback);
+			}
+		};
+
+		const handleNormalOrder = (redirectToCheckout: boolean, trigger = redirectToCheckout ? buyBtn : addBtn) => {
+			if (needsAddon()) {
+				warningEl?.classList.remove("hidden");
+				warningEl?.scrollIntoView({ block: "center", behavior: "smooth" });
+				return;
+			}
+			if (trigger) void purchase(trigger, buildNormalCartPayload(), redirectToCheckout);
+		};
+
+		if (bar && quickBuy && buyBtn) {
+			syncQuickOrder();
+			quickBuy.addEventListener("click", () => handleNormalOrder(true, quickBuy));
+			const observer = new IntersectionObserver(([entry]) => {
+				bar.hidden = entry.isIntersecting;
+			}, { rootMargin: "-60px 0px 0px 0px" });
+			observer.observe(buyBtn);
+		}
+
+		addBtn?.addEventListener("click", () => {
+			void handleNormalOrder(false);
+		});
+		buyBtn?.addEventListener("click", () => {
+			void handleNormalOrder(true);
+		});
+
+		// 所有档位按钮 & 区域下单统一走委托，动态重建的按钮也能用
+		document.addEventListener("click", (e) => {
+			const target = e.target as HTMLElement | null;
+
+			// 区域卡片：加入购物车 / 立即下单
+			const zoneAddBtn = target?.closest<HTMLElement>("[data-zone-add]");
+			const zoneBuyBtn = target?.closest<HTMLElement>("[data-zone-buy]");
+			if (zoneAddBtn || zoneBuyBtn) {
+				const card = (zoneAddBtn || zoneBuyBtn)?.closest<HTMLElement>(".zone-card");
+				if (!card) return;
+				const activeZoneOpt = card.querySelector<HTMLElement>(".zone-tier-btn.is-active");
+				const zoneName = card.dataset.zoneName || "";
+				const tierName = activeZoneOpt?.dataset.name || card.dataset.zoneDefaultTier || "";
+				const isQuote = activeZoneOpt
+					? activeZoneOpt.dataset.quote === "1"
+					: card.dataset.zoneDefaultQuote === "1";
+				const priceNum = parseFloat(
+					activeZoneOpt?.dataset.price ?? card.dataset.zonePrice ?? "0",
+				);
+
+				void purchase((zoneBuyBtn ?? zoneAddBtn)!, {
+					product_id: productId,
+					product_name: productName,
+					product_image: productImage,
+					zone_name: zoneName,
+					tier_name: tierName,
+					addon_name: "",
+					unit_price: isQuote ? 0 : priceNum,
+					is_quote: isQuote,
+					quantity: 1,
+				}, Boolean(zoneBuyBtn));
+				return;
+			}
+
+			// 区域档位（知识等级 / 成就）：点一次选中，再点取消并恢复默认价
+			const zoneBtn = target?.closest<HTMLElement>(".zone-tier-btn");
+			if (zoneBtn) {
+				const card = zoneBtn.closest<HTMLElement>(".zone-card");
+				const priceEl2 = card?.querySelector<HTMLElement>(".zone-price");
+				const quoteNote2 = card?.querySelector<HTMLElement>(".zone-quote-note");
+				const wasActive = zoneBtn.classList.contains("is-active");
+				card?.querySelectorAll<HTMLElement>(".zone-tier-btn").forEach((b) => {
+					b.classList.remove("is-active");
+				});
+				if (wasActive) {
+					const defQuote = card?.dataset.zoneDefaultQuote === "1";
+					if (priceEl2) {
+						priceEl2.textContent = defQuote ? QUOTE_PLACEHOLDER : `$${card?.dataset.zonePrice}`;
+					}
+					quoteNote2?.classList.toggle("hidden", !defQuote);
+					return;
+				}
+				zoneBtn.classList.add("is-active");
+				const isQ = zoneBtn.dataset.quote === "1";
+				if (priceEl2) {
+					priceEl2.textContent = isQ ? QUOTE_PLACEHOLDER : `$${zoneBtn.dataset.price}`;
+				}
+				quoteNote2?.classList.toggle("hidden", !isQ);
+				return;
+			}
+
+			const btn = target?.closest<HTMLElement>(".tier-btn");
+			if (!btn) return;
+			document.querySelectorAll(".tier-btn").forEach((b) => b.classList.remove("is-active"));
+			btn.classList.add("is-active");
+			if (stacks && stackCount) {
+				if (btn.dataset.name !== baseTierName) stackCount.value = "1";
+				stacks.hidden = !btn.dataset.stackSize;
+			}
+			applyPrice(btn.dataset.price, btn.dataset.desc, btn.dataset.name, btn.dataset.quote === "1");
+
+			// 档位自带武器外观时，切换底部预览
+			const tierIndex = btn.dataset.tierIndex;
+			if (tierIndex !== undefined) {
+				document.querySelectorAll<HTMLElement>(".tier-weapons-group").forEach((g) => {
+					g.classList.toggle("hidden", g.dataset.tier !== tierIndex);
+				});
+			}
+		});
+
+		const weaponStart = document.querySelector<HTMLSelectElement>("#weapon-start");
+		if (weaponStart) {
+			const updateTargets = () => {
+				const previous = document.querySelector<HTMLElement>(".tier-btn.is-active")?.dataset.tierIndex;
+				const targets = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-upgrade-start]"));
+				const available = targets.filter(btn => {
+					const show = btn.dataset.upgradeStart === weaponStart.value || btn.dataset.upgradeStart === "-1";
+					btn.style.display = show ? "" : "none";
+					return show;
+				});
+				(available.find(btn => btn.dataset.tierIndex === previous) ?? available[0]).click();
+			};
+			weaponStart.addEventListener("change", updateTargets);
+			updateTargets();
+		}
+
+		// 长列表用下拉
+		if (select) {
+			select.addEventListener("change", () => {
+				const opt = select.options[select.selectedIndex];
+				applyPrice(opt.dataset.price, opt.dataset.desc, opt.dataset.name, opt.dataset.quote === "1");
+			});
+		}
+
+		// 两级选择：先选分组（职能），再选组内选项（等级）
+		const cfgEl = document.getElementById("tier-config");
+		const levelWrap = document.getElementById("level-buttons");
+		if (cfgEl && roleSel && levelWrap) {
+			const groups = JSON.parse(cfgEl.dataset.groups || "[]");
+			const renderLevels = (gi: number) => {
+				const g = groups[gi];
+				if (!g) return;
+				const n = g.options.length;
+				levelWrap.className = `mt-[8px] grid gap-[6px] ${
+					n === 1 ? "grid-cols-1" : n === 2 ? "grid-cols-2" : n === 3 ? "grid-cols-3" : "grid-cols-2 sm:grid-cols-4"
+				}`;
+				levelWrap.innerHTML = g.options
+					.map(
+						(o: { name: string; price: number; desc?: string; quote?: boolean }, i: number) =>
+							`<button type="button" class="tier-btn level-btn w-full rounded-[6px] border border-white/15 px-[6px] py-[8px] text-center text-[12px] font-semibold text-slate-200 transition-colors${i === 0 ? " is-active" : ""}" data-price="${o.price}" data-name="${o.name}" data-quote="${o.quote ? "1" : ""}" data-desc="${o.desc ?? ""}">${o.name}</button>`,
+					)
+					.join("");
+				applyPrice(String(g.options[0].price), g.options[0].desc, g.options[0].name, Boolean(g.options[0].quote));
+			};
+			roleSel.addEventListener("change", () => renderLevels(Number(roleSel.value)));
+		}
+	})();
+</script>
+
+<style>
+	#quick-order { display: none; }
+	@media (max-width: 1023px) {
+		#quick-order:not([hidden]) {
+			position: fixed;
+			inset: auto 0 0;
+			z-index: 85;
+			display: flex;
+			align-items: center;
+			gap: 12px;
+			padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+			background: #101726fa;
+			border-top: 1px solid #ffffff24;
+			box-shadow: 0 -8px 24px #0003;
+		}
+		#quick-order :global([role="alert"]) {
+			position: absolute;
+			bottom: 100%;
+			left: 0;
+			right: 0;
+			background: #261523;
+			padding: 12px 16px;
+		}
+		:global(body:has(#quick-order)) { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+		:global(body:has(#quick-order:not([hidden])) #back-to-top) {
+			bottom: calc(88px + env(safe-area-inset-bottom));
+		}
+	}
+	[data-cta]:disabled, [data-zone-add]:disabled, [data-zone-buy]:disabled {
+		cursor: wait;
+		opacity: 0.75;
+	}
+
+	.zone-tier-btn.is-active {
+		border-color: #f0c75e;
+		background: rgba(240, 199, 94, 0.1);
+		color: #f0c75e;
+	}
+
+	.zone-tier-btn:hover {
+		border-color: rgba(240, 199, 94, 0.5);
+	}
+
+	.tier-btn:hover {
+		border-color: rgba(240, 199, 94, 0.5);
+		background: rgba(255, 255, 255, 0.04);
+	}
+
+	.tier-btn.is-active {
+		border-color: #f0c75e;
+		background: rgba(240, 199, 94, 0.1);
+	}
+</style>

@@ -1,0 +1,209 @@
+[
+  {
+    "slug": "raid-coaching",
+    "category": "Raid Coaching",
+    "title": "Raid Coaching",
+    "description": "Structured team clears, mechanics drills, and live raid leadership across current and legacy tiers.",
+    "kind": "group",
+    "order": 0,
+    "heroBg": "/images/bg/cat-raid.svg"
+  },
+  {
+    "slug": "apex-raids",
+    "category": "Apex Raids",
+    "title": "Apex Raids",
+    "description": "Top-end multi-phase encounters with role-specific coaching and reward previews.",
+    "kind": "item",
+    "parent": "raid-coaching",
+    "order": 0
+  },
+  {
+    "slug": "legacy-raids",
+    "category": "Legacy Raids",
+    "title": "Legacy Raids",
+    "description": "Classic raid wings revisited for mastery titles and team practice.",
+    "kind": "item",
+    "parent": "raid-coaching",
+    "order": 1
+  },
+  {
+    "slug": "raid-bundles",
+    "category": "Bundles",
+    "title": "Raid Bundles",
+    "description": "Multi-encounter coaching packages and custom team roadmaps.",
+    "kind": "item",
+    "parent": "raid-coaching",
+    "order": 2
+  },
+  {
+    "slug": "raid-guides",
+    "category": "Coaching & Guides",
+    "title": "Coaching & Guides",
+    "description": "Side-by-side encounter comparisons and tailored session planning.",
+    "kind": "item",
+    "parent": "raid-coaching",
+    "order": 3
+  },
+  {
+    "slug": "ranked-arena",
+    "category": "Ranked & Arena",
+    "title": "Ranked & Arena",
+    "description": "Competitive placement coaching, VOD breakdowns, and live duo synergy reviews.",
+    "kind": "group",
+    "order": 1,
+    "heroBg": "/images/bg/cat-ranked.svg"
+  },
+  {
+    "slug": "placements",
+    "category": "Placements",
+    "title": "Placements",
+    "description": "Structured placement blocks with post-match review notes.",
+    "kind": "item",
+    "parent": "ranked-arena",
+    "order": 0
+  },
+  {
+    "slug": "vod-review",
+    "category": "VOD Review",
+    "title": "VOD Review",
+    "description": "Timestamped gameplay reviews covering positioning, tempo, and decision trees.",
+    "kind": "item",
+    "parent": "ranked-arena",
+    "order": 1
+  },
+  {
+    "slug": "team-scrims",
+    "category": "Team Scrims",
+    "title": "Team Scrims",
+    "description": "Custom 5v5 scrim analysis and draft prep scoped by your coach.",
+    "kind": "item",
+    "parent": "ranked-arena",
+    "order": 2
+  },
+  {
+    "slug": "progression-labs",
+    "category": "Progression & Labs",
+    "title": "Progression & Labs",
+    "description": "Two-level role tracks, solo gauntlet coaching, and guided seasonal campaigns.",
+    "kind": "group",
+    "order": 2,
+    "heroBg": "/images/bg/cat-progress.svg"
+  },
+  {
+    "slug": "role-mastery",
+    "category": "Role Mastery",
+    "title": "Role Mastery",
+    "description": "Pick your specialization and mastery tier in a two-step configurator.",
+    "kind": "item",
+    "parent": "progression-labs",
+    "order": 0
+  },
+  {
+    "slug": "solo-gauntlet",
+    "category": "Solo Gauntlet",
+    "title": "Solo Gauntlet",
+    "description": "Stage-by-stage solo challenge strategies and live callouts.",
+    "kind": "item",
+    "parent": "progression-labs",
+    "order": 1
+  },
+  {
+    "slug": "campaigns",
+    "category": "Campaigns",
+    "title": "Campaigns",
+    "description": "Guided seasonal story and onboarding sprints.",
+    "kind": "item",
+    "parent": "progression-labs",
+    "order": 2
+  },
+  {
+    "slug": "artifact-workshop",
+    "category": "Artifact Workshop",
+    "title": "Artifact Workshop",
+    "description": "Cumulative multi-stage relic upgrades, loadout tuning, and custom emblem plans.",
+    "kind": "group",
+    "order": 3,
+    "heroBg": "/images/bg/cat-relic.svg"
+  },
+  {
+    "slug": "upgrade-paths",
+    "category": "Upgrade Paths",
+    "title": "Upgrade Paths",
+    "description": "Calculate exact stage-to-stage pricing with bundle savings.",
+    "kind": "item",
+    "parent": "artifact-workshop",
+    "order": 0
+  },
+  {
+    "slug": "loadouts",
+    "category": "Loadouts",
+    "title": "Loadouts",
+    "description": "Meta-tested gear and stat optimization packages.",
+    "kind": "item",
+    "parent": "artifact-workshop",
+    "order": 1
+  },
+  {
+    "slug": "expeditions",
+    "category": "Expeditions",
+    "title": "Expeditions",
+    "description": "Multi-zone field operations, route optimization, and supply bundle planning.",
+    "kind": "group",
+    "order": 4,
+    "heroBg": "/images/bg/cat-explore.svg"
+  },
+  {
+    "slug": "multi-zone",
+    "category": "Multi-Zone",
+    "title": "Multi-Zone",
+    "description": "Explore individual frontier zones and target achievements.",
+    "kind": "item",
+    "parent": "expeditions",
+    "order": 0
+  },
+  {
+    "slug": "field-ops",
+    "category": "Field Ops",
+    "title": "Field Ops",
+    "description": "Resource route packs and custom expedition planning.",
+    "kind": "item",
+    "parent": "expeditions",
+    "order": 1
+  },
+  {
+    "slug": "studio-custom",
+    "category": "Studio & Custom",
+    "title": "Studio & Custom",
+    "description": "Two-level blueprint design pricing, private events, and enterprise inquiries.",
+    "kind": "group",
+    "order": 5,
+    "heroBg": "/images/bg/cat-studio.svg"
+  },
+  {
+    "slug": "blueprints",
+    "category": "Blueprints",
+    "title": "Blueprints",
+    "description": "Custom guild hall layouts priced independently by size and scope.",
+    "kind": "item",
+    "parent": "studio-custom",
+    "order": 0
+  },
+  {
+    "slug": "events",
+    "category": "Events & Bootcamps",
+    "title": "Events & Bootcamps",
+    "description": "Tailored team bootcamps and private community tournaments.",
+    "kind": "item",
+    "parent": "studio-custom",
+    "order": 1
+  },
+  {
+    "slug": "studio-coaching",
+    "category": "Coaching & Guides",
+    "title": "Studio Consulting",
+    "description": "One-on-one planning sessions for custom creative projects.",
+    "kind": "item",
+    "parent": "studio-custom",
+    "order": 2
+  }
+]

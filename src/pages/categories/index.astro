@@ -1,0 +1,151 @@
+---
+import { DISCORD_INVITE_URL } from "@/lib/config";
+import Layout from "@/layouts/Layout.astro";
+import { getCollection } from "astro:content";
+import { isDiscordCategory, categoryMatches, type CategoryData } from "@/lib/categoryMatch";
+
+const cats = await getCollection("categories");
+const products = (await getCollection("products")).filter(
+	(p) => !p.data.hidden,
+);
+const dataBySlug = new Map<string, CategoryData>(
+	cats.map((c) => [c.data.slug, c.data]),
+);
+
+const groups = cats
+	.filter((c) => c.data.kind === "group")
+	.sort((a, b) => {
+		// 首页希望 Raid Coaching 和 Leveling 排在一起（瀑布流会把相邻的塞进同一列）
+		const priority = ["ultimates", "leveling-serviceing", "savages"];
+		const ai = priority.indexOf(a.data.slug);
+		const bi = priority.indexOf(b.data.slug);
+		if (ai !== -1 || bi !== -1) {
+			return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
+		}
+		return a.data.order - b.data.order;
+	});
+
+const itemsOf = (slug: string) =>
+	cats
+		.filter((c) => c.data.parent === slug)
+		.sort((a, b) => a.data.order - b.data.order);
+
+const productCount = (cat: CategoryData) =>
+	products.filter((p) => categoryMatches(p.data.category, cat, dataBySlug)).length;
+
+function hrefFor(cat: CategoryData) {
+	if (isDiscordCategory(cat.slug)) return DISCORD_INVITE_URL;
+	const matched = products.filter((p) =>
+		categoryMatches(p.data.category, cat, dataBySlug),
+	);
+	return matched.length === 1
+		? `/products/${matched[0].data.id}`
+		: `/categories/${cat.slug}`;
+}
+
+const rowClass =
+	"flex items-center justify-between gap-[10px] rounded-[4px] px-[8px] py-[6px] text-[13px] text-slate-300 transition-colors hover:bg-white/5 hover:text-white";
+---
+
+<Layout
+	title="All Septem Services & Categories"
+	description="Browse every Septem service by category — ultimates, savage raids, leveling and serviceing, collections, PVP, hunts and housing."
+>
+	<div class="px-[30px] py-[30px]">
+		<header class="mb-[28px]">
+			<h1 class="text-[34px] font-extrabold text-white">All Services</h1>
+			<p class="mt-[10px] max-w-[880px] text-[14px] leading-relaxed text-slate-400">
+				{groups.length} categories, every current fight and grind covered. Pick a
+				service, or message us via demo contact and we'll build the run around you.
+			</p>
+		</header>
+
+		<div class="columns-1 gap-[16px] lg:columns-2 2xl:columns-3">
+			{
+				groups.map((g) => (
+					<section class="mb-[16px] break-inside-avoid rounded-[8px] border border-white/10 bg-[#111827]/50 p-[20px]">
+						<div class="flex items-baseline justify-between gap-[10px]">
+							<h2 class="text-[18px] font-bold text-white">
+								<a
+									href={`/categories/${g.data.slug}`}
+									class="transition-colors hover:text-[#F0C75E]"
+								>
+									{g.data.title}
+								</a>
+							</h2>
+							<span class="shrink-0 whitespace-nowrap text-[11px] text-slate-500">
+								{productCount(g.data) === 1
+									? "1 service"
+									: `${productCount(g.data)} services`}
+							</span>
+						</div>
+
+						<p class="mt-[8px] text-[12px] leading-relaxed text-slate-400">
+							{g.data.description}
+						</p>
+
+						<ul class="mt-[14px] flex flex-col gap-[2px]">
+							{itemsOf(g.data.slug).length === 0 ? (
+								<li>
+									<a href={`/categories/${g.data.slug}`} class={rowClass}>
+										<span>
+											Shop all {productCount(g.data)} services
+										</span>
+										<span class="text-[11px] text-[#4EB80D]">→</span>
+									</a>
+								</li>
+							) : null}
+							{itemsOf(g.data.slug).map((it) => {
+								const tiers = itemsOf(it.data.slug);
+								const countBadge = (cat: CategoryData) =>
+									productCount(cat) > 0 ? (
+										<span class="whitespace-nowrap text-[11px] text-[#4EB80D]">
+											{productCount(cat) === 1
+												? "1 service"
+												: `${productCount(cat)} services`}
+										</span>
+									) : (
+										<span class="whitespace-nowrap text-[11px] text-slate-600">soon</span>
+									);
+
+								if (tiers.length) {
+									return (
+										<li>
+											<span class="block px-[8px] py-[6px] text-[13px] font-semibold text-white">
+												{it.data.title}
+											</span>
+											{tiers.map((t) => (
+												<a
+													href={hrefFor(t.data)}
+													class="flex items-center justify-between gap-[10px] rounded-[4px] py-[5px] pl-[22px] pr-[8px] text-[12px] text-slate-400 transition-colors hover:bg-white/5 hover:text-white"
+												>
+													<span>{t.data.title}</span>
+													{countBadge(t.data)}
+												</a>
+											))}
+										</li>
+									);
+								}
+
+								return (
+									<li>
+										{it.data.heading ? (
+											<span class="block px-[8px] py-[6px] text-[13px] font-semibold text-white">
+												{it.data.title}
+											</span>
+										) : (
+											<a href={hrefFor(it.data)} class={rowClass}>
+												<span>{it.data.title}</span>
+												{isDiscordCategory(it.data.slug) ? <span class="text-[11px] text-[#F0C75E]">Contact (Demo) ↗</span> : countBadge(it.data)}
+											</a>
+										)}
+									</li>
+								);
+							})}
+						</ul>
+					</section>
+				))
+			}
+		</div>
+	</div>
+</Layout>

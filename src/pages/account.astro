@@ -1,0 +1,8 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import AccountView from "@/components/shop/AccountView";
+---
+
+<Layout title="My Account" description="Manage your Septem profile, favorites, cart, and orders.">
+  <AccountView client:load />
+</Layout>

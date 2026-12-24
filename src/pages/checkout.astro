@@ -1,0 +1,13 @@
+---
+import { getCollection } from "astro:content";
+import Layout from "@/layouts/Layout.astro";
+import CheckoutView from "@/components/shop/CheckoutView";
+
+import { catalogKeys } from "@/lib/catalogSelections.mjs";
+const products = (await getCollection("products")).map(p => p.data);
+const selections = catalogKeys(products);
+---
+
+<Layout title="Submit Order" description="Submit your Septem order and receive an Order ID for Discord." hideSidebar>
+  <CheckoutView selections={selections} client:load />
+</Layout>

@@ -1,0 +1,94 @@
+---
+interface Weapon {
+	job: string;
+	name: string;
+	image?: string;
+}
+
+interface Props {
+	weapons: Weapon[];
+	note?: string;
+	subtitle?: string;
+}
+
+const { weapons, note, subtitle = "Exclusive ultimate weapon for every job" } = Astro.props;
+const previewLimit = 6;
+const hasMore = weapons.length > previewLimit;
+---
+
+<section class="mt-[38px]" data-weapon-grid>
+	<div class="mb-[16px] flex flex-wrap items-end justify-between gap-[8px]">
+		<div>
+			<h2 class="text-[22px] font-bold text-white">Reward Preview</h2>
+			<p class="mt-[6px] text-[13px] text-slate-400">
+				{subtitle}
+			</p>
+		</div>
+		{note && <p class="text-[11px] text-slate-500">{note}</p>}
+	</div>
+
+	<div
+		class="grid grid-cols-3 gap-[12px] sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+	>
+		{
+			weapons.map((w, idx) => (
+				<figure class="group" data-weapon-extra={idx >= previewLimit ? "1" : undefined} hidden={idx >= previewLimit}>
+					{w.image ? (
+						<img
+							src={w.image}
+							alt={`${w.name} ultimate weapon`}
+							loading="lazy"
+							decoding="async"
+							class="aspect-[13/17] w-full rounded-[6px] border border-white/10 bg-[#141b2e] object-contain transition-transform duration-200 group-hover:scale-[1.02]"
+						/>
+					) : (
+						<div class="flex aspect-[13/17] w-full flex-col items-center justify-center gap-[6px] rounded-[6px] border border-dashed border-white/15 bg-[#141b2e]">
+							<span class="text-[15px] font-extrabold tracking-wider text-[#F0C75E]/80">
+								{w.job}
+							</span>
+							<span class="text-[9px] text-slate-500">art pending</span>
+						</div>
+					)}
+					<figcaption class="mt-[7px] text-center text-[11px] text-slate-400">
+						{w.name}
+					</figcaption>
+				</figure>
+			))
+		}
+	</div>
+
+	{hasMore && (
+		<div class="mt-4 text-center">
+			<button
+				type="button"
+				data-weapon-toggle
+				data-total={weapons.length}
+				aria-expanded="false"
+				class="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-[#F0C75E]/45 bg-white/[0.03] px-5 text-[13px] font-bold text-[#F0C75E] transition-colors hover:bg-[#F0C75E]/10"
+			>
+				Show all {weapons.length} weapons ↓
+			</button>
+		</div>
+	)}
+</section>
+
+<script>
+	if (!(window as unknown as { __chocoWeaponToggleBound?: boolean }).__chocoWeaponToggleBound) {
+		(window as unknown as { __chocoWeaponToggleBound?: boolean }).__chocoWeaponToggleBound = true;
+		document.addEventListener("click", (event) => {
+			const btn = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>("[data-weapon-toggle]");
+			if (!btn) return;
+			const section = btn.closest<HTMLElement>("[data-weapon-grid]");
+			if (!section) return;
+			const expanded = btn.getAttribute("aria-expanded") === "true";
+			const nextExpanded = !expanded;
+			section.querySelectorAll<HTMLElement>("[data-weapon-extra]").forEach((el) => {
+				el.hidden = !nextExpanded;
+			});
+			btn.setAttribute("aria-expanded", String(nextExpanded));
+			btn.textContent = nextExpanded
+				? "Show fewer ↑"
+				: `Show all ${btn.dataset.total || ""} weapons ↓`;
+		});
+	}
+</script>

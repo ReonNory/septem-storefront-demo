@@ -1,0 +1,21 @@
+---
+import { startingPrice } from "@/lib/productPricing";
+import Layout from "@/layouts/Layout.astro";
+import { getCollection } from "astro:content";
+import FavoritesView, { type CatalogSummaryItem } from "@/components/shop/FavoritesView";
+
+const allProducts = await getCollection("products");
+const catalog: CatalogSummaryItem[] = allProducts.filter((p) => !p.data.hidden).map((p) => ({
+  id: p.data.id,
+  name: p.data.name,
+  image: p.data.image,
+  guide: p.data.guide,
+  price: startingPrice(p.data),
+  tag: p.data.tag,
+  category: p.data.category,
+}));
+---
+
+<Layout title="Favorites" description="Your saved Septem serviceing services.">
+  <FavoritesView client:load catalog={catalog} />
+</Layout>

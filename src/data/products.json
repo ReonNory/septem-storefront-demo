@@ -1,0 +1,1647 @@
+[
+  {
+    "id": 1,
+    "name": "Crown of Eclipse (Apex)",
+    "image": "/images/cards/card-1.svg",
+    "detailImg": "/images/cards/card-1.svg",
+    "heroBg": "/images/bg/cat-raid.svg",
+    "section": "Apex Encounters",
+    "tag": "Hot",
+    "price": 89,
+    "order": 1,
+    "category": [
+      "Raid Coaching",
+      "Apex Raids"
+    ],
+    "deliveryEstimate": "2–4 sessions",
+    "description": "Comprehensive coaching through the flagship four-phase Apex encounter. Includes live callouts, mitigation sheets, and an interactive reward showcase for every class.",
+    "highlights": [
+      "4-phase live coaching",
+      "Role-specific positioning notes",
+      "Demo weapon skin preview grid",
+      "Fixed snapshot pricing"
+    ],
+    "help": {
+      "what": [
+        "Full phase-by-phase breakdown and clear strategy",
+        "Recorded replay notes after each session"
+      ],
+      "how": [
+        "Submit a reservation with your handle, region, and preferred schedule.",
+        "Confirm final scope, timing, and payment directly with your assigned coach (demo mode simulates this in-app).",
+        "Track live order status updates inside My Orders as each milestone progresses."
+      ],
+      "req": [
+        "Max-level combat role unlocked",
+        "Voice comms recommended for live calls"
+      ]
+    },
+    "tiers": [
+      {
+        "name": "Clear Coaching",
+        "price": 89,
+        "desc": "Guided session targeting your first Apex completion.",
+        "weapons": [
+          {
+            "job": "Vanguard",
+            "name": "Eclipse Greatsword",
+            "image": "/weapons/skin-1.svg"
+          },
+          {
+            "job": "Bastion",
+            "name": "Eclipse Tower Shield",
+            "image": "/weapons/skin-2.svg"
+          },
+          {
+            "job": "Invoker",
+            "name": "Eclipse Prism Staff",
+            "image": "/weapons/skin-3.svg"
+          },
+          {
+            "job": "Dragoon",
+            "name": "Eclipse Halberd",
+            "image": "/weapons/skin-4.svg"
+          },
+          {
+            "job": "Striker",
+            "name": "Eclipse Twinblades",
+            "image": "/weapons/skin-5.svg"
+          },
+          {
+            "job": "Pathfinder",
+            "name": "Eclipse Longbow",
+            "image": "/weapons/skin-6.svg"
+          },
+          {
+            "job": "Mender",
+            "name": "Eclipse Astral Rod",
+            "image": "/weapons/skin-7.svg"
+          },
+          {
+            "job": "Tactician",
+            "name": "Eclipse Codex",
+            "image": "/weapons/skin-8.svg"
+          }
+        ]
+      },
+      {
+        "name": "Clear + Mastery Notes",
+        "price": 129,
+        "desc": "Adds custom timeline sheets and VOD critique.",
+        "weapons": [
+          {
+            "job": "Vanguard",
+            "name": "Eclipse Greatsword",
+            "image": "/weapons/skin-1.svg"
+          },
+          {
+            "job": "Bastion",
+            "name": "Eclipse Tower Shield",
+            "image": "/weapons/skin-2.svg"
+          },
+          {
+            "job": "Invoker",
+            "name": "Eclipse Prism Staff",
+            "image": "/weapons/skin-3.svg"
+          },
+          {
+            "job": "Dragoon",
+            "name": "Eclipse Halberd",
+            "image": "/weapons/skin-4.svg"
+          },
+          {
+            "job": "Striker",
+            "name": "Eclipse Twinblades",
+            "image": "/weapons/skin-5.svg"
+          },
+          {
+            "job": "Pathfinder",
+            "name": "Eclipse Longbow",
+            "image": "/weapons/skin-6.svg"
+          },
+          {
+            "job": "Mender",
+            "name": "Eclipse Astral Rod",
+            "image": "/weapons/skin-7.svg"
+          },
+          {
+            "job": "Tactician",
+            "name": "Eclipse Codex",
+            "image": "/weapons/skin-8.svg"
+          }
+        ]
+      },
+      {
+        "name": "Full Roster Review",
+        "price": 0,
+        "quote": true,
+        "desc": "Custom coaching plan for a full static group."
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "Sovereign Protocol",
+    "image": "/images/cards/card-2.svg",
+    "detailImg": "/images/cards/card-2.svg",
+    "heroBg": "/images/bg/cat-raid.svg",
+    "section": "Apex Encounters",
+    "tag": "Popular",
+    "price": 79,
+    "order": 2,
+    "category": [
+      "Raid Coaching",
+      "Apex Raids"
+    ],
+    "deliveryEstimate": "1–3 sessions",
+    "description": "Precision mechanics coaching for the Sovereign Protocol encounter. Focuses on fast-paced priority systems, flex spots, and team recovery patterns.",
+    "highlights": [
+      "Priority flex simulator notes",
+      "Clean macro & marker setup",
+      "8-class artifact preview",
+      "Clear + Custom quote tiers"
+    ],
+    "help": {
+      "what": [
+        "Structured progression plan for phases 1–5",
+        "Follow-up checklist for consistent reclears"
+      ],
+      "how": [
+        "Submit a reservation with your handle, region, and preferred schedule.",
+        "Confirm final scope, timing, and payment directly with your assigned coach (demo mode simulates this in-app).",
+        "Track live order status updates inside My Orders as each milestone progresses."
+      ],
+      "req": [
+        "Basic encounter familiarity helpful but optional",
+        "Region: NA / EU / OCE / APAC"
+      ]
+    },
+    "tiers": [
+      {
+        "name": "Clear Coaching",
+        "price": 79,
+        "desc": "Live guided run covering all five protocol phases.",
+        "weapons": [
+          {
+            "job": "Vanguard",
+            "name": "Sovereign Greatsword",
+            "image": "/weapons/skin-1.svg"
+          },
+          {
+            "job": "Bastion",
+            "name": "Sovereign Tower Shield",
+            "image": "/weapons/skin-2.svg"
+          },
+          {
+            "job": "Invoker",
+            "name": "Sovereign Prism Staff",
+            "image": "/weapons/skin-3.svg"
+          },
+          {
+            "job": "Dragoon",
+            "name": "Sovereign Halberd",
+            "image": "/weapons/skin-4.svg"
+          },
+          {
+            "job": "Striker",
+            "name": "Sovereign Twinblades",
+            "image": "/weapons/skin-5.svg"
+          },
+          {
+            "job": "Pathfinder",
+            "name": "Sovereign Longbow",
+            "image": "/weapons/skin-6.svg"
+          },
+          {
+            "job": "Mender",
+            "name": "Sovereign Astral Rod",
+            "image": "/weapons/skin-7.svg"
+          },
+          {
+            "job": "Tactician",
+            "name": "Sovereign Codex",
+            "image": "/weapons/skin-8.svg"
+          }
+        ]
+      },
+      {
+        "name": "Reclear Workshop",
+        "price": 59,
+        "desc": "Sharpen consistency and damage optimization.",
+        "weapons": [
+          {
+            "job": "Vanguard",
+            "name": "Sovereign Greatsword",
+            "image": "/weapons/skin-1.svg"
+          },
+          {
+            "job": "Bastion",
+            "name": "Sovereign Tower Shield",
+            "image": "/weapons/skin-2.svg"
+          },
+          {
+            "job": "Invoker",
+            "name": "Sovereign Prism Staff",
+            "image": "/weapons/skin-3.svg"
+          },
+          {
+            "job": "Dragoon",
+            "name": "Sovereign Halberd",
+            "image": "/weapons/skin-4.svg"
+          },
+          {
+            "job": "Striker",
+            "name": "Sovereign Twinblades",
+            "image": "/weapons/skin-5.svg"
+          },
+          {
+            "job": "Pathfinder",
+            "name": "Sovereign Longbow",
+            "image": "/weapons/skin-6.svg"
+          },
+          {
+            "job": "Mender",
+            "name": "Sovereign Astral Rod",
+            "image": "/weapons/skin-7.svg"
+          },
+          {
+            "job": "Tactician",
+            "name": "Sovereign Codex",
+            "image": "/weapons/skin-8.svg"
+          }
+        ]
+      },
+      {
+        "name": "Custom Static Plan",
+        "price": 0,
+        "quote": true,
+        "desc": "Tailored schedule and multi-week review."
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "name": "Apex Raid Comparison Guide",
+    "image": "/images/cards/card-3.svg",
+    "detailImg": "/images/cards/card-3.svg",
+    "heroBg": "/images/bg/cat-raid.svg",
+    "section": "Planning & Guides",
+    "tag": "Guide",
+    "price": 0,
+    "guide": true,
+    "order": 3,
+    "category": [
+      "Raid Coaching",
+      "Coaching & Guides"
+    ],
+    "description": "Not sure which Apex tier matches your team? This read-only reference page demonstrates a non-purchasable guide entry that still appears in search and category indexes.",
+    "highlights": [
+      "Searchable non-buyable entry",
+      "Side-by-side difficulty notes",
+      "Links directly to Apex products",
+      "Demonstrates guide schema flag"
+    ],
+    "help": {
+      "what": [
+        "Quick comparison across current and legacy tiers",
+        "No checkout button rendered for guide pages"
+      ],
+      "how": [
+        "Submit a reservation with your handle, region, and preferred schedule.",
+        "Confirm final scope, timing, and payment directly with your assigned coach (demo mode simulates this in-app).",
+        "Track live order status updates inside My Orders as each milestone progresses."
+      ],
+      "req": [
+        "Pick any Apex or Legacy listing when ready"
+      ]
+    },
+    "serviceLink": {
+      "id": 4,
+      "label": "Explore Citadel Run Bundle →"
+    }
+  },
+  {
+    "id": 4,
+    "name": "Citadel Run Bundle",
+    "image": "/images/cards/card-4.svg",
+    "detailImg": "/images/cards/card-4.svg",
+    "heroBg": "/images/bg/cat-raid.svg",
+    "section": "Bundles",
+    "tag": "Best Value",
+    "price": 199,
+    "order": 4,
+    "category": [
+      "Raid Coaching",
+      "Bundles"
+    ],
+    "deliveryEstimate": "4–6 sessions",
+    "description": "Combine three Apex or Legacy coaching tracks into one discounted package. Ideal for showcasing bundle pricing alongside custom quote options.",
+    "highlights": [
+      "Save vs. individual tracks",
+      "Flexible encounter ordering",
+      "Dedicated lead coach",
+      "Custom multi-team quote option"
+    ],
+    "help": {
+      "what": [
+        "Three complete coaching tracks of your choice",
+        "Shared progression board and VOD archive"
+      ],
+      "how": [
+        "Submit a reservation with your handle, region, and preferred schedule.",
+        "Confirm final scope, timing, and payment directly with your assigned coach (demo mode simulates this in-app).",
+        "Track live order status updates inside My Orders as each milestone progresses."
+      ],
+      "req": [
+        "Include your preferred encounters in order notes"
+      ]
+    },
+    "tiers": [
+      {
+        "name": "Triple Legacy Pack",
+        "price": 199,
+        "desc": "Any three Legacy encounter coaching tracks."
+      },
+      {
+        "name": "Apex Duo Pack",
+        "price": 249,
+        "desc": "Crown of Eclipse + Sovereign Protocol combined."
+      },
+      {
+        "name": "Custom Full Season",
+        "price": 0,
+        "quote": true,
+        "wide": true,
+        "desc": "Custom scope confirmed by staff after chat."
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "name": "Bastion Trial (Legacy)",
+    "image": "/images/cards/card-5.svg",
+    "detailImg": "/images/cards/card-5.svg",
+    "heroBg": "/images/bg/cat-raid.svg",
+    "section": "Legacy Encounters",
+    "tag": "Classic",
+    "price": 39,
+    "order": 5,
+    "category": [
+      "Raid Coaching",
+      "Legacy Raids"
+    ],
+    "deliveryEstimate": "1–2 days",
+    "description": "A fan-favorite legacy raid wing redesigned as a crisp fundamentals coaching course for newer raiders learning team tempo.",
+    "highlights": [
+      "Beginner-friendly callouts",
+      "Mitigation & movement basics",
+      "Fixed or mastery tier",
+      "Great first raid track"
+    ],
+    "help": {
+      "what": [
+        "Guided run covering all major mechanics",
+        "Written summary of key wipe points"
+      ],
+      "how": [
+        "Submit a reservation with your handle, region, and preferred schedule.",
+        "Confirm final scope, timing, and payment directly with your assigned coach (demo mode simulates this in-app).",
+        "Track live order status updates inside My Orders as each milestone progresses."
+      ],
+      "req": [
+        "Standard max-level gear recommended"
+      ]
+    },
+    "tiers": [
+      {
+        "name": "Standard Clear",
+        "price": 39,
+        "desc": "Single encounter coaching clear."
+      },
+      {
+        "name": "Mastery Package",
+        "price": 65,
+        "desc": "Includes bonus VOD breakdown."
+      },
+      {
+        "name": "Custom Group",
+        "price": 0,
+        "quote": true,
+        "desc": "Quoted based on group size."
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "name": "Astral Spire (Legacy)",
+    "image": "/images/cards/card-6.svg",
+    "detailImg": "/images/cards/card-6.svg",
+    "heroBg": "/images/bg/cat-raid.svg",
+    "section": "Legacy Encounters",
+    "tag": "Classic",
+    "price": 45,
+    "order": 6,
+    "category": [
+      "Raid Coaching",
+      "Legacy Raids"
+    ],
+    "deliveryEstimate": "1–2 days",
+    "description": "Vertical multi-floor raid mastery with tight knockback checks and healer triage windows.",
+    "highlights": [
+      "Floor-by-floor pacing notes",
+      "Support & tank swap drills",
+      "Clear or Mastery tiers",
+      "Custom quote available"
+    ],
+    "help": {
+      "what": [
+        "Live walkthrough of all spire mechanics",
+        "Post-run checklist"
+      ],
+      "how": [
+        "Submit a reservation with your handle, region, and preferred schedule.",
+        "Confirm final scope, timing, and payment directly with your assigned coach (demo mode simulates this in-app).",
+        "Track live order status updates inside My Orders as each milestone progresses."
+      ],
+      "req": [
+        "No prior spire clear required"
+      ]
+    },
+    "tiers": [
+      {
+        "name": "Standard Clear",
+        "price": 45,
+        "desc": "Guided clear of all spire encounters."
+      },
+      {
+        "name": "Mastery Package",
+        "price": 75,
+        "desc": "Adds detailed positioning review."
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "name": "Ranked Placement Coaching",
+    "image": "/images/cards/card-7.svg",
+    "detailImg": "/images/cards/card-7.svg",
+    "heroBg": "/images/bg/cat-ranked.svg",
+    "section": "Competitive Tracks",
+    "tag": "Top Seller",
+    "price": 35,
+    "order": 1,
+    "category": [
+      "Ranked & Arena",
+      "Placements"
+    ],
+    "deliveryEstimate": "1–2 days",
+    "description": "Structured placement preparation focused on map control, objective timing, and calm shotcalling—no rank guarantees, just measurable skill growth.",
+    "highlights": [
+      "5 or 10 match coaching block",
+      "Live or post-match feedback",
+      "Focus on repeatable habits",
+      "Custom season plan"
+    ],
+    "help": {
+      "what": [
+        "Actionable improvement notes after each set",
+        "Custom warmup routine"
+      ],
+      "how": [
+        "Submit a reservation with your handle, region, and preferred schedule.",
+        "Confirm final scope, timing, and payment directly with your assigned coach (demo mode simulates this in-app).",
+        "Track live order status updates inside My Orders as each milestone progresses."
+      ],
+      "req": [
+        "Any competitive division welcome"
+      ]
+    },
+    "tiers": [
+      {
+        "name": "5-Match Block",
+        "price": 35,
+        "desc": "Focused calibration review across 5 games."
+      },
+      {
+        "name": "10-Match Block",
+        "price": 65,
+        "desc": "Full placement cycle with trend report."
+      },
+      {
+        "name": "Full Season Plan",
+        "price": 0,
+        "quote": true,
+        "desc": "Weekly check-ins priced per scope."
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "name": "Duo Queue Synergy Session",
+    "image": "/images/cards/card-8.svg",
+    "detailImg": "/images/cards/card-8.svg",
+    "heroBg": "/images/bg/cat-ranked.svg",
+    "section": "Competitive Tracks",
+    "tag": "Live",
+    "price": 29,
+    "order": 2,
+    "category": [
+      "Ranked & Arena",
+      "Placements"
+    ],
+    "deliveryEstimate": "1 day",
+    "description": "Play live alongside a veteran coach to practice rotations, cross-fire timing, and win-condition recognition in real time.",
+    "highlights": [
+      "Real-time voice coaching",
+      "Role synergy drills",
+      "Instant habit corrections",
+      "1h or 3h packs"
+    ],
+    "help": {
+      "what": [
+        "Dedicated duo coaching block",
+        "Top 3 takeaways summary doc"
+      ],
+      "how": [
+        "Submit a reservation with your handle, region, and preferred schedule.",
+        "Confirm final scope, timing, and payment directly with your assigned coach (demo mode simulates this in-app).",
+        "Track live order status updates inside My Orders as each milestone progresses."
+      ],
+      "req": [
+        "Share your region & preferred role in notes"
+      ]
+    },
+    "tiers": [
+      {
+        "name": "1 Hour Session",
+        "price": 29,
+        "desc": "Focused duo warm-up and 2–3 live games."
+      },
+      {
+        "name": "3 Hour Deep Dive",
+        "price": 79,
+        "desc": "Extended coaching with replay check."
+      },
+      {
+        "name": "Custom Schedule",
+        "price": 0,
+        "quote": true,
+        "desc": "Recurring weekly slots quoted by staff."
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "name": "VOD Replay Breakdown",
+    "image": "/images/cards/card-9.svg",
+    "detailImg": "/images/cards/card-9.svg",
+    "heroBg": "/images/bg/cat-ranked.svg",
+    "section": "Analysis",
+    "tag": "Fast",
+    "price": 19,
+    "order": 3,
+    "category": [
+      "Ranked & Arena",
+      "VOD Review"
+    ],
+    "deliveryEstimate": "24 hours",
+    "description": "Send a recorded match and receive a timestamped breakdown highlighting positioning errors, resource waste, and high-leverage fights.",
+    "highlights": [
+      "24h turnaround",
+      "Timestamped action items",
+      "No scheduling friction",
+      "Single or 3-pack"
+    ],
+    "help": {
+      "what": [
+        "Annotated video or written timestamp review",
+        "Clear drill plan for your next 10 games"
+      ],
+      "how": [
+        "Submit a reservation with your handle, region, and preferred schedule.",
+        "Confirm final scope, timing, and payment directly with your assigned coach (demo mode simulates this in-app).",
+        "Track live order status updates inside My Orders as each milestone progresses."
+      ],
+      "req": [
+        "Link an unlisted replay URL after confirmation"
+      ]
+    },
+    "tiers": [
+      {
+        "name": "Single VOD",
+        "price": 19,
+        "desc": "One full match reviewed with timestamps."
+      },
+      {
+        "name": "3-VOD Pack",
+        "price": 49,
+        "desc": "Compare habits across three matches."
+      },
+      {
+        "name": "Live + VOD Combo",
+        "price": 69,
+        "desc": "Annotated review plus 45-min Q&A call."
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "name": "Team Scrim Strategy Lab",
+    "image": "/images/cards/card-10.svg",
+    "detailImg": "/images/cards/card-10.svg",
+    "heroBg": "/images/bg/cat-ranked.svg",
+    "section": "Team Coaching",
+    "tag": "Quote",
+    "price": 0,
+    "order": 4,
+    "category": [
+      "Ranked & Arena",
+      "Team Scrims"
+    ],
+    "description": "Pure quote-only service demonstrating how TBD pricing flows from product page → cart → checkout → staff price confirmation → auto-recalculated order total.",
+    "highlights": [
+      "100% Quote / TBD workflow",
+      "Staff sets final price in admin",
+      "Subtotal auto-recalculates",
+      "Custom draft & macro book"
+    ],
+    "help": {
+      "what": [
+        "Tailored workshop for a full 5-player roster",
+        "Draft, tempo, and mid-game calling audit"
+      ],
+      "how": [
+        "Submit a reservation with your handle, region, and preferred schedule.",
+        "Confirm final scope, timing, and payment directly with your assigned coach (demo mode simulates this in-app).",
+        "Track live order status updates inside My Orders as each milestone progresses."
+      ],
+      "req": [
+        "Include roster size and target event in notes"
+      ]
+    },
+    "tiers": [
+      {
+        "name": "Single Scrim Block",
+        "price": 0,
+        "quote": true,
+        "wide": true,
+        "desc": "Custom quote confirmed after scope review."
+      },
+      {
+        "name": "Multi-Week League Prep",
+        "price": 0,
+        "quote": true,
+        "wide": true,
+        "desc": "Full season coaching retainer."
+      }
+    ]
+  },
+  {
+    "id": 11,
+    "name": "Role Mastery Tracks",
+    "image": "/images/cards/card-11.svg",
+    "detailImg": "/images/cards/card-11.svg",
+    "heroBg": "/images/bg/cat-progress.svg",
+    "section": "Specializations",
+    "tag": "2-Step",
+    "price": 24,
+    "order": 1,
+    "category": [
+      "Progression & Labs",
+      "Role Mastery"
+    ],
+    "deliveryEstimate": "1–3 days",
+    "description": "Interactive two-level configurator: pick your specialization first, then choose the mastery tier. Mirrors the real store’s tierGroups data model.",
+    "highlights": [
+      "Two-level tierGroups selector",
+      "Tank, Support, and DPS paths",
+      "Clear milestone goals",
+      "Custom mixed option"
+    ],
+    "help": {
+      "what": [
+        "Role-specific rotation and survival drills",
+        "UI & keybind ergonomics check"
+      ],
+      "how": [
+        "Submit a reservation with your handle, region, and preferred schedule.",
+        "Confirm final scope, timing, and payment directly with your assigned coach (demo mode simulates this in-app).",
+        "Track live order status updates inside My Orders as each milestone progresses."
+      ],
+      "req": [
+        "One track per selection; mix multiple in cart"
+      ]
+    },
+    "tierGroups": [
+      {
+        "name": "Vanguard (Tank)",
+        "options": [
+          {
+            "name": "Foundations",
+            "price": 24,
+            "desc": "Mitigation timing and pull pacing."
+          },
+          {
+            "name": "Advanced",
+            "price": 44,
+            "desc": "Encounter uptime and boss positioning."
+          },
+          {
+            "name": "Apex Review",
+            "price": 69,
+            "desc": "High-end timeline optimization."
+          }
+        ]
+      },
+      {
+        "name": "Mender (Support)",
+        "options": [
+          {
+            "name": "Foundations",
+            "price": 24,
+            "desc": "Cooldown planning and triage order."
+          },
+          {
+            "name": "Advanced",
+            "price": 44,
+            "desc": "Mana economy and damage weaving."
+          },
+          {
+            "name": "Apex Review",
+            "price": 69,
+            "desc": "Team recovery under tight checks."
+          }
+        ]
+      },
+      {
+        "name": "Striker (DPS)",
+        "options": [
+          {
+            "name": "Foundations",
+            "price": 29,
+            "desc": "Core opener and burst alignment."
+          },
+          {
+            "name": "Advanced",
+            "price": 49,
+            "desc": "Downtime recovery and target swaps."
+          },
+          {
+            "name": "Custom Multi-Role",
+            "price": 0,
+            "quote": true,
+            "desc": "Combine two or more specializations."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "name": "Seasonal Campaign Guided Run",
+    "image": "/images/cards/card-12.svg",
+    "detailImg": "/images/cards/card-12.svg",
+    "heroBg": "/images/bg/cat-progress.svg",
+    "section": "Campaigns",
+    "tag": "New",
+    "price": 42,
+    "order": 2,
+    "category": [
+      "Progression & Labs",
+      "Campaigns"
+    ],
+    "deliveryEstimate": "2–3 days",
+    "description": "Walk through the latest seasonal story arc efficiently with unlock routing, gear checkpoints, and zero wasted detours.",
+    "highlights": [
+      "Optimal unlock checklist",
+      "Includes boss mechanic tips",
+      "Fast gear catch-up route",
+      "Flexible pacing"
+    ],
+    "help": {
+      "what": [
+        "Chapter-by-chapter roadmap",
+        "Optional co-op dungeon runs"
+      ],
+      "how": [
+        "Submit a reservation with your handle, region, and preferred schedule.",
+        "Confirm final scope, timing, and payment directly with your assigned coach (demo mode simulates this in-app).",
+        "Track live order status updates inside My Orders as each milestone progresses."
+      ],
+      "req": [
+        "Specify your current chapter in order notes"
+      ]
+    },
+    "tiers": [
+      {
+        "name": "Current Patch Arc",
+        "price": 42,
+        "desc": "Latest chapter through endgame unlock."
+      },
+      {
+        "name": "Full Expansion Arc",
+        "price": 95,
+        "desc": "Complete seasonal story roadmap."
+      },
+      {
+        "name": "Custom Catch-Up",
+        "price": 0,
+        "quote": true,
+        "desc": "Tailored to partial progress."
+      }
+    ]
+  },
+  {
+    "id": 13,
+    "name": "Solo Gauntlet Coaching",
+    "image": "/images/cards/card-13.svg",
+    "detailImg": "/images/cards/card-13.svg",
+    "heroBg": "/images/bg/cat-progress.svg",
+    "section": "Solo Challenges",
+    "tag": "Solo",
+    "price": 25,
+    "order": 3,
+    "category": [
+      "Progression & Labs",
+      "Solo Gauntlet"
+    ],
+    "deliveryEstimate": "Flexible",
+    "description": "Learn trap scouting, resource economy, and safe boss kiting for high-floor solo gauntlet climbs.",
+    "highlights": [
+      "Floor 1–100 solo routing",
+      "Threat priority cheat sheet",
+      "Resource pacing drills",
+      "Custom floor requests"
+    ],
+    "help": {
+      "what": [
+        "Live screen-share or replay coaching",
+        "Hazard avoidance checklist"
+      ],
+      "how": [
+        "Submit a reservation with your handle, region, and preferred schedule.",
+        "Confirm final scope, timing, and payment directly with your assigned coach (demo mode simulates this in-app).",
+        "Track live order status updates inside My Orders as each milestone progresses."
+      ],
+      "req": [
+        "No party options — strictly solo coaching"
+      ]
+    },
+    "tiers": [
+      {
+        "name": "Floors 1–30",
+        "price": 25,
+        "desc": "Foundations and speed-clear habits."
+      },
+      {
+        "name": "Floors 31–70",
+        "price": 55,
+        "desc": "Mid-tier survival and kiting drills."
+      },
+      {
+        "name": "Full 1–100 Run",
+        "price": 120,
+        "desc": "End-to-end solo mastery plan."
+      },
+      {
+        "name": "Custom Floor Range",
+        "price": 0,
+        "quote": true,
+        "desc": "Start from your exact current checkpoint."
+      }
+    ]
+  },
+  {
+    "id": 14,
+    "name": "Starter Onboarding Sprint",
+    "image": "/images/cards/card-14.svg",
+    "detailImg": "/images/cards/card-14.svg",
+    "heroBg": "/images/bg/cat-progress.svg",
+    "section": "Campaigns",
+    "tag": "Popular",
+    "price": 18,
+    "order": 4,
+    "category": [
+      "Progression & Labs",
+      "Campaigns"
+    ],
+    "deliveryEstimate": "1 day",
+    "description": "Fast 1-session orientation covering UI layout, keybinds, progression priorities, and your first weekly checklist.",
+    "highlights": [
+      "Great for returning players",
+      "Clean HUD & keybind preset",
+      "Budget-friendly entry tier",
+      "Same-day booking"
+    ],
+    "help": {
+      "what": [
+        "60-minute live onboarding session",
+        "Personalized 2-week action plan"
+      ],
+      "how": [
+        "Submit a reservation with your handle, region, and preferred schedule.",
+        "Confirm final scope, timing, and payment directly with your assigned coach (demo mode simulates this in-app).",
+        "Track live order status updates inside My Orders as each milestone progresses."
+      ],
+      "req": [
+        "Works on PC or controller setups"
+      ]
+    },
+    "tiers": [
+      {
+        "name": "Quick Start (60 min)",
+        "price": 18,
+        "desc": "Core settings, HUD, and roadmap."
+      },
+      {
+        "name": "Deep Setup (120 min)",
+        "price": 34,
+        "desc": "Includes practice dungeon run."
+      }
+    ]
+  },
+  {
+    "id": 15,
+    "name": "Starforge Relic Path",
+    "image": "/images/cards/card-15.svg",
+    "detailImg": "/images/cards/card-15.svg",
+    "heroBg": "/images/bg/cat-relic.svg",
+    "section": "Upgrade Paths",
+    "tag": "Calculator",
+    "price": 25,
+    "order": 1,
+    "fullUpgradePrice": 175,
+    "category": [
+      "Artifact Workshop",
+      "Upgrade Paths"
+    ],
+    "deliveryEstimate": "2–5 days",
+    "description": "Interactive multi-stage upgrade calculator powered by weaponUpgrades.mjs. Choose any completed stage → target stage to compute exact cumulative pricing—or unlock full-path savings.",
+    "highlights": [
+      "Cumulative stage-to-stage calc",
+      "Automatic full-path discount",
+      "Shared pricing logic with SQL",
+      "Custom relic step quotes"
+    ],
+    "help": {
+      "what": [
+        "Exact path price from your current stage",
+        "Stage-by-stage completion roadmap"
+      ],
+      "how": [
+        "Submit a reservation with your handle, region, and preferred schedule.",
+        "Confirm final scope, timing, and payment directly with your assigned coach (demo mode simulates this in-app).",
+        "Track live order status updates inside My Orders as each milestone progresses."
+      ],
+      "req": [
+        "Select the last stage you already completed"
+      ]
+    },
+    "tiers": [
+      {
+        "name": "Stage I · Forged",
+        "price": 25,
+        "desc": "Initial unlock and base frame.",
+        "weapons": [
+          {
+            "job": "Vanguard",
+            "name": "Starforge Greatsword",
+            "image": "/weapons/skin-1.svg"
+          }
+        ]
+      },
+      {
+        "name": "Stage II · Tempered",
+        "price": 35,
+        "desc": "Secondary material routing.",
+        "weapons": [
+          {
+            "job": "Bastion",
+            "name": "Starforge Tower Shield",
+            "image": "/weapons/skin-2.svg"
+          }
+        ]
+      },
+      {
+        "name": "Stage III · Radiant",
+        "price": 40,
+        "desc": "Core stat infusion step.",
+        "weapons": [
+          {
+            "job": "Invoker",
+            "name": "Starforge Prism Staff",
+            "image": "/weapons/skin-3.svg"
+          }
+        ]
+      },
+      {
+        "name": "Stage IV · Astral",
+        "price": 50,
+        "desc": "High-tier trial synergy.",
+        "weapons": [
+          {
+            "job": "Dragoon",
+            "name": "Starforge Halberd",
+            "image": "/weapons/skin-4.svg"
+          }
+        ]
+      },
+      {
+        "name": "Stage V · Sovereign",
+        "price": 60,
+        "desc": "Final prestige finish.",
+        "weapons": [
+          {
+            "job": "Striker",
+            "name": "Starforge Twinblades",
+            "image": "/weapons/skin-5.svg"
+          }
+        ]
+      },
+      {
+        "name": "Custom Multi-Relic",
+        "price": 0,
+        "quote": true,
+        "desc": "Multiple weapons quoted together."
+      }
+    ]
+  },
+  {
+    "id": 16,
+    "name": "Mythic Loadout Tuning",
+    "image": "/images/cards/card-16.svg",
+    "detailImg": "/images/cards/card-16.svg",
+    "heroBg": "/images/bg/cat-relic.svg",
+    "section": "Loadouts",
+    "tag": "Meta",
+    "price": 29,
+    "order": 2,
+    "category": [
+      "Artifact Workshop",
+      "Loadouts"
+    ],
+    "deliveryEstimate": "24 hours",
+    "description": "Stat break-point analysis, best-in-slot planning, and affordable budget alternatives tailored to your exact role.",
+    "highlights": [
+      "Best-in-slot + budget sheets",
+      "Tier-break math explained",
+      "Updated for current season",
+      "Custom multi-class bundle"
+    ],
+    "help": {
+      "what": [
+        "Two complete loadout sheets (BiS + budget)",
+        "Upgrade priority order for weekly currency"
+      ],
+      "how": [
+        "Submit a reservation with your handle, region, and preferred schedule.",
+        "Confirm final scope, timing, and payment directly with your assigned coach (demo mode simulates this in-app).",
+        "Track live order status updates inside My Orders as each milestone progresses."
+      ],
+      "req": [
+        "Share your current item level in notes"
+      ]
+    },
+    "tiers": [
+      {
+        "name": "Single Role Audit",
+        "price": 29,
+        "desc": "One full build plan with alternatives."
+      },
+      {
+        "name": "Full Flex Pack (3 Roles)",
+        "price": 69,
+        "desc": "Covers main + two off-roles."
+      },
+      {
+        "name": "Custom Roster Plan",
+        "price": 0,
+        "quote": true,
+        "desc": "Tailored spreadsheet for a static."
+      }
+    ]
+  },
+  {
+    "id": 17,
+    "name": "Emblem & Title Planner",
+    "image": "/images/cards/card-17.svg",
+    "detailImg": "/images/cards/card-17.svg",
+    "heroBg": "/images/bg/cat-relic.svg",
+    "section": "Loadouts",
+    "tag": "Quote",
+    "price": 0,
+    "order": 3,
+    "category": [
+      "Artifact Workshop",
+      "Loadouts"
+    ],
+    "description": "Bespoke checklist and routing service for rare achievement emblems and long-term collector titles.",
+    "highlights": [
+      "Pure quote-based planning",
+      "Custom achievement routing",
+      "Tracks prerequisites",
+      "No fixed placeholder price"
+    ],
+    "help": {
+      "what": [
+        "Ordered achievement roadmap",
+        "Estimated milestone timeline"
+      ],
+      "how": [
+        "Submit a reservation with your handle, region, and preferred schedule.",
+        "Confirm final scope, timing, and payment directly with your assigned coach (demo mode simulates this in-app).",
+        "Track live order status updates inside My Orders as each milestone progresses."
+      ],
+      "req": [
+        "List target emblems or titles in order notes"
+      ]
+    },
+    "tiers": [
+      {
+        "name": "Custom Collector Plan",
+        "price": 0,
+        "quote": true,
+        "wide": true,
+        "desc": "Quoted after reviewing your current progress."
+      }
+    ]
+  },
+  {
+    "id": 18,
+    "name": "Shattered Reach Expedition",
+    "image": "/images/cards/card-18.svg",
+    "detailImg": "/images/cards/card-18.svg",
+    "heroBg": "/images/bg/cat-explore.svg",
+    "section": "Multi-Zone",
+    "tag": "Zones",
+    "price": 20,
+    "order": 1,
+    "category": [
+      "Expeditions",
+      "Multi-Zone"
+    ],
+    "description": "Multi-zone stacked product layout! Each zone renders its own image, highlights, tier picker, and independent Add to Cart / Order Now controls.",
+    "highlights": [
+      "3 independent expedition zones",
+      "Per-zone tiers & achievements",
+      "Direct zone cart attribution",
+      "Mirrors complex real layouts"
+    ],
+    "help": {
+      "what": [
+        "Pick one or more zones independently",
+        "Each zone tracks as its own cart line item"
+      ],
+      "how": [
+        "Submit a reservation with your handle, region, and preferred schedule.",
+        "Confirm final scope, timing, and payment directly with your assigned coach (demo mode simulates this in-app).",
+        "Track live order status updates inside My Orders as each milestone progresses."
+      ],
+      "req": [
+        "Check zone prerequisites before booking"
+      ]
+    },
+    "zones": [
+      {
+        "name": "Outer Basin",
+        "description": "Entry frontier map focusing on fast exploration loops, landmark routes, and baseline survival builds.",
+        "price": 20,
+        "image": "/images/cards/card-18.svg",
+        "highlights": [
+          "Fast route map",
+          "Baseline gear check"
+        ],
+        "tiers": [
+          {
+            "name": "Rank 1–10 Route",
+            "price": 20,
+            "desc": "Opening survey & camp unlocks."
+          },
+          {
+            "name": "Rank 11–20 Route",
+            "price": 35,
+            "desc": "Full basin completion coaching."
+          }
+        ],
+        "achievements": [
+          {
+            "name": "Basin Cartographer",
+            "price": 15,
+            "desc": "Optional exploration badge route."
+          }
+        ]
+      },
+      {
+        "name": "Ashridge Plateau",
+        "description": "High-hazard volcanic ridge requiring coordinated group routes and elemental timing windows.",
+        "price": 35,
+        "image": "/images/cards/card-20.svg",
+        "highlights": [
+          "Hazard timing sheets",
+          "Group route sync"
+        ],
+        "tiers": [
+          {
+            "name": "Survey Clear",
+            "price": 35,
+            "desc": "Guided plateau expedition."
+          },
+          {
+            "name": "Custom Boss Target",
+            "price": 0,
+            "quote": true,
+            "desc": "Scoped per encounter goal."
+          }
+        ],
+        "achievements": [
+          {
+            "name": "Ridge Pathfinder",
+            "price": 25,
+            "desc": "Optional challenge route."
+          }
+        ]
+      },
+      {
+        "name": "High Vault",
+        "description": "Endgame citadel zone with timed encounters and limited-attempt vault doors.",
+        "price": 55,
+        "image": "/images/cards/card-19.svg",
+        "highlights": [
+          "Endgame vault calls",
+          "Strict tempo planning"
+        ],
+        "tiers": [
+          {
+            "name": "Vault Coaching",
+            "price": 55,
+            "desc": "Full strategy walkthrough."
+          },
+          {
+            "name": "Custom Static Clear",
+            "price": 0,
+            "quote": true,
+            "desc": "Tailored to your expedition crew."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 19,
+    "name": "Frontier Resource Route",
+    "image": "/images/cards/card-19.svg",
+    "detailImg": "/images/cards/card-19.svg",
+    "heroBg": "/images/bg/cat-explore.svg",
+    "section": "Field Ops",
+    "tag": "Stacks",
+    "price": 12,
+    "order": 2,
+    "category": [
+      "Expeditions",
+      "Field Ops"
+    ],
+    "deliveryEstimate": "1 day",
+    "description": "Includes consumable/pack tiers with stackSize so you can test the quantity multiplier and startingPrice() service-first logic.",
+    "highlights": [
+      "Service-first starting price",
+      "Stackable pack tiers (1–99)",
+      "Route efficiency sheets",
+      "Custom bulk planning"
+    ],
+    "help": {
+      "what": [
+        "Optimized gathering & craft loops",
+        "Optional resource pack sizing"
+      ],
+      "how": [
+        "Submit a reservation with your handle, region, and preferred schedule.",
+        "Confirm final scope, timing, and payment directly with your assigned coach (demo mode simulates this in-app).",
+        "Track live order status updates inside My Orders as each milestone progresses."
+      ],
+      "req": [
+        "Adjust stack quantity right on the product page"
+      ]
+    },
+    "tiers": [
+      {
+        "name": "Weekly Route Coaching",
+        "price": 12,
+        "desc": "Live route coaching and timer setup."
+      },
+      {
+        "name": "Supply Bundle (x100)",
+        "price": 2,
+        "stackSize": 100,
+        "desc": "Demo consumable pack priced per 100 units."
+      },
+      {
+        "name": "Fuel Pack (x100)",
+        "price": 0.5,
+        "stackSize": 100,
+        "desc": "Micro-priced pack testing decimal formatting."
+      },
+      {
+        "name": "Custom Fleet Plan",
+        "price": 0,
+        "quote": true,
+        "desc": "Tailored multi-route schedule."
+      }
+    ]
+  },
+  {
+    "id": 20,
+    "name": "Custom Expedition Plan",
+    "image": "/images/cards/card-20.svg",
+    "detailImg": "/images/cards/card-20.svg",
+    "heroBg": "/images/bg/cat-explore.svg",
+    "section": "Field Ops",
+    "tag": "Quote",
+    "price": 0,
+    "order": 3,
+    "category": [
+      "Expeditions",
+      "Field Ops"
+    ],
+    "description": "Flexible quote-only listing for bespoke multi-zone routing and guild resource campaigns.",
+    "highlights": [
+      "Custom multi-zone goals",
+      "Staff quote confirmed in admin",
+      "Zero fake placeholder price",
+      "Fast Discord-style flow"
+    ],
+    "help": {
+      "what": [
+        "Custom blueprint covering your exact objectives",
+        "Milestone-based schedule"
+      ],
+      "how": [
+        "Submit a reservation with your handle, region, and preferred schedule.",
+        "Confirm final scope, timing, and payment directly with your assigned coach (demo mode simulates this in-app).",
+        "Track live order status updates inside My Orders as each milestone progresses."
+      ],
+      "req": [
+        "Share target zones and available hours in notes"
+      ]
+    },
+    "tiers": [
+      {
+        "name": "Custom Scope",
+        "price": 0,
+        "quote": true,
+        "wide": true,
+        "desc": "Confirmed after quick chat."
+      }
+    ]
+  },
+  {
+    "id": 21,
+    "name": "Guild Hall Blueprint Design",
+    "image": "/images/cards/card-21.svg",
+    "detailImg": "/images/cards/card-21.svg",
+    "heroBg": "/images/bg/cat-studio.svg",
+    "section": "Studio Design",
+    "tag": "2-Step",
+    "price": 45,
+    "order": 1,
+    "category": [
+      "Studio & Custom",
+      "Blueprints"
+    ],
+    "deliveryEstimate": "3–5 days",
+    "description": "Independent two-level pricing using tierGroups: every Hall Size has its own Scope pricing without conflicting flat add-ons.",
+    "highlights": [
+      "Size × Scope independent pricing",
+      "Zero flat add-on drift",
+      "Material list included",
+      "Custom theme option"
+    ],
+    "help": {
+      "what": [
+        "Full layout blueprint and placement guide",
+        "Color palette and lighting plan"
+      ],
+      "how": [
+        "Submit a reservation with your handle, region, and preferred schedule.",
+        "Confirm final scope, timing, and payment directly with your assigned coach (demo mode simulates this in-app).",
+        "Track live order status updates inside My Orders as each milestone progresses."
+      ],
+      "req": [
+        "Materials/furnishings not included in design fee"
+      ]
+    },
+    "serviceLink": {
+      "id": 24,
+      "label": "Enterprise / Creator Custom →"
+    },
+    "tierGroups": [
+      {
+        "name": "Small Suite",
+        "options": [
+          {
+            "name": "Starter Layout",
+            "price": 45,
+            "desc": "Clean single-theme interior blueprint."
+          },
+          {
+            "name": "Full Custom Design",
+            "price": 75,
+            "desc": "Bespoke lighting, lofting, and accents."
+          }
+        ]
+      },
+      {
+        "name": "Medium Hall",
+        "options": [
+          {
+            "name": "Starter Layout",
+            "price": 70,
+            "desc": "Balanced two-floor guild layout."
+          },
+          {
+            "name": "Full Custom Design",
+            "price": 120,
+            "desc": "Complete interior + courtyard blueprint."
+          }
+        ]
+      },
+      {
+        "name": "Large Manor",
+        "options": [
+          {
+            "name": "Starter Layout",
+            "price": 110,
+            "desc": "Multi-wing layout with showcase lobby."
+          },
+          {
+            "name": "Full Custom Design",
+            "price": 185,
+            "desc": "Signature architecture + courtyard."
+          },
+          {
+            "name": "Custom Commission",
+            "price": 0,
+            "quote": true,
+            "desc": "Themed RP or event venue scope."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 22,
+    "name": "Private Event Hosting",
+    "image": "/images/cards/card-22.svg",
+    "detailImg": "/images/cards/card-22.svg",
+    "heroBg": "/images/bg/cat-studio.svg",
+    "section": "Events",
+    "tag": "Quote",
+    "price": 0,
+    "order": 2,
+    "category": [
+      "Studio & Custom",
+      "Events & Bootcamps"
+    ],
+    "description": "Plan community showcases, seasonal raids, or charity streams with structured logistics and host support.",
+    "highlights": [
+      "Run-of-show planning",
+      "Bracket & rulebook template",
+      "Dedicated coordinator",
+      "Quoted per event size"
+    ],
+    "help": {
+      "what": [
+        "End-to-end event plan and contingency checklist",
+        "On-call moderation tips"
+      ],
+      "how": [
+        "Submit a reservation with your handle, region, and preferred schedule.",
+        "Confirm final scope, timing, and payment directly with your assigned coach (demo mode simulates this in-app).",
+        "Track live order status updates inside My Orders as each milestone progresses."
+      ],
+      "req": [
+        "Include headcount and preferred date in notes"
+      ]
+    },
+    "tiers": [
+      {
+        "name": "Community Event Quote",
+        "price": 0,
+        "quote": true,
+        "wide": true,
+        "desc": "Pricing tailored to roster and duration."
+      }
+    ]
+  },
+  {
+    "id": 23,
+    "name": "Tournament Prep Boot Camp",
+    "image": "/images/cards/card-23.svg",
+    "detailImg": "/images/cards/card-23.svg",
+    "heroBg": "/images/bg/cat-studio.svg",
+    "section": "Events",
+    "tag": "Pro",
+    "price": 149,
+    "order": 3,
+    "category": [
+      "Studio & Custom",
+      "Events & Bootcamps"
+    ],
+    "deliveryEstimate": "1 week",
+    "description": "Intensive one-week team bootcamp blending scrim blocks, draft workshops, and finals mental prep.",
+    "highlights": [
+      "3 live scrim reviews",
+      "Custom playbook PDF",
+      "1-on-1 captain sync",
+      "Extended custom option"
+    ],
+    "help": {
+      "what": [
+        "Full team performance audit",
+        "Match-day warmup and comm protocol"
+      ],
+      "how": [
+        "Submit a reservation with your handle, region, and preferred schedule.",
+        "Confirm final scope, timing, and payment directly with your assigned coach (demo mode simulates this in-app).",
+        "Track live order status updates inside My Orders as each milestone progresses."
+      ],
+      "req": [
+        "Best booked 2+ weeks prior to tournament"
+      ]
+    },
+    "tiers": [
+      {
+        "name": "Weekend Intensive",
+        "price": 149,
+        "desc": "Two-day focused bootcamp for one team."
+      },
+      {
+        "name": "Full Week Lab",
+        "price": 279,
+        "desc": "Five sessions plus final dress rehearsal."
+      },
+      {
+        "name": "Custom Organization",
+        "price": 0,
+        "quote": true,
+        "desc": "Multi-team academy pricing."
+      }
+    ]
+  },
+  {
+    "id": 24,
+    "name": "Enterprise & Creator Custom",
+    "image": "/images/cards/card-24.svg",
+    "detailImg": "/images/cards/card-24.svg",
+    "heroBg": "/images/bg/cat-studio.svg",
+    "section": "Studio Design",
+    "tag": "External",
+    "price": 0,
+    "order": 4,
+    "category": [
+      "Studio & Custom",
+      "Coaching & Guides"
+    ],
+    "externalUrl": "#demo-community",
+    "description": "External link card pattern: bypasses the checkout funnel and opens a dedicated contact destination directly.",
+    "highlights": [
+      "Demonstrates externalUrl cards",
+      "Excluded from startingPrice()",
+      "Dedicated contact flow",
+      "Safe demo anchor link"
+    ],
+    "help": {
+      "what": [
+        "Direct partnership & creator inquiries"
+      ],
+      "how": [
+        "Submit a reservation with your handle, region, and preferred schedule.",
+        "Confirm final scope, timing, and payment directly with your assigned coach (demo mode simulates this in-app).",
+        "Track live order status updates inside My Orders as each milestone progresses."
+      ],
+      "req": [
+        "Demo link stays inside the preview page"
+      ]
+    }
+  },
+  {
+    "id": 99,
+    "name": "Archived Season 4 Pass",
+    "image": "/images/cards/card-99.svg",
+    "detailImg": "/images/cards/card-99.svg",
+    "heroBg": "/images/bg/cat-studio.svg",
+    "hidden": true,
+    "tag": "Archived",
+    "price": 49,
+    "category": [
+      "Studio & Custom",
+      "Events & Bootcamps"
+    ],
+    "description": "Hidden product demonstrating soft-retirement: stays reachable at /products/99 with noindex and an unavailable banner, while stripped from search, cards, recommendations, and sitemap.",
+    "highlights": [
+      "hidden: true demo item",
+      "Excluded from sitemap & search",
+      "Noindex placeholder page",
+      "Cart blocks stale hidden IDs"
+    ]
+  }
+]

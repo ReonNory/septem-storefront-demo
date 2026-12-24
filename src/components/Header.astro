@@ -1,0 +1,49 @@
+---
+import "@/styles/global.css";
+import ChatLogo from "@/assets/chat_logo.svg";
+import HeaderActions from "@/components/shop/HeaderActions";
+---
+
+<header class="header h-[120px] flex flex-row flex-end item-center w-full flex-wrap">
+  <div class="flex w-full items-center justify-between gap-[4px] min-[380px]:gap-[8px]">
+    <div class="flex min-w-0 items-center gap-[2px] pl-[4px] min-[380px]:gap-[6px] min-[380px]:pl-[12px] md:gap-2 md:pl-[20px]">
+      <button
+        id="menu-toggle"
+        type="button"
+        class="md:hidden flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-[6px] text-slate-200 transition-colors hover:bg-white/10"
+        aria-label="Open menu"
+        aria-controls="mobile-nav"
+        aria-expanded="false"
+      >
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M4 7h16M4 12h16M4 17h16"></path>
+        </svg>
+      </button>
+
+      <a href="/" class="flex min-w-0 items-center gap-2.5">
+        <img src="/logo.svg" alt="Septem" class="h-[28px] w-[28px] shrink-0 object-contain min-[380px]:h-[30px] min-[380px]:w-[30px] md:h-[34px] md:w-[34px]" />
+        <span class="hidden min-[380px]:inline font-['Orbitron',sans-serif] text-[15px] font-extrabold tracking-[0.2em] text-[#F0C75E] sm:text-[17px]">
+          SEPTEM
+        </span>
+      </a>
+    </div>
+
+    <HeaderActions client:load discordLogoSrc={ChatLogo.src} />
+  </div>
+</header>
+
+<style>
+  .header {
+    position: sticky;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 60px;
+    display: flex;
+    z-index: 95;
+    padding: 0;
+    background-color: #0f1422;
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+</style>

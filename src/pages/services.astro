@@ -1,0 +1,33 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import { getCollection } from "astro:content";
+import ProductCard from "@/components/ProductCard.astro";
+
+const products = (await getCollection("products")).filter(
+	(p) => !p.data.hidden,
+);
+const sorted = [...products].sort((a, b) => a.data.id - b.data.id);
+---
+
+<Layout
+	title="All Services & Services"
+	description="Every Septem service in one place — ultimate and savage clears, leveling, mounts, relics, PVP, hunts and housing."
+>
+	<div class="px-[30px] py-[30px]">
+		<header class="mb-[26px]">
+			<h1 class="text-[34px] font-extrabold text-white">All Services</h1>
+			<p class="mt-[10px] max-w-[720px] text-[14px] leading-relaxed text-slate-400">
+				Everything we currently offer in one place. Don't see what you need?
+				Message us via demo contact — we take custom orders.
+			</p>
+		</header>
+
+		<div class="grid grid-cols-2 gap-[14px] md:grid-cols-3 md:gap-[18px] xl:grid-cols-6">
+			{
+				sorted.map((p) => (
+					<ProductCard product={p} />
+				))
+			}
+		</div>
+	</div>
+</Layout>

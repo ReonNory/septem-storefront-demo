@@ -1,0 +1,75 @@
+---
+type FaqItem = { title: string; paragraphs: string[] };
+
+const faqs: FaqItem[] = [
+  {
+    title: "What is Septem?",
+    paragraphs: [
+      "Septem is a portfolio demonstration of a multi-tier service booking storefront with guest/account cart merging, dynamic option calculators, server-checked pricing, and role-based staff consoles.",
+    ],
+  },
+  {
+    title: "How do I test Customer, Support, and Admin roles?",
+    paragraphs: [
+      "Click the floating DEMO pill in the bottom-left corner at any time to switch between Guest, Customer, Support, and Admin accounts instantaneously.",
+      "Try confirming the TBD quote item inside Staff Orders as Support, then visit Staff Users to see Admin-only access enforcement.",
+    ],
+  },
+  {
+    title: "Are any real payments or backend servers used?",
+    paragraphs: [
+      "No. Everything in this demo runs locally in your browser using localStorage so it deploys cleanly as a static site. The repository also includes the sanitized Postgres/Supabase schema with RLS and atomic checkout RPCs.",
+    ],
+  },
+  {
+    title: "How does the simulated price-change protection work?",
+    paragraphs: [
+      "Open the Demo switcher, enable “Simulate price change on checkout”, and submit an order. You’ll see the exact diff review and explicit re-confirmation gate designed to prevent silent price mismatches.",
+    ],
+  },
+  {
+    title: "Can I reset the demo data?",
+    paragraphs: [
+      "Yes — click “Reset Demo Data” inside the Demo switcher to restore the original seeded orders, favorites, cart, and roles.",
+    ],
+  },
+];
+---
+
+<div class="flex w-full flex-col divide-y divide-slate-700/80 border-y border-slate-700/80 text-slate-200">
+  {
+    faqs.map((faq) => (
+      <details class="faq-item group">
+        <summary class="faq-summary flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-left transition-colors hover:text-[#F0C75E]">
+          <span class="text-[17px] font-semibold leading-snug sm:text-[19px]">
+            {faq.title}
+          </span>
+          <svg
+            class="faq-chevron h-[18px] w-[18px] shrink-0 text-slate-400 transition-transform duration-200"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </summary>
+        <div class="flex flex-col gap-3 pb-5 pr-6 text-[14px] leading-relaxed text-slate-300">
+          {faq.paragraphs.map((p) => (
+            <p>{p}</p>
+          ))}
+        </div>
+      </details>
+    ))
+  }
+</div>
+
+<style>
+  .faq-summary::-webkit-details-marker { display: none; }
+  .faq-summary::marker { content: ""; }
+  .faq-item[open] .faq-chevron { transform: rotate(180deg); color: #f0c75e; }
+  .faq-item[open] .faq-summary { color: #f0c75e; }
+</style>

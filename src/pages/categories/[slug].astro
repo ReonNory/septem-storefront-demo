@@ -1,0 +1,268 @@
+---
+import { getCollection, type CollectionEntry } from "astro:content";
+import { DISCORD_INVITE_URL } from "@/lib/config";
+import ProductCard from "../../components/ProductCard.astro";
+import Layout from "@/layouts/Layout.astro";
+import ImageBox from "@/layouts/ImageBox.astro";
+import { categoryMatches, type CategoryData } from "@/lib/categoryMatch";
+import {
+  Breadcrumb,
+  BreadcrumbList,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import { Icon } from "astro-icon/components";
+import "@fontsource/rubik";
+import "@fontsource/rubik/400.css";
+import "@fontsource/rubik/600.css";
+import "@fontsource/rubik/700.css";
+
+export async function getStaticPaths() {
+  const cates = await getCollection("categories");
+  const allProducts = (await getCollection("products")).filter(
+    (p) => !p.data.hidden,
+  );
+  const bySlug = new Map(cates.map((c) => [c.data.slug, c]));
+  const dataBySlug = new Map<string, CategoryData>(
+    cates.map((c) => [c.data.slug, c.data]),
+  );
+
+  return cates.map((c) => {
+    const products = allProducts
+      .filter((p) => categoryMatches(p.data.category, c.data, dataBySlug))
+      // order 越小越靠前（如 MSQ 按版本从新到旧），没填 order 的按 id
+      .sort((a, b) => {
+        const oa = a.data.order ?? Number.MAX_SAFE_INTEGER;
+        const ob = b.data.order ?? Number.MAX_SAFE_INTEGER;
+        return oa - ob || a.data.id - b.data.id;
+      });
+    const parent = c.data.parent ? bySlug.get(c.data.parent) : undefined;
+
+    const subItems = cates
+      .filter((x) => x.data.parent === c.data.slug)
+      .sort((a, b) => a.data.order - b.data.order)
+      .map((child) => ({
+        entry: child,
+        kids: cates
+          .filter((x) => x.data.parent === child.data.slug)
+          .sort((a, b) => a.data.order - b.data.order),
+      }));
+
+    return {
+      params: { slug: c.data.slug },
+      props: {
+        products: products,
+        allProducts: allProducts,
+        category: c,
+        parent,
+        subItems,
+      },
+    };
+  });
+}
+
+const { slug } = Astro.params;
+const { products, category, parent, subItems } = Astro.props;
+
+// 分类页顶部渐隐背景：category 里配了 heroBg 就用它，没有就沿用全站默认图
+const heroBg = category.data.heroBg ?? "/bkgImg.svg";
+
+const SITE_URL = "https://septem.example";
+
+const crumbs = [
+	{ name: "Home", url: SITE_URL + "/" },
+	...(parent
+		? [
+				{
+					name: parent.data.title,
+					url: `${SITE_URL}/categories/${parent.data.slug}/`,
+				},
+			]
+		: []),
+	{
+		name: category.data.title,
+		url: `${SITE_URL}/categories/${category.data.slug}/`,
+	},
+];
+
+const jsonLd = {
+	"@context": "https://schema.org",
+	"@type": "BreadcrumbList",
+	itemListElement: crumbs.map((c, i) => ({
+		"@type": "ListItem",
+		position: i + 1,
+		name: c.name,
+		item: c.url,
+	})),
+};
+
+const pageTitle = parent
+  ? `${category.data.title} — ${parent.data.title}`
+  : `${category.data.title} — Septem Services`;
+
+// 有 heading 子项的分类（如 Savages 的各个版本）按版本分组展示
+const sections = subItems
+  .filter((s) => s.entry.data.heading)
+  .map((s) => {
+    // 按分类的 order 排序（最新在前），而不是按商品 id
+    const items = s.kids
+      .map((k) =>
+        products.find((p) => p.data.category.includes(k.data.category)),
+      )
+      .filter((p): p is (typeof products)[number] => Boolean(p));
+    return { title: s.entry.data.title, items };
+  })
+  .filter((s) => s.items.length > 0);
+
+// 商品自带的分组（如 MSQ 的 Complete / Dawntrail / Classic），按 order 顺序出现
+const productSections = [
+  ...new Set(products.map((p) => p.data.section).filter(Boolean) as string[]),
+];
+
+const looseProducts = products.filter(
+  (p) => !sections.some((s) => s.items.includes(p)),
+);
+---
+
+<div>
+  <Layout title={pageTitle} description={category.data.description} jsonLd={jsonLd}>
+    <ImageBox image={heroBg} topOnly={Boolean(category.data.heroBg)}>
+      <div class="pl-[50px] pt-[20px]">
+        <div class="inline-flex rounded-[6px] border border-white/10 bg-[#0f1422]/65 px-2.5 py-1 backdrop-blur-[2px]">
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink asChild>
+                  <a href="/" class="font-semibold text-slate-300 hover:text-white">
+                    Home
+                  </a>
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+              {
+                parent && (
+                  <>
+                    <BreadcrumbSeparator>
+                      <Icon name="solar:alt-arrow-right-line-duotone" />
+                    </BreadcrumbSeparator>
+                    <BreadcrumbItem>
+                      <BreadcrumbLink asChild>
+                        <a
+                          href={`/categories/${parent.data.slug}`}
+                          class="font-semibold text-slate-300 hover:text-white"
+                        >
+                          {parent.data.title}
+                        </a>
+                      </BreadcrumbLink>
+                    </BreadcrumbItem>
+                  </>
+                )
+              }
+              <BreadcrumbSeparator>
+                <Icon name="solar:alt-arrow-right-line-duotone" />
+              </BreadcrumbSeparator>
+              <BreadcrumbItem>
+                <span class="font-semibold text-white">{category.data.title}</span>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+        </div>
+      </div>
+
+      <div class="pl-[50px] pr-[10px]">
+        <h1 class="text-[36px] font-bold text-white py-[12px]">
+          {category.data.title}
+        </h1>
+        <h2 class="text-[16px] text-slate-100">{category.data.description}</h2>
+
+        {
+          sections.length > 0 ? (
+            <div class="mt-[30px]">
+              {sections.map((s) => (
+                <section class="mb-[42px]">
+                  <h3 class="text-[26px] font-bold text-white">{s.title}</h3>
+                  <div class="mt-[10px] h-[1px] w-full bg-white/10" />
+                  <div
+                    class="section-grid mt-[20px]"
+                    style={`--cols:${Math.min(s.items.length, 4)}`}
+                  >
+                    {s.items.map((p) => (
+                      <ProductCard product={p} />
+                    ))}
+                  </div>
+                </section>
+              ))}
+
+              {looseProducts.length > 0 && (
+                <section class="mb-[42px]">
+                  <h3 class="text-[26px] font-bold text-white">Other</h3>
+                  <div class="mt-[10px] h-[1px] w-full bg-white/10" />
+                  <div
+                    class="section-grid mt-[20px]"
+                    style={`--cols:${Math.min(looseProducts.length, 4)}`}
+                  >
+                    {looseProducts.map((p) => (
+                      <ProductCard product={p} />
+                    ))}
+                  </div>
+                </section>
+              )}
+            </div>
+          ) : productSections.length > 0 ? (
+            <div class="mt-[30px]">
+              {productSections.map((sec) => (
+                <section class="mb-[42px]">
+                  <h3 class="text-[22px] font-bold text-white">{sec}</h3>
+                  <div class="mt-[10px] h-[1px] w-full bg-white/10" />
+                  <div
+                    class="section-grid mt-[20px]"
+                    style={`--cols:${Math.min(products.filter((p) => p.data.section === sec).length, 4)}`}
+                  >
+                    {products
+                      .filter((p) => p.data.section === sec)
+                      .map((p) => (
+                        <ProductCard product={p} />
+                      ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          ) : (
+            <div class="mt-[30px] pb-[30px]">
+              <h3 class="mb-[14px] text-[18px] font-bold text-white">
+                Available Services
+              </h3>
+              {products.length > 0 ? (
+                <div
+                  class="section-grid"
+                  style={`--cols:${Math.min(products.length, 4)}`}
+                >
+                  {products.map((p) => (
+                    <ProductCard product={p} />
+                  ))}
+                </div>
+              ) : (
+                <p class="text-[13px] text-slate-500">
+                  No services listed yet. <a href={DISCORD_INVITE_URL} class="text-[#F0C75E] underline">Contact (Demo)</a> about your request.
+                </p>
+              )}
+            </div>
+          )
+        }
+      </div>
+    </ImageBox>
+  </Layout>
+</div>
+<style>
+	.section-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 20px;
+	}
+
+	@media (min-width: 1024px) {
+		.section-grid {
+			grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+		}
+	}
+</style>

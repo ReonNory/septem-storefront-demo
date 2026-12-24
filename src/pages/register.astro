@@ -1,0 +1,9 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import AuthForm from "@/components/shop/AuthForm";
+import ChatLogo from "@/assets/chat_logo.svg";
+---
+
+<Layout title="Create Account" description="Create a local demo account in Septem." hideSidebar>
+  <AuthForm client:load mode="register" discordLogoSrc={ChatLogo.src} />
+</Layout>

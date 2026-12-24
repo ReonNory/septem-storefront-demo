@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 760" width="600" height="760">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#170E24"/>
+      <stop offset="100%" stop-color="#090B14"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.6016666666666667" cy="0.21973684210526315" r="0.62">
+      <stop offset="0%" stop-color="#C084FC" stop-opacity="0.34"/>
+      <stop offset="48%" stop-color="#6D28D9" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#090B14" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="rgba(255,255,255,0.035)" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="600" height="760" fill="url(#bg)"/>
+  <rect width="600" height="760" fill="url(#grid)"/>
+  <rect width="600" height="760" fill="url(#glow)"/>
+  <g transform="rotate(269 300 280)" opacity="0.22">
+    <circle cx="300" cy="280" r="190" fill="none" stroke="#C084FC" stroke-width="1.2" stroke-dasharray="10 14"/>
+    <circle cx="300" cy="280" r="150" fill="none" stroke="#DDD6FE" stroke-width="0.9" stroke-dasharray="3 9"/>
+  </g>
+  <g transform="translate(200, 175) scale(1.0)">
+    <path d="M36 144 L48 68 L84 108 L100 50 L116 108 L152 68 L164 144 Z" fill="none" stroke="#C084FC" stroke-width="5" stroke-linejoin="round"/><path d="M44 156 H156" stroke="#C084FC" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="44" r="6" fill="#DDD6FE"/>
+  </g>
+  <line x1="64" y1="432" x2="536" y2="432" stroke="#C084FC" stroke-opacity="0.22" stroke-width="1"/>
+  <text x="64" y="468" font-family="Orbitron, sans-serif" font-size="18" letter-spacing="5" fill="#DDD6FE" opacity="0.72">EMBL-17</text>
+  <rect x="24" y="24" width="552" height="712" rx="14" fill="none" stroke="#C084FC" stroke-opacity="0.18" stroke-width="1"/>
+</svg>

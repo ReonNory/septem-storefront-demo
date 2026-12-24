@@ -1,0 +1,40 @@
+.card {
+  position: relative;
+}
+
+.card:hover .cardImg {
+  transform: scale(1.08);
+}
+
+/* 统一的装饰框：一圈细金线 + 四角 L 形加亮 */
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  z-index: 2;
+  pointer-events: none;
+    border: 1px solid rgba(217, 163, 58, 0.32);
+    border-radius: 2px;
+    background:
+      linear-gradient(#D9A33A, #D9A33A) left top / 20px 2px no-repeat,
+      linear-gradient(#D9A33A, #D9A33A) left top / 2px 20px no-repeat,
+      linear-gradient(#D9A33A, #D9A33A) right top / 20px 2px no-repeat,
+      linear-gradient(#D9A33A, #D9A33A) right top / 2px 20px no-repeat,
+      linear-gradient(#D9A33A, #D9A33A) left bottom / 20px 2px no-repeat,
+      linear-gradient(#D9A33A, #D9A33A) left bottom / 2px 20px no-repeat,
+      linear-gradient(#D9A33A, #D9A33A) right bottom / 20px 2px no-repeat,
+      linear-gradient(#D9A33A, #D9A33A) right bottom / 2px 20px no-repeat;
+    transition: border-color 0.25s ease;
+  }
+
+  .card:hover::after {
+    border-color: rgba(240, 199, 94, 0.55);
+  }
+
+  .tab-trigger &[data-state="active"] {
+    background-color: #FFFFFF !important;
+    color: #000000 !important; /* important */
+  }
+  .tab-trigger &[data-state="inactive"] {
+    color: #FFFFFF;
+  }

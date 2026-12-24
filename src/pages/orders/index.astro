@@ -1,0 +1,8 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import OrdersListView from "@/components/shop/OrdersListView";
+---
+
+<Layout title="My Orders" description="Track your Septem orders and live status updates." hideSidebar>
+  <OrdersListView client:load />
+</Layout>

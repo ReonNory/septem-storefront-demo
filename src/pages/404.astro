@@ -1,0 +1,45 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import { DISCORD_INVITE_URL as DISCORD } from "@/lib/config";
+---
+
+<Layout
+	title="Page not found"
+	description="This page doesn't exist. Browse Septem serviceing services or join our Discord and we'll point you the right way."
+>
+	<section
+		class="flex min-h-[62vh] flex-col items-center justify-center px-6 py-20 text-center"
+	>
+		<span
+			class="rounded-full border border-[#D9A33A]/60 px-[12px] py-[4px] text-[10px] font-bold tracking-[0.28em] text-[#F0C75E]"
+		>
+			404
+		</span>
+
+		<h1 class="mt-6 text-[42px] font-extrabold leading-tight text-white">
+			This page wandered off
+		</h1>
+
+		<p class="mt-4 max-w-[540px] text-[15px] leading-relaxed text-slate-400">
+			The link you followed doesn't exist — or the service moved somewhere
+			else. Try the categories on the left, or jump back to the start.
+		</p>
+
+		<div class="mt-9 flex flex-wrap items-center justify-center gap-3">
+			<a
+				href="/"
+				class="rounded-full bg-[#D9A33A] px-[24px] py-[11px] text-[14px] font-bold text-[#1a1206] transition-colors hover:bg-[#F0C75E]"
+			>
+				Back to home
+			</a>
+			<a
+				href={DISCORD}
+				target="_blank"
+				rel="noopener noreferrer"
+				class="rounded-full border border-[#5865F2] bg-[#5865F2]/20 px-[24px] py-[11px] text-[14px] font-bold text-white transition-colors hover:bg-[#5865F2]"
+			>
+				Contact (Demo)
+			</a>
+		</div>
+	</section>
+</Layout>

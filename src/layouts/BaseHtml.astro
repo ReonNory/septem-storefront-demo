@@ -1,0 +1,77 @@
+---
+interface Props {
+	title?: string;
+	description?: string;
+	image?: string;
+	noindex?: boolean;
+	jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+}
+
+const SITE = "Septem";
+const SITE_URL = "https://septem.example";
+const DEFAULT_DESCRIPTION =
+	"Septem — Tactical coaching, party progression, and custom service storefront portfolio demo powered by Astro, React 19, and nanostores.";
+
+const {
+	title = "Septem · Coaching & Service Storefront Demo",
+	description = DEFAULT_DESCRIPTION,
+	image = "/images/heroes/hero-1.svg",
+	noindex = true,
+	jsonLd,
+} = Astro.props;
+
+const jsonLdList = jsonLd
+	? Array.isArray(jsonLd)
+		? jsonLd
+		: [jsonLd]
+	: [];
+
+const fullTitle = title.includes(SITE) ? title : `${title} | ${SITE}`;
+const canonical = new URL(Astro.url.pathname, SITE_URL).href;
+const ogImage = new URL(image, SITE_URL).href;
+---
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="preload" href="/fonts/orbitron-400-900.woff2" as="font" type="font/woff2" crossorigin />
+		<link rel="preload" href="/fonts/rajdhani-400.woff2" as="font" type="font/woff2" crossorigin />
+		<meta name="generator" content={Astro.generator} />
+
+		<title>{fullTitle}</title>
+		<meta name="description" content={description} />
+		{noindex && <meta name="robots" content="noindex, nofollow" />}
+		<link rel="canonical" href={canonical} />
+
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content={SITE} />
+		<meta property="og:title" content={fullTitle} />
+		<meta property="og:description" content={description} />
+		<meta property="og:image" content={ogImage} />
+		<meta property="og:url" content={canonical} />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content={fullTitle} />
+		<meta name="twitter:description" content={description} />
+		<meta name="twitter:image" content={ogImage} />
+
+		{
+			jsonLdList.map((item) => (
+				<script type="application/ld+json" set:html={JSON.stringify(item)} />
+			))
+		}
+	</head>
+	<body>
+		<slot />
+	</body>
+</html>
+
+<style>
+	html,
+	body {
+		margin: 0;
+		width: 100%;
+		min-height: 100%;
+	}
+</style>

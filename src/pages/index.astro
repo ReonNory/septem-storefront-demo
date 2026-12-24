@@ -1,0 +1,900 @@
+---
+import Layout from "../layouts/Layout.astro";
+import ProductCarousel from "@/components/interactives/ProductCarousel";
+import { getCollection } from "astro:content";
+import { Icon } from "astro-icon/components";
+import ProductCard from "@/components/ProductCard.astro";
+import "@fontsource/rubik";
+
+const allProducts = (await getCollection("products")).filter(
+	(p) => !p.data.hidden,
+);
+
+// Featured sample products shown in Top Sellers
+const batchSize = 12;
+const TOP_SELLER_IDS = [1, 7, 15];
+const popularProducts = allProducts.filter((p) => TOP_SELLER_IDS.includes(p.data.id));
+
+const cats = await getCollection("categories");
+const groups = cats
+	.filter((c) => c.data.kind === "group")
+	.sort((a, b) => a.data.order - b.data.order);
+const categorySummary: Record<string, string> = {
+	"raid-coaching": "Apex encounters, legacy wings and bundles",
+	"ranked-arena": "Placements, duo sessions and VOD reviews",
+	"progression-labs": "Two-level role tracks and solo gauntlets",
+	"artifact-workshop": "Stage-by-stage relic path calculator",
+	expeditions: "Multi-zone routes and resource packs",
+	"studio-custom": "Blueprints, events and custom scopes",
+};
+const countOf = (name: string) =>
+	allProducts.filter((p) => p.data.category.includes(name)).length;
+
+const SITE_URL = "https://septem.example";
+
+const jsonLd = [
+	{
+		"@context": "https://schema.org",
+		"@type": "Organization",
+		name: "Septem",
+		url: SITE_URL,
+		logo: SITE_URL + "/logo.svg",
+		description:
+			"Septem — sanitized portfolio demo storefront built with Astro 5, React 19, and nanostores.",
+	},
+	{
+		"@context": "https://schema.org",
+		"@type": "WebSite",
+		name: "Septem",
+		url: SITE_URL,
+	},
+];
+
+import { DISCORD_INVITE_URL as DISCORD } from "@/lib/config";
+
+const slides = [
+	{
+		image: "/images/heroes/hero-1.svg",
+		alt: "Septem Crown of Eclipse Apex Coaching banner",
+		tag: "APEX SERIES",
+		title: "Crown of Eclipse",
+		desc: "Interactive coaching catalog with multi-tier selection, reward previews, and instant guest-to-account cart merging.",
+		cta: "/products/1",
+	},
+	{
+		image: "/images/heroes/hero-2.svg",
+		alt: "Septem Starforge Relic Path calculator banner",
+		tag: "CALCULATOR",
+		title: "Starforge Relic Path",
+		desc: "Pick any completed stage to target stage for exact cumulative pricing and automatic full-path bundle savings.",
+		cta: "/products/15",
+	},
+	{
+		image: "/images/heroes/hero-3.svg",
+		alt: "Septem Ranked & Arena coaching banner",
+		tag: "ROLE DEMO",
+		title: "Try All 4 Roles Live",
+		desc: "Open the DEMO pill at bottom-left to switch between Guest, Customer, Support, and Admin — confirm TBD quotes live.",
+		cta: "/staff/orders",
+	},
+];
+---
+
+<Layout
+	title="Septem · Coaching & Service Storefront Demo"
+	description="Sanitized portfolio demo featuring multi-tier pricing, cart merging, simulated price-change confirmation, and staff consoles."
+	showFooter
+	jsonLd={jsonLd}
+>
+	<!-- Hero carousel -->
+	<section class="hero" id="hero-carousel">
+		{
+			slides.map((s, i) => (
+				<div class:list={["hero-slide", { "is-active": i === 0 }]} data-index={i}>
+					<img
+						src={s.image}
+						alt={s.alt}
+						class="h-full w-full object-cover"
+						loading={i === 0 ? "eager" : "lazy"}
+						fetchpriority={i === 0 ? "high" : undefined}
+						draggable="false"
+					/>
+					<div class="hero-shade" />
+					<div class="hero-fade-bottom" />
+					<div class="hero-copy">
+						<span class="hero-tag">{s.tag}</span>
+						<h1 class="hero-title">{s.title}</h1>
+						<p class="hero-desc">{s.desc}</p>
+						<div class="hero-actions">
+							<a href={s.cta} class="hero-btn-gold">
+								Explore Services
+							</a>
+							<a
+								href="/staff/orders"
+								class="hero-btn-discord"
+							>
+								Open Staff Console
+							</a>
+						</div>
+					</div>
+				</div>
+			))
+		}
+
+		<div class="hero-dots">
+			{
+				slides.map((_, i) => (
+					<button
+						class:list={["hero-dot", { "is-active": i === 0 }]}
+						data-target={i}
+						aria-label={`Go to slide ${i + 1}`}
+					/>
+				))
+			}
+		</div>
+
+		<button
+			class="hero-arrow hero-prev"
+			id="hero-prev"
+			type="button"
+			aria-label="Previous slide"
+		>
+			<svg
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+			>
+				<path d="m15 6-6 6 6 6"></path>
+			</svg>
+		</button>
+
+		<button
+			class="hero-arrow hero-next"
+			id="hero-next"
+			type="button"
+			aria-label="Next slide"
+		>
+			<svg
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+			>
+				<path d="m9 6 6 6-6 6"></path>
+			</svg>
+		</button>
+	</section>
+
+	<!-- Quick trust bar -->
+	<section aria-label="Service highlights" class="border-y border-white/10 bg-[#111827]/75 px-4 py-4 sm:px-[30px]">
+		<ul class="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-white/10">
+			<li class="flex items-start gap-2.5 lg:px-4 first:lg:pl-0">
+				<Icon name="solar:global-linear" class="mt-0.5 flex-none text-[18px] text-[#F0C75E]" />
+				<div class="min-w-0">
+					<p class="text-[13px] font-bold leading-snug text-[#F0C75E] sm:text-[14px]">Client-Side Mock DB</p>
+					<p class="mt-0.5 text-[12px] leading-snug text-[#E5E7EB]/80 sm:text-[13px]">Zero backend required</p>
+				</div>
+			</li>
+			<li class="flex items-start gap-2.5 lg:px-4">
+				<Icon name="solar:shield-check-bold" class="mt-0.5 flex-none text-[18px] text-[#F0C75E]" />
+				<div class="min-w-0">
+					<p class="text-[13px] font-bold leading-snug text-[#F0C75E] sm:text-[14px]">Role-Based Demo</p>
+					<p class="mt-0.5 text-[12px] leading-snug text-[#E5E7EB]/80 sm:text-[13px]">Guest · Customer · Support · Admin</p>
+				</div>
+			</li>
+			<li class="flex items-start gap-2.5 lg:px-4">
+				<Icon name="solar:bag-check-bold" class="mt-0.5 flex-none text-[18px] text-[#F0C75E]" />
+				<div class="min-w-0">
+					<p class="text-[13px] font-bold leading-snug text-[#F0C75E] sm:text-[14px]">Price-Check Gate</p>
+					<p class="mt-0.5 text-[12px] leading-snug text-[#E5E7EB]/80 sm:text-[13px]">Explicit re-confirm on diff</p>
+				</div>
+			</li>
+			<li class="flex items-start gap-2.5 lg:px-4 last:lg:pr-0">
+				<Icon name="solar:chat-square-check-linear" class="mt-0.5 flex-none text-[18px] text-[#F0C75E]" />
+				<div class="min-w-0">
+					<p class="text-[13px] font-bold leading-snug text-[#F0C75E] sm:text-[14px]">TBD Quote Console</p>
+					<p class="mt-0.5 text-[12px] leading-snug text-[#E5E7EB]/80 sm:text-[13px]">Auto-recalc order totals</p>
+				</div>
+			</li>
+		</ul>
+	</section>
+
+	<!-- Popular services -->
+	<section class="px-4 py-8 sm:px-[30px] sm:py-[40px]">
+		<div class="mb-[22px] flex flex-wrap items-end justify-between gap-2">
+			<div>
+				<h2 class="text-[26px] font-bold text-white">Top Sellers</h2>
+				<p class="mt-[6px] text-[13px] text-slate-400">
+					Featured sample listings demonstrating key UI patterns
+				</p>
+			</div>
+			<a
+				href="/services"
+				class="text-[13px] font-semibold text-[#F0C75E] hover:text-[#FFF3C4]"
+			>
+				View all →
+			</a>
+		</div>
+
+		<div class:list={["grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3", { "xl:grid-cols-4": popularProducts.length >= 4 }]}>
+			{popularProducts.map(p => <ProductCard product={p} />)}
+		</div>
+	</section>
+
+	<!-- How it works · 3 steps -->
+	<section aria-labelledby="how-it-works-heading" class="my-2 border-y border-white/10 bg-[#111827]/60 px-4 py-10 sm:px-[30px] sm:py-12">
+		<div class="mb-7 max-w-[680px]">
+			<p class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#F0C75E]">
+				How It Works
+			</p>
+			<h2 id="how-it-works-heading" class="mt-1.5 text-[24px] font-bold leading-tight text-white sm:text-[28px]">
+				Explore the full order lifecycle in one browser
+			</h2>
+			<p class="mt-2 text-[14px] leading-relaxed text-slate-300">
+				Every interactive workflow from the production architecture is reproduced locally with realistic seed data.
+			</p>
+		</div>
+
+		<div class="relative">
+			<div aria-hidden="true" class="pointer-events-none absolute left-[16%] right-[16%] top-[28px] hidden h-[1px] bg-gradient-to-r from-[#D9A33A]/15 via-[#D9A33A]/45 to-[#D9A33A]/15 lg:block" />
+			<ol class="relative grid gap-4 lg:grid-cols-3 lg:gap-6">
+
+			<li class="relative rounded-[10px] border border-white/10 bg-[#0f1422]/90 p-5">
+				<div class="flex items-center gap-3">
+					<span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#D9A33A]/55 bg-[#D9A33A]/15 text-[13px] font-extrabold text-[#F0C75E]">
+						01
+					</span>
+					<h3 class="text-[16px] font-bold text-white">Pick Your Service</h3>
+				</div>
+				<p class="mt-3 text-[14px] leading-[1.55] text-slate-300">
+					Pick standard tiers, two-level tierGroups, multi-zone packs, or cumulative relic upgrades and add them to your cart.
+				</p>
+			</li>
+
+			<li class="relative rounded-[10px] border border-white/10 bg-[#0f1422]/90 p-5">
+				<div class="flex items-center gap-3">
+					<span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#D9A33A]/55 bg-[#D9A33A]/15 text-[13px] font-extrabold text-[#F0C75E]">
+						02
+					</span>
+					<h3 class="text-[16px] font-bold text-white">Submit & Verify</h3>
+				</div>
+				<p class="mt-3 text-[14px] leading-[1.55] text-slate-300">
+					Checkout checks catalog prices, handles TBD quote items, and lets you test simulated price-change confirmation.
+				</p>
+			</li>
+
+			<li class="relative rounded-[10px] border border-white/10 bg-[#0f1422]/90 p-5">
+				<div class="flex items-center gap-3">
+					<span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#D9A33A]/55 bg-[#D9A33A]/15 text-[13px] font-extrabold text-[#F0C75E]">
+						03
+					</span>
+					<h3 class="text-[16px] font-bold text-white">Confirm & Manage</h3>
+				</div>
+				<p class="mt-3 text-[14px] leading-[1.55] text-slate-300">
+					Switch to Support or Admin in the DEMO bar to set TBD quote prices, update statuses, and verify access control in{" "}
+					<a href="/orders" class="font-semibold text-[#F0C75E] underline decoration-[#F0C75E]/40 underline-offset-4 hover:text-white">
+						My Orders
+					</a>.
+				</p>
+				<p class="mt-2.5 text-[12px] font-semibold tracking-wide text-slate-400">
+					Pending → Paid → In Progress → Completed
+				</p>
+			</li>
+		</ol>
+		</div>
+	</section>
+
+	<!-- Browse by category -->
+	<section class="px-4 py-9 sm:px-[30px] sm:py-[44px]">
+		<div class="mb-[22px] flex flex-wrap items-end justify-between gap-2">
+			<div>
+				<h2 class="text-[26px] font-bold text-white">Browse by Category</h2>
+				<p class="mt-[6px] text-[13px] text-slate-400">
+					{groups.length} service lines — pick the one you need
+				</p>
+			</div>
+			<a
+				href="/categories"
+				class="shrink-0 text-[13px] font-semibold text-[#F0C75E] hover:text-[#FFF3C4]"
+			>
+				All categories →
+			</a>
+		</div>
+
+		<div class="grid grid-cols-2 gap-[12px] lg:grid-cols-4">
+			{
+				groups.map((g) => (
+					<a
+						href={`/categories/${g.data.slug}`}
+						class="group flex min-w-0 flex-col rounded-[8px] border border-white/10 bg-[#111827]/50 p-3 sm:p-[16px] transition-colors hover:border-[#F0C75E]/50 hover:bg-[#151d33]"
+					>
+						<div class="flex min-h-[42px] flex-wrap items-start justify-between gap-x-2 gap-y-1 sm:min-h-[26px]">
+							<h3 class="text-[15px] font-bold leading-snug text-white transition-colors group-hover:text-[#F0C75E]">
+								{g.data.title}
+							</h3>
+							<span class="shrink-0 whitespace-nowrap text-[11px] text-slate-500">
+								{countOf(g.data.category)} services
+							</span>
+						</div>
+						<p class="mt-[6px] text-[12px] leading-relaxed text-slate-400">
+							{categorySummary[g.data.slug] ?? g.data.description}
+						</p>
+					</a>
+				))
+			}
+		</div>
+	</section>
+
+	<!-- All boosts grid -->
+	<section id="all-boosts" class="px-4 pb-10 sm:px-[30px] sm:pb-[46px]">
+		<div class="mb-[22px] flex flex-wrap items-end justify-between gap-2">
+			<div>
+				<h2 class="text-[26px] font-bold text-white">All Services</h2>
+				<p class="mt-[6px] text-[13px] text-slate-400">
+					Filter fictional sample listings by domain
+				</p>
+			</div>
+			<a
+				href="/services"
+				class="shrink-0 text-[13px] font-semibold text-[#F0C75E] hover:text-[#FFF3C4]"
+			>
+				View all →
+			</a>
+		</div>
+
+		<div id="boost-filters" role="group" aria-label="Filter boosts by category" class="mb-5 flex flex-wrap gap-2">
+			<button
+				type="button"
+				data-filter="all"
+				aria-pressed="true"
+				class="boost-chip is-active cursor-pointer rounded-full border border-[#F0C75E] bg-[#D9A33A]/20 px-3.5 py-1.5 text-[12px] font-bold text-[#F0C75E] transition-colors"
+			>
+				All ({allProducts.length})
+			</button>
+			{groups.map((g) => (
+				<button
+					type="button"
+					data-filter={g.data.category}
+					aria-pressed="false"
+					class="boost-chip cursor-pointer rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 text-[12px] font-semibold text-slate-300 transition-colors hover:border-[#F0C75E]/50 hover:text-white"
+				>
+					{g.data.title}
+				</button>
+			))}
+		</div>
+
+		<div id="boost-grid" class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+			{allProducts.map((p, i) => (
+				<div class="min-w-0" data-categories={p.data.category.join("|")} hidden={i >= batchSize}>
+					<ProductCard product={p} />
+				</div>
+			))}
+		</div>
+		{allProducts.length > batchSize && (
+			<div class="mt-6 text-center">
+				<div class="flex flex-wrap items-center justify-center gap-3">
+					<a id="more-boosts" href="/services" data-batch={batchSize} aria-controls="boost-grid"
+						class="inline-flex min-h-11 items-center gap-3 rounded-full border border-[#F0C75E]/50 px-6 text-sm font-bold text-[#F0C75E] hover:bg-[#F0C75E]/10">
+						Show more <span aria-hidden="true">↓</span>
+					</a>
+					<button id="less-boosts" type="button" hidden aria-controls="boost-grid"
+						class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-white/20 px-5 text-sm font-semibold text-slate-300 hover:border-white/40 hover:text-white">
+						Show less <span aria-hidden="true">↑</span>
+					</button>
+				</div>
+				<p id="boost-count" class="mt-2 text-xs text-slate-400" role="status">Showing {batchSize} of {allProducts.length}</p>
+			</div>
+		)}
+	</section>
+
+	<!-- Final Discord CTA band -->
+	<section aria-labelledby="discord-cta-heading" class="px-4 pb-6 sm:px-[30px] sm:pb-8">
+		<div class="flex flex-col justify-between gap-5 rounded-[12px] border border-[#D9A33A]/30 bg-gradient-to-r from-[#111827] via-[#151e34] to-[#111827] p-6 sm:p-8 lg:flex-row lg:items-center">
+			<div class="max-w-[640px]">
+				<p class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#F0C75E]">
+					Custom Requests &amp; Questions
+				</p>
+				<h2 id="discord-cta-heading" class="mt-1.5 text-[22px] font-bold leading-snug text-white sm:text-[26px]">
+					Want to see the database & security design?
+				</h2>
+				<p class="mt-2 text-[14px] leading-relaxed text-slate-300">
+					Jump into the Support console to confirm a pending TBD quote, or inspect the sanitized Postgres RLS schema in the repository.
+				</p>
+			</div>
+			<div class="flex flex-wrap items-center gap-3 lg:shrink-0">
+				<a
+					href="/staff/orders"
+					class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#D9A33A] px-6 text-[14px] font-bold text-[#181104] transition-colors hover:bg-[#F0C35A]"
+				>
+					Open Staff Orders →
+				</a>
+				<a
+					href="/categories"
+					class="inline-flex min-h-11 items-center justify-center rounded-full border border-[#D9A33A]/45 px-5 text-[14px] font-semibold text-slate-100 transition-colors hover:border-[#F0C35A] hover:bg-[#D9A33A]/10 hover:text-white"
+				>
+					Browse Categories
+				</a>
+			</div>
+		</div>
+	</section>
+
+</Layout>
+
+<style>
+	#boost-grid > div { scroll-margin-top: 76px; }
+	.hero {
+		position: relative;
+		width: 100%;
+		aspect-ratio: 2560 / 854;
+		overflow: hidden;
+		/* 横向拖动由脚本处理，纵向保留页面滚动 */
+		touch-action: pan-y;
+		cursor: grab;
+	}
+
+	.hero:active {
+		cursor: grabbing;
+	}
+
+	.hero-slide {
+		position: absolute;
+		inset: 0;
+		opacity: 0;
+		transition: opacity 900ms ease;
+		pointer-events: none;
+	}
+
+	/* 四张原图色温差异大（暗红/亮蓝/白金/暖金），统一压一点饱和和亮度 */
+	.hero-slide img {
+		filter: saturate(0.86) brightness(0.95);
+	}
+
+	/* 再叠一层极淡的冷色，把色温往页面基调拉 */
+	.hero-slide::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: rgba(15, 20, 34, 0.12);
+		pointer-events: none;
+	}
+
+	.hero-slide.is-active {
+		opacity: 1;
+		pointer-events: auto;
+	}
+
+	/* 用 ?slide=N 预览首帧时不做过渡，避免截图/首屏闪一下 */
+	.hero.no-transition .hero-slide {
+		transition: none;
+	}
+
+	/* 左→右压暗，保证文字区可读 */
+	.hero-shade {
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(
+			to right,
+			rgba(15, 20, 34, 0.95) 0%,
+			rgba(15, 20, 34, 0.55) 45%,
+			rgba(15, 20, 34, 0) 78%
+		);
+	}
+
+	.hero-slide[data-index="2"] .hero-shade {
+		background: linear-gradient(
+			90deg,
+			rgba(15, 20, 34, 0.96) 0%,
+			rgba(15, 20, 34, 0.86) 54%,
+			rgba(15, 20, 34, 0.35) 78%,
+			transparent 95%
+		);
+	}
+
+	/* 底部过渡到页面底色 */
+	.hero-fade-bottom {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		height: 130px;
+		background: linear-gradient(
+			to top,
+			#0f1422 0%,
+			rgba(15, 20, 34, 0.45) 50%,
+			rgba(15, 20, 34, 0) 100%
+		);
+		pointer-events: none;
+	}
+
+	.hero-copy {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		max-width: min(780px, 100%);
+		padding-left: clamp(24px, 7vw, 104px);
+		padding-right: clamp(24px, 6vw, 96px);
+	}
+
+	.hero-tag {
+		display: inline-block;
+		align-self: flex-start;
+		border: 1px solid rgba(217, 163, 58, 0.6);
+		border-radius: 9999px;
+		padding: 4px 12px;
+		font-size: 10px;
+		font-weight: 700;
+		letter-spacing: 0.28em;
+		color: #f0c75e;
+	}
+
+	.hero-title {
+		margin-top: 18px;
+		/* 桌面 42px，手机自动缩到 22px 左右 */
+		font-size: clamp(19px, 5vw, 42px);
+		font-weight: 800;
+		line-height: 1.1;
+		letter-spacing: 0.02em;
+		color: #fff;
+		overflow-wrap: anywhere;
+	}
+
+	.hero-desc {
+		margin-top: 16px;
+		max-width: min(560px, 100%);
+		padding-right: 16px;
+		font-size: clamp(11.5px, 3.2vw, 15px);
+		line-height: 1.65;
+		color: #cbd5e1;
+		text-shadow: 0 1px 10px rgba(15, 20, 34, 0.85);
+		overflow-wrap: break-word;
+	}
+
+	.hero-actions {
+		margin-top: 28px;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 12px;
+	}
+
+	.hero-btn-gold {
+		border-radius: 9999px;
+		background: #d9a33a;
+		padding: 11px 24px;
+		font-size: 14px;
+		font-weight: 700;
+		color: #1a1206;
+		transition: background-color 200ms;
+	}
+
+	.hero-btn-gold:hover {
+		background: #f0c75e;
+	}
+
+	.hero-btn-discord {
+		display: flex;
+		align-items: center;
+		border: 1px solid #5865f2;
+		border-radius: 9999px;
+		background: rgba(88, 101, 242, 0.2);
+		padding: 11px 24px;
+		font-size: 14px;
+		font-weight: 700;
+		color: #fff;
+		transition: background-color 200ms;
+	}
+
+	.hero-btn-discord:hover {
+		background: #5865f2;
+	}
+
+	.hero-dots {
+		position: absolute;
+		right: 32px;
+		bottom: 26px;
+		display: flex;
+		gap: 8px;
+		z-index: 2;
+	}
+
+	.hero-dot {
+		width: 26px;
+		height: 3px;
+		border-radius: 9999px;
+		background: rgba(255, 255, 255, 0.28);
+		transition: background-color 200ms, width 200ms;
+		cursor: pointer;
+	}
+
+	.hero-dot.is-active {
+		width: 40px;
+		background: #f0c75e;
+	}
+
+	/* 左右翻页箭头：默认就看得见，hover 更亮 */
+	.hero-arrow {
+		position: absolute;
+		top: 50%;
+		z-index: 3;
+		display: grid;
+		place-items: center;
+		width: 56px;
+		height: 56px;
+		border-radius: 9999px;
+		border: 1px solid rgba(255, 255, 255, 0.28);
+		background: rgba(15, 20, 34, 0.55);
+		backdrop-filter: blur(4px);
+		color: #fff;
+		opacity: 0.55;
+		transform: translateY(-50%);
+		cursor: pointer;
+		transition:
+			opacity 200ms ease,
+			background-color 200ms ease,
+			border-color 200ms ease,
+			transform 200ms ease;
+	}
+
+	.hero-prev {
+		left: 26px;
+	}
+
+	.hero-next {
+		right: 26px;
+	}
+
+	.hero-arrow svg {
+		width: 24px;
+		height: 24px;
+	}
+
+	.hero-arrow:hover,
+	.hero-arrow:focus-visible {
+		opacity: 1;
+		background: rgba(15, 20, 34, 0.85);
+		border-color: rgba(240, 199, 94, 0.8);
+		transform: translateY(-50%) scale(1.06);
+		outline: none;
+	}
+	/* 中等宽度（平板/窄桌）隐藏左右大箭头，避免遮挡轮播文字 */
+	@media (max-width: 1179px) {
+		.hero-arrow {
+			display: none;
+		}
+	}
+
+	/* ---------- 手机端 Hero 适配 ---------- */
+	@media (max-width: 767px) {
+		.hero {
+			aspect-ratio: auto;
+			min-height: clamp(265px, 36vh, 360px);
+			display: block;
+		}
+
+		/* 原图的关键构图都在右半边，手机端取景偏右 */
+		.hero-slide img {
+			object-position: 82% 35%;
+		}
+
+		.hero-shade {
+			background: linear-gradient(
+				to bottom,
+				rgba(15, 20, 34, 0.35) 0%,
+				rgba(15, 20, 34, 0.78) 55%,
+				rgba(15, 20, 34, 0.96) 100%
+			);
+		}
+
+		.hero-copy {
+			justify-content: flex-end;
+			width: 100%;
+			max-width: 100%;
+			padding: 0 20px 34px 20px;
+		}
+
+		.hero-tag {
+			font-size: 9px;
+			padding: 3px 10px;
+		}
+
+		.hero-title {
+			margin-top: 10px;
+			max-width: calc(100vw - 52px);
+		}
+
+		.hero-desc {
+			margin-top: 8px;
+			font-size: 13px;
+			line-height: 1.45;
+			color: #c7d2e1;
+			display: -webkit-box;
+			-webkit-line-clamp: 2;
+			-webkit-box-orient: vertical;
+			overflow: hidden;
+		}
+
+		.hero-actions {
+			margin-top: 16px;
+			gap: 10px;
+		}
+
+		.hero-btn-gold,
+		.hero-btn-discord {
+			padding: 10px 18px;
+			font-size: 13px;
+		}
+
+		/* 手机上箭头会和文字抢空间，改成左右滑动切换 */
+		.hero-arrow {
+			display: none;
+		}
+
+		.hero-dots {
+			right: 20px;
+			bottom: 14px;
+		}
+	}
+</style>
+
+<script>
+	const more = document.getElementById("more-boosts");
+	const less = document.getElementById("less-boosts");
+	const grid = document.getElementById("boost-grid");
+	const count = document.getElementById("boost-count");
+	const filterWrap = document.getElementById("boost-filters");
+	if (more && grid && count) {
+		const initialBatch = Number(more.dataset.batch) || 12;
+		const allCards = Array.from(grid.children) as HTMLElement[];
+		let activeFilter = "all";
+		let visibleLimit = initialBatch;
+
+		const matchingCards = () =>
+			activeFilter === "all"
+				? allCards
+				: allCards.filter((el) =>
+						(el.dataset.categories || "").split("|").includes(activeFilter),
+					);
+
+		const applyBoostState = () => {
+			const matched = matchingCards();
+			const matchedSet = new Set(matched);
+			let shown = 0;
+			for (const el of allCards) {
+				if (matchedSet.has(el) && shown < visibleLimit) {
+					el.hidden = false;
+					shown += 1;
+				} else {
+					el.hidden = true;
+				}
+			}
+			count.textContent = `Showing ${shown} of ${matched.length}`;
+			more.hidden = shown >= matched.length;
+			if (less) less.hidden = shown <= initialBatch;
+		};
+
+		filterWrap?.addEventListener("click", (event) => {
+			const btn = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>("[data-filter]");
+			if (!btn) return;
+			activeFilter = btn.dataset.filter || "all";
+			visibleLimit = initialBatch;
+			filterWrap.querySelectorAll<HTMLButtonElement>("[data-filter]").forEach((chip) => {
+				const on = chip === btn;
+				chip.setAttribute("aria-pressed", String(on));
+				chip.className = on
+					? "boost-chip is-active cursor-pointer rounded-full border border-[#F0C75E] bg-[#D9A33A]/20 px-3.5 py-1.5 text-[12px] font-bold text-[#F0C75E] transition-colors"
+					: "boost-chip cursor-pointer rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 text-[12px] font-semibold text-slate-300 transition-colors hover:border-[#F0C75E]/50 hover:text-white";
+			});
+			applyBoostState();
+		});
+
+		more.addEventListener("click", (event) => {
+			event.preventDefault();
+			const prevShown = visibleLimit;
+			visibleLimit += initialBatch;
+			applyBoostState();
+			const firstNew = matchingCards()[prevShown];
+			firstNew?.querySelector("a")?.focus({ preventScroll: true });
+			firstNew?.scrollIntoView({ block: "start" });
+		});
+
+		less?.addEventListener("click", () => {
+			visibleLimit = initialBatch;
+			applyBoostState();
+			document.getElementById("all-boosts")?.scrollIntoView({ behavior: "smooth", block: "start" });
+		});
+	}
+
+	const root = document.getElementById("hero-carousel");
+	if (root) {
+		const heroSlides = Array.from(root.querySelectorAll(".hero-slide"));
+		const heroDots = Array.from(root.querySelectorAll(".hero-dot"));
+		let idx = 0;
+		let timer;
+
+		const show = (n) => {
+			idx = (n + heroSlides.length) % heroSlides.length;
+			heroSlides.forEach((el, k) => el.classList.toggle("is-active", k === idx));
+			heroDots.forEach((el, k) => el.classList.toggle("is-active", k === idx));
+		};
+
+		const start = () => {
+			window.clearInterval(timer);
+			timer = window.setInterval(() => show(idx + 1), 6000);
+		};
+
+		heroDots.forEach((dot, k) =>
+			dot.addEventListener("click", () => {
+				show(k);
+				start();
+			}),
+		);
+
+		const nextBtn = document.getElementById("hero-next");
+		if (nextBtn) {
+			nextBtn.addEventListener("click", () => {
+				show(idx + 1);
+				start();
+			});
+		}
+
+		const prevBtn = document.getElementById("hero-prev");
+		if (prevBtn) {
+			prevBtn.addEventListener("click", () => {
+				show(idx - 1);
+				start();
+			});
+		}
+
+		// 鼠标停在 hero 上时暂停自动轮播，方便点按钮/箭头
+		root.addEventListener("pointerenter", () => {
+			window.clearInterval(timer);
+		});
+		root.addEventListener("pointerleave", () => {
+			start();
+		});
+
+		// 左右拖动切换（pointer = 鼠标 / 触摸 / 触控笔都覆盖）
+		let dragStartX = 0;
+		let dragging = false;
+
+		root.addEventListener("pointerdown", (e) => {
+			if (e.button !== undefined && e.button !== 0) return;
+			dragStartX = e.clientX;
+			dragging = true;
+		});
+
+		root.addEventListener("pointerup", (e) => {
+			if (!dragging) return;
+			dragging = false;
+			const dx = e.clientX - dragStartX;
+			if (Math.abs(dx) > 45) {
+				show(dx < 0 ? idx + 1 : idx - 1);
+				start();
+			}
+		});
+
+		root.addEventListener("pointercancel", () => {
+			dragging = false;
+		});
+
+		// ?slide=1 可直接指定初始张（方便预览/截图），且不做淡入
+		const initial =
+			Number(new URLSearchParams(location.search).get("slide") ?? 0) || 0;
+		if (initial !== 0) {
+			root.classList.add("no-transition");
+			show(initial);
+			requestAnimationFrame(() =>
+				requestAnimationFrame(() => root.classList.remove("no-transition")),
+			);
+		} else {
+			show(0);
+		}
+		start();
+	}
+</script>

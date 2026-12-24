@@ -1,0 +1,41 @@
+---
+import Base from "../layouts/BaseHtml.astro";
+import Header from "../components/Header.astro";
+import Sidenav from "@/components/Sidenav.astro";
+import MobileNav from "@/components/MobileNav.astro";
+import Footer from "../components/Footer.astro";
+import BackToTop from "../components/BackToTop.astro";
+import DemoSwitcher from "@/components/shop/DemoSwitcher";
+
+interface Props {
+	title?: string;
+	description?: string;
+	image?: string;
+	noindex?: boolean;
+	showFooter?: boolean;
+	hideSidebar?: boolean;
+	jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+}
+
+const { title, description, image, noindex, showFooter, hideSidebar = false, jsonLd } = Astro.props;
+---
+
+<Base title={title} description={description} image={image} noindex={noindex} jsonLd={jsonLd}>
+	<Header />
+	<MobileNav />
+	<BackToTop />
+	<DemoSwitcher client:load />
+	<div class="flex min-w-full">
+		{!hideSidebar && (
+			<div class="hidden w-[232px] shrink-0 xl:w-[252px] md:block">
+				<div class="sticky top-[60px] max-h-[calc(100vh-60px)] overflow-y-auto overflow-x-hidden">
+					<Sidenav />
+				</div>
+			</div>
+		)}
+		<div class="min-h-full min-w-0 flex-1">
+			<slot />
+			{showFooter && <Footer />}
+		</div>
+	</div>
+</Base>
