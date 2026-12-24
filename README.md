@@ -1,5 +1,7 @@
 # Septem — Tactical Coaching & Service Storefront (Portfolio Demo)
 
+**Live Demo:** https://septem-storefront-demo.reonnory.workers.dev
+
 A sanitized, fully interactive portfolio demo showcasing a full-stack service ordering architecture built with **Astro 5 SSG**, **React 19 islands**, **nanostores**, and **Tailwind CSS v4** — originally backed by **Supabase (PostgreSQL + Auth + RLS + RPC)** and adapted here to a zero-backend `localStorage` mock engine so reviewers can explore every role right in the browser.
 
 > **Disclaimer:** All brand names, products, prices, accounts, orders, and SVG artwork in this repository are fictional sample data. No real payments, accounts, or third-party game services are offered.
