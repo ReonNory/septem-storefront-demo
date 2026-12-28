@@ -6,7 +6,7 @@
     "description": "Structured team clears, mechanics drills, and live raid leadership across current and legacy tiers.",
     "kind": "group",
     "order": 0,
-    "heroBg": "/images/bg/cat-raid.svg"
+    "heroBg": "/images/bg/cat-raid.webp"
   },
   {
     "slug": "apex-raids",
@@ -51,7 +51,7 @@
     "description": "Competitive placement coaching, VOD breakdowns, and live duo synergy reviews.",
     "kind": "group",
     "order": 1,
-    "heroBg": "/images/bg/cat-ranked.svg"
+    "heroBg": "/images/bg/cat-ranked.webp"
   },
   {
     "slug": "placements",
@@ -87,7 +87,7 @@
     "description": "Two-level role tracks, solo gauntlet coaching, and guided seasonal campaigns.",
     "kind": "group",
     "order": 2,
-    "heroBg": "/images/bg/cat-progress.svg"
+    "heroBg": "/images/bg/cat-progress.webp"
   },
   {
     "slug": "role-mastery",
@@ -123,7 +123,7 @@
     "description": "Cumulative multi-stage relic upgrades, loadout tuning, and custom emblem plans.",
     "kind": "group",
     "order": 3,
-    "heroBg": "/images/bg/cat-relic.svg"
+    "heroBg": "/images/bg/cat-relic.webp"
   },
   {
     "slug": "upgrade-paths",
@@ -150,7 +150,7 @@
     "description": "Multi-zone field operations, route optimization, and supply bundle planning.",
     "kind": "group",
     "order": 4,
-    "heroBg": "/images/bg/cat-explore.svg"
+    "heroBg": "/images/bg/cat-explore.webp"
   },
   {
     "slug": "multi-zone",
@@ -177,7 +177,7 @@
     "description": "Two-level blueprint design pricing, private events, and enterprise inquiries.",
     "kind": "group",
     "order": 5,
-    "heroBg": "/images/bg/cat-studio.svg"
+    "heroBg": "/images/bg/cat-studio.webp"
   },
   {
     "slug": "blueprints",

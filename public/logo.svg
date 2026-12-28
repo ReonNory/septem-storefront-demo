@@ -1,12 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <defs>
-    <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#FDE68A"/>
-      <stop offset="55%" stop-color="#D9A33A"/>
-      <stop offset="100%" stop-color="#9A6B16"/>
-    </linearGradient>
-  </defs>
-  <polygon points="32,4 58,19 58,45 32,60 6,45 6,19" fill="#101625" stroke="url(#lg)" stroke-width="3"/>
-  <path d="M22 22 H42 L26 44" fill="none" stroke="url(#lg)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="42" cy="43" r="3.5" fill="#FDE68A"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-98 -98 196 196" width="196" height="196">
+  <circle r="86" fill="#131826" />
+  <g fill="none" stroke="#efbe77" stroke-linecap="round" stroke-linejoin="round">
+    <circle r="86" stroke-width="2.2" />
+    <circle r="81.5" stroke-width="1" opacity="0.7" />
+    <circle r="76" stroke-dasharray="1.15 4.2" stroke-width="4.4" opacity="0.78" />
+    <circle r="70" stroke-width="1.4" />
+    <path d="M-93 0H-70 M70 0H93 M0 -93V-70 M0 70V93" stroke-width="2.4" />
+  </g>
+  <g fill="none" stroke="#efbe77" stroke-linejoin="miter" transform="scale(.886)">
+    <polygon transform="rotate(22.5)" stroke-width="1.2" opacity="0.62"
+      points="0,-74 16,-39 52.3,-52.3 39,-16 74,0 39,16 52.3,52.3 16,39 0,74 -16,39 -52.3,52.3 -39,16 -74,0 -39,-16 -52.3,-52.3 -16,-39" />
+    <polygon stroke-width="2.4"
+      points="0,-79 18,-44 55.86,-55.86 44,-18 79,0 44,18 55.86,55.86 18,44 0,79 -18,44 -55.86,55.86 -44,18 -79,0 -44,-18 -55.86,-55.86 -18,-44" />
+    <polygon stroke-width="1.2" opacity="0.88"
+      points="0,-69 14.5,-38.5 48.8,-48.8 38.5,-14.5 69,0 38.5,14.5 48.8,48.8 14.5,38.5 0,69 -14.5,38.5 -48.8,48.8 -38.5,14.5 -69,0 -38.5,-14.5 -48.8,-48.8 -14.5,-38.5" />
+  </g>
+  <circle r="38" fill="#131826" stroke="#efbe77" stroke-width="1.8" />
+  <circle r="34.8" fill="none" stroke="#efbe77" stroke-width="0.9" stroke-dasharray="2.4 2.8" opacity="0.72" />
+  <g transform="translate(0 -3) scale(.94)">
+    <g fill="none" stroke="#c4a6ff" stroke-linejoin="miter" stroke-linecap="square">
+      <path d="M-21 21 V-21 M-15 21 V-14" stroke-width="2.2" />
+      <path d="M-24 -21 H-12 M-24 21 H-12" stroke-width="1.8" />
+      <path d="M21 21 V-21 M15 14 V-21" stroke-width="2.2" />
+      <path d="M12 -21 H24 M12 21 H24" stroke-width="1.8" />
+      <path d="M-15 -21 L21 15 M-21 -15 L15 21" stroke-width="2.2" />
+      <path d="M-14 -14 L14 14" stroke-width="1" stroke-dasharray="2.5 2.5" opacity="0.85" />
+    </g>
+    <polygon points="0,-3.8 3.2,0 0,3.8 -3.2,0" fill="#efbe77" />
+    <circle cx="-18" cy="-18" r="1.6" fill="#efbe77" />
+    <circle cx="18" cy="18" r="1.6" fill="#efbe77" />
+  </g>
+  <text y="30.5" text-anchor="middle" fill="#efbe77" font-family="'Cormorant Garamond',Georgia,serif" font-size="10.5" font-weight="600" letter-spacing="2.3">VII</text>
 </svg>
