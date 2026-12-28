@@ -3,13 +3,17 @@ import type { UserRole } from "./config";
 import {
   isAdminRole as demoIsAdmin,
   isStaffRole as demoIsStaff,
+  storageError,
+  type DemoState,
+  demoIdentities,
   loadDemoDb,
+  loadExceptionScenariosDb,
   resetDemoDb,
   saveDemoDb,
   uuid,
   type DemoProfile,
 } from "./demoDb";
-import { initGuestCart, syncCartForUser } from "./cartStore";
+import { activateCart, dismissCartMergeNotice, initGuestCart } from "./cartStore";
 import { clearFavoritesState, loadFavorites } from "./favoritesStore";
 
 export type UserProfile = DemoProfile;
@@ -64,21 +68,28 @@ function toUser(profile: DemoProfile): DemoUser {
   };
 }
 
-async function applyProfile(profile: DemoProfile | null): Promise<void> {
+async function applyProfile(profile: DemoProfile | null, db: DemoState, switching = false): Promise<boolean> {
   if (!profile) {
     clearCheckoutDraft();
     clearFavoritesState();
     initGuestCart();
     $auth.set({ initialized: true, loading: false, user: null, profile: null });
-    return;
+    return true;
   }
-  await Promise.all([syncCartForUser(profile.id), loadFavorites(profile.id)]);
+  if (!activateCart(db, profile.id, switching)) {
+    if (switching) return false;
+    // A legacy guest cart may be too large or storage may be blocked on first load.
+    // Keep the existing account usable without consuming any guest items.
+    activateCart({ ...loadDemoDb(), guestCart: [] }, profile.id, false);
+  }
+  await loadFavorites(profile.id);
   $auth.set({
     initialized: true,
     loading: false,
     user: toUser(profile),
     profile,
   });
+  return true;
 }
 
 export function initAuth(): Promise<void> {
@@ -90,33 +101,49 @@ export function initAuth(): Promise<void> {
     const active = db.activeUserId
       ? db.profiles.find((p) => p.id === db.activeUserId) ?? null
       : null;
-    await applyProfile(active);
+    await applyProfile(active, db);
   })();
 
   return initPromise;
 }
 
-export async function switchDemoRole(role: "guest" | "customer" | "support" | "admin"): Promise<void> {
+export async function switchDemoRole(role: "guest" | "customer" | "support" | "admin"): Promise<boolean> {
   const db = loadDemoDb();
   if (role === "guest") {
     db.activeUserId = null;
-    saveDemoDb(db);
-    await applyProfile(null);
-    return;
+    if (!saveDemoDb(db)) return false;
+    await applyProfile(null, db);
+    return true;
   }
-  const target = db.profiles.find((p) => p.role === role) ?? null;
-  db.activeUserId = target?.id ?? null;
-  saveDemoDb(db);
-  await applyProfile(target);
+  const target = db.profiles.find(p => p.id === demoIdentities[role] && p.role === role)
+    ?? db.profiles.find(p => p.role === role);
+  if (!target) return false;
+  return applyProfile(target, db, true);
 }
 
-export async function resetAllDemoData(): Promise<void> {
+export async function resetAllDemoData(): Promise<boolean> {
   const seed = resetDemoDb();
+  if (!seed) return false;
+  dismissCartMergeNotice();
   clearCheckoutDraft();
   const active = seed.activeUserId
     ? seed.profiles.find((p) => p.id === seed.activeUserId) ?? null
     : null;
-  await applyProfile(active);
+  await applyProfile(active, seed);
+  return true;
+}
+
+export async function loadExceptionScenarios(): Promise<boolean> {
+  const currentUserId = $auth.get().user?.id ?? null;
+  const scenarios = loadExceptionScenariosDb(currentUserId);
+  if (!scenarios) return false;
+  dismissCartMergeNotice();
+  clearCheckoutDraft();
+  const active = scenarios.activeUserId
+    ? scenarios.profiles.find((p) => p.id === scenarios.activeUserId) ?? null
+    : null;
+  await applyProfile(active, scenarios);
+  return true;
 }
 
 export async function signInWithEmail(
@@ -136,9 +163,7 @@ export async function signInWithEmail(
   if (expected && password !== expected) {
     return { ok: false, error: "Incorrect password (seeded accounts use: demo1234)." };
   }
-  db.activeUserId = profile.id;
-  saveDemoDb(db);
-  await applyProfile(profile);
+  if (!await applyProfile(profile, db, true)) return { ok: false, error: storageError() };
   return { ok: true };
 }
 
@@ -164,9 +189,7 @@ export async function signUpWithEmail(
   };
   db.profiles.unshift(profile);
   db.passwords[normalized] = password;
-  db.activeUserId = profile.id;
-  saveDemoDb(db);
-  await applyProfile(profile);
+  if (!await applyProfile(profile, db, true)) return { ok: false, error: storageError() };
   return { ok: true, needsEmailConfirm: false };
 }
 
@@ -176,7 +199,7 @@ export async function signInWithDiscord(_next: string): Promise<{
 }> {
   return {
     ok: false,
-    error: "OAuth is disabled in the static portfolio demo. Use the role switcher at bottom-left!",
+    error: "OAuth is disabled in the static portfolio demo. Use the role switcher!",
   };
 }
 
@@ -192,7 +215,8 @@ export async function updateMyProfile(patch: {
   if (!state.user) return { ok: false, error: "Not signed in." };
 
   const db = loadDemoDb();
-  const idx = db.profiles.findIndex((p) => p.id === state.user!.id);
+  const userId = state.user.id;
+  const idx = db.profiles.findIndex((p) => p.id === userId);
   if (idx < 0) return { ok: false, error: "Profile not found." };
 
   const updated: DemoProfile = {
@@ -201,7 +225,7 @@ export async function updateMyProfile(patch: {
     ...(patch.discord_username !== undefined ? { discord_username: patch.discord_username.trim() } : {}),
   };
   db.profiles[idx] = updated;
-  saveDemoDb(db);
+  if (!saveDemoDb(db)) return { ok: false, error: storageError() };
   $auth.setKey("profile", updated);
   return { ok: true };
 }

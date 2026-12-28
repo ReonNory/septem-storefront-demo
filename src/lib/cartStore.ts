@@ -1,5 +1,5 @@
 import { atom } from "nanostores";
-import { loadDemoDb, saveDemoDb, uuid, type DemoCartRow } from "./demoDb";
+import { $storageNotice, storageError, type DemoState, loadDemoDb, saveDemoDb, uuid, type DemoCartRow } from "./demoDb";
 
 export interface CartItem {
   id?: string;
@@ -33,7 +33,6 @@ export interface CartMergeNotice {
   totalItemCount: number;
 }
 
-const LOCAL_CART_KEY = "septem_demo_guest_cart_v1";
 const MERGE_NOTICE_KEY = "septem_demo_cart_merge_notice_v1";
 
 function readMergeNotice(): CartMergeNotice | null {
@@ -99,37 +98,10 @@ export function showCartToast(message: string) {
   toastTimer = setTimeout(() => $cartToast.set(null), 2600);
 }
 
-export function readLocalCart(): CartItem[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(LOCAL_CART_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (i) => i && typeof i.product_id === "number" && typeof i.item_key === "string" && i.quantity > 0,
-    );
-  } catch {
-    return [];
-  }
-}
-
 function writeLocalCart(items: CartItem[]) {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(LOCAL_CART_KEY, JSON.stringify(items));
-  } catch {
-    // Ignore
-  }
-}
-
-export function clearLocalCart() {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.removeItem(LOCAL_CART_KEY);
-  } catch {
-    // Ignore
-  }
+  const db = loadDemoDb();
+  db.guestCart = items;
+  return saveDemoDb(db);
 }
 
 function rowToItem(row: DemoCartRow): CartItem {
@@ -151,65 +123,55 @@ function rowToItem(row: DemoCartRow): CartItem {
 export function initGuestCart() {
   activeUserId = null;
   dismissCartMergeNotice();
-  $cart.set(readLocalCart());
+  $cart.set(loadDemoDb().guestCart);
 }
 
-export async function syncCartForUser(userId: string) {
-  activeUserId = userId;
-  $cartLoading.set(true);
-  try {
-    const db = loadDemoDb();
-    const rows = db.carts[userId] ?? [];
-    const serverMap = new Map<string, DemoCartRow>();
-    for (const row of rows) serverMap.set(row.item_key, row);
+const mergeLimit = "Merge exceeds 99 per item. Reduce the guest quantity and try again.";
 
-    const guestItems = readLocalCart();
-    if (guestItems.length > 0) {
-      const existingItemCount = rows.reduce((s, i) => s + i.quantity, 0);
-      const guestItemCount = guestItems.reduce((s, i) => s + i.quantity, 0);
-
-      for (const g of guestItems) {
-        const existing = serverMap.get(g.item_key);
-        const mergedQty = Math.min(99, (existing?.quantity || 0) + g.quantity);
-        serverMap.set(g.item_key, {
-          id: existing?.id || uuid(),
-          user_id: userId,
-          item_key: g.item_key,
-          product_id: g.product_id,
-          product_name: g.product_name,
-          product_image: g.product_image,
-          tier_name: g.tier_name,
-          addon_name: g.addon_name,
-          zone_name: g.zone_name,
-          unit_price: g.is_quote ? 0 : g.unit_price,
-          is_quote: g.is_quote,
-          quantity: mergedQty,
-          created_at: existing?.created_at || new Date().toISOString(),
-        });
-      }
-
-      const mergedRows = Array.from(serverMap.values());
-      db.carts[userId] = mergedRows;
-      saveDemoDb(db);
-      clearLocalCart();
-
-      const totalItemCount = mergedRows.reduce((s, i) => s + i.quantity, 0);
-      const notice: CartMergeNotice = { guestItemCount, existingItemCount, totalItemCount };
-      writeMergeNotice(notice);
-      $cartMergeNotice.set(notice);
-      $cart.set(mergedRows.map(rowToItem));
-
-      showCartToast(
-        existingItemCount > 0
-          ? `Merged ${guestItemCount} guest item(s) with ${existingItemCount} saved item(s).`
-          : "Your guest cart was synced to your demo account.",
-      );
-    } else {
-      $cart.set(rows.map(rowToItem));
+// Stage both carts and the identity in one detached snapshot. Publish the
+// new session only after a single successful localStorage write.
+export function activateCart(db: DemoState, userId: string, switching: boolean) {
+  const rows = db.carts[userId] ?? [];
+  const merged = new Map(rows.map(row => [row.item_key, row]));
+  const guest = db.guestCart;
+  for (const item of guest) {
+    const existing = merged.get(item.item_key);
+    const quantity = (existing?.quantity ?? 0) + item.quantity;
+    if (quantity > 99) {
+      $storageNotice.set(mergeLimit);
+      return false;
     }
-  } finally {
-    $cartLoading.set(false);
+    merged.set(item.item_key, {
+      ...item,
+      id: existing?.id ?? uuid(),
+      user_id: userId,
+      quantity,
+      created_at: existing?.created_at ?? new Date().toISOString(),
+    });
   }
+
+  const next = Array.from(merged.values());
+  if (switching || guest.length) {
+    db.activeUserId = userId;
+    db.carts[userId] = next;
+    db.guestCart = [];
+    if (!saveDemoDb(db)) return false;
+  }
+  if ($storageNotice.get() === mergeLimit) $storageNotice.set("");
+  activeUserId = userId;
+  $cart.set(next.map(rowToItem));
+  if (switching) dismissCartMergeNotice();
+  if (guest.length) {
+    const guestItemCount = getCartSummary(guest).totalCount;
+    const existingItemCount = getCartSummary(rows).totalCount;
+    const notice = { guestItemCount, existingItemCount, totalItemCount: guestItemCount + existingItemCount };
+    writeMergeNotice(notice);
+    $cartMergeNotice.set(notice);
+    showCartToast(existingItemCount
+      ? `Merged ${guestItemCount} guest item(s) with ${existingItemCount} saved item(s).`
+      : "Your guest cart was synced to your demo account.");
+  }
+  return true;
 }
 
 export async function addToCart(
@@ -229,7 +191,7 @@ export async function addToCart(
   if (nextQty > 99) return { ok: false, limitExceeded: true };
 
   const nextItem: CartItem = {
-    id: existing?.id || (activeUserId ? uuid() : undefined),
+    id: existing?.id,
     item_key,
     product_id: input.product_id,
     product_name: input.product_name,
@@ -245,8 +207,9 @@ export async function addToCart(
   if (activeUserId) {
     const db = loadDemoDb();
     const rows = db.carts[activeUserId] ?? [];
+    nextItem.id ??= uuid();
     const nextRow: DemoCartRow = {
-      id: nextItem.id!,
+      id: nextItem.id,
       user_id: activeUserId,
       item_key,
       product_id: nextItem.product_id,
@@ -264,15 +227,15 @@ export async function addToCart(
       ? rows.map((r) => (r.item_key === item_key ? nextRow : r))
       : [...rows, nextRow];
     db.carts[activeUserId] = nextRows;
-    saveDemoDb(db);
+    if (!saveDemoDb(db)) return { ok: false, error: storageError() };
   }
 
   const nextList = existing
     ? current.map((i) => (i.item_key === item_key ? nextItem : i))
     : [...current, nextItem];
 
+  if (!activeUserId && !writeLocalCart(nextList)) return { ok: false, error: storageError() };
   $cart.set(nextList);
-  if (!activeUserId) writeLocalCart(nextList);
   showCartToast(`Added "${input.product_name}" to cart`);
   return { ok: true };
 }
@@ -288,12 +251,12 @@ export async function updateCartQuantity(itemKey: string, quantity: number) {
     db.carts[activeUserId] = (db.carts[activeUserId] ?? []).map((r) =>
       r.item_key === itemKey ? { ...r, quantity: safeQty } : r,
     );
-    saveDemoDb(db);
+    if (!saveDemoDb(db)) return;
   }
 
   const nextList = current.map((i) => (i.item_key === itemKey ? { ...i, quantity: safeQty } : i));
+  if (!activeUserId && !writeLocalCart(nextList)) return;
   $cart.set(nextList);
-  if (!activeUserId) writeLocalCart(nextList);
 }
 
 export async function removeCartItem(itemKey: string) {
@@ -301,21 +264,21 @@ export async function removeCartItem(itemKey: string) {
   if (activeUserId) {
     const db = loadDemoDb();
     db.carts[activeUserId] = (db.carts[activeUserId] ?? []).filter((r) => r.item_key !== itemKey);
-    saveDemoDb(db);
+    if (!saveDemoDb(db)) return;
   }
   const nextList = current.filter((i) => i.item_key !== itemKey);
+  if (!activeUserId && !writeLocalCart(nextList)) return;
   $cart.set(nextList);
-  if (!activeUserId) writeLocalCart(nextList);
 }
 
 export async function clearCart() {
   if (activeUserId) {
     const db = loadDemoDb();
     db.carts[activeUserId] = [];
-    saveDemoDb(db);
+    if (!saveDemoDb(db)) return;
   }
+  if (!activeUserId && !writeLocalCart([])) return;
   $cart.set([]);
-  clearLocalCart();
   dismissCartMergeNotice();
 }
 

@@ -1,6 +1,6 @@
 export const SITE_NAME = "Septem";
 export const SITE_URL = "https://septem.example";
-export const COMMUNITY_URL = "#demo-community";
+export const COMMUNITY_URL = "/#demo-tour";
 export const DISCORD_INVITE_URL = COMMUNITY_URL;
 
 export type UserRole = "admin" | "support" | "customer" | "booster";
@@ -34,7 +34,7 @@ export const ORDER_STATUS_META: Record<
     labelZh: "Pending",
     badgeClass: "border-[#F0C75E]/40 bg-[#F0C75E]/10 text-[#F0C75E]",
     description:
-      "Reservation received. Confirm scope, timing, and payment with your coach before starting.",
+      "Reservation received. Switch to Support to review the booking and confirm any open quotes.",
   },
   paid: {
     label: "Paid",

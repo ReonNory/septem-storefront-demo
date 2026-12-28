@@ -1,6 +1,12 @@
+import { atom } from "nanostores";
 import products from "@/data/products.json";
+import type { CartItem } from "./cartStore";
 import { forEachSelection, selectionKey } from "./catalogSelections.mjs";
 import type { OrderStatus, UserRole } from "./config";
+import { demoIdentities, makeSeedState, nowIso, upgradeLegacyState } from "./demoSeed";
+import { makeExceptionScenariosState } from "./demoScenarios";
+import { isValidPaymentForOrder, validGuestCartLines, validLedger, validLine, validState } from "./demoValidation";
+import { isExemptQuote, orderTotals, type Audit, type Trade, type PaymentState } from "./trade";
 
 export interface DemoProfile {
   id: string;
@@ -63,33 +69,51 @@ export interface DemoOrder {
   order_items: DemoOrderItem[];
 }
 
-export interface DemoState {
+export interface LegacyState {
   version: 1;
   activeUserId: string | null;
   simulatePriceChange: boolean;
   profiles: DemoProfile[];
   passwords: Record<string, string>;
+  guestCart: CartItem[];
   carts: Record<string, DemoCartRow[]>;
   favorites: Record<string, number[]>;
   orders: DemoOrder[];
 }
 
+export interface DemoState extends Omit<LegacyState, "version"> {
+  version: 4;
+  trades: Trade[];
+  audit: Audit[];
+}
+
+// Keep the storage key stable for migration and stale-tab detection.
 export const DEMO_DB_KEY = "septem_demo_db_v1";
 
 // Authoritative simulated server price table built directly from src/data/products.json
 const PRICE_TABLE = new Map<string, { price: number; quote: boolean }>();
-for (const p of products as Record<string, unknown>[]) {
-  forEachSelection(p, (opt: { price: number; quote?: boolean }, tier: string, zone = "", addon?: { name: string; price: number }) => {
-    const key = selectionKey({
-      product_id: Number(p.id),
-      tier_name: tier,
-      addon_name: addon?.name ?? "",
-      zone_name: zone,
-    });
-    const quote = Boolean(opt.quote);
-    const price = quote ? 0 : Math.round((Number(opt.price || 0) + Number(addon?.price || 0)) * 100) / 100;
-    PRICE_TABLE.set(key, { price, quote });
-  });
+for (const product of products as Record<string, unknown>[]) {
+  forEachSelection(
+    product,
+    (
+      option: { price: number; quote?: boolean },
+      tier: string,
+      zone = "",
+      addon?: { name: string; price: number },
+    ) => {
+      const key = selectionKey({
+        product_id: Number(product.id),
+        tier_name: tier,
+        addon_name: addon?.name ?? "",
+        zone_name: zone,
+      });
+      const quote = Boolean(option.quote);
+      const price = quote
+        ? 0
+        : Math.round((Number(option.price || 0) + Number(addon?.price || 0)) * 100) / 100;
+      PRICE_TABLE.set(key, { price, quote });
+    },
+  );
 }
 
 export function lookupCatalogPrice(parts: {
@@ -101,271 +125,237 @@ export function lookupCatalogPrice(parts: {
   return PRICE_TABLE.get(selectionKey(parts)) ?? null;
 }
 
-function nowIso(offsetMs = 0) {
-  return new Date(Date.now() + offsetMs).toISOString();
-}
-
-export function uuid() {
+export function uuid(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
   }
-  return "demo-" + Math.random().toString(36).slice(2, 10) + "-" + Date.now().toString(36);
+  return `demo-${Math.random().toString(36).slice(2, 10)}-${Date.now().toString(36)}`;
 }
 
-export function makeSeedState(): DemoState {
-  const adminId = "demo-admin-001";
-  const supportId = "demo-support-002";
-  const customerId = "demo-customer-003";
-  const coachId = "demo-coach-004";
+export const $storageNotice = atom("");
+export const saveError = "Could not save demo data. Allow site storage or free up space, then retry.";
+export const storageError = () => $storageNotice.get() || saveError;
 
-  const order1Id = "demo-order-102";
-  const order2Id = "demo-order-408";
-  const order3Id = "demo-order-915";
+// Each page edits the snapshot it displayed. A storage event can arrive after
+// a click, so check the actual value again immediately before every write.
+export const staleNotice = "Demo data changed in another tab. Reload before making changes.";
+const legacyCartKey = "septem_demo_guest_cart_v1";
+const SUPPORTED_VERSIONS = new Set([1, 2, 3, 4]);
 
-  return {
-    version: 1,
-    activeUserId: customerId,
-    simulatePriceChange: false,
-    profiles: [
-      {
-        id: adminId,
-        email: "admin@septem.example",
-        display_name: "Alex (Demo Admin)",
-        role: "admin",
-        discord_id: "100000000001",
-        discord_username: "alex.septem",
-        avatar_url: "",
-        created_at: nowIso(-1000 * 60 * 60 * 24 * 30),
-      },
-      {
-        id: supportId,
-        email: "support@septem.example",
-        display_name: "Maya (Demo Support)",
-        role: "support",
-        discord_id: "100000000002",
-        discord_username: "maya.support",
-        avatar_url: "",
-        created_at: nowIso(-1000 * 60 * 60 * 24 * 20),
-      },
-      {
-        id: customerId,
-        email: "player@septem.example",
-        display_name: "Sam (Demo Customer)",
-        role: "customer",
-        discord_id: "100000000003",
-        discord_username: "sam.plays",
-        avatar_url: "",
-        created_at: nowIso(-1000 * 60 * 60 * 24 * 12),
-      },
-      {
-        id: coachId,
-        email: "coach@septem.example",
-        display_name: "Kai (Demo Coach)",
-        role: "booster",
-        discord_id: "100000000004",
-        discord_username: "kai.coach",
-        avatar_url: "",
-        created_at: nowIso(-1000 * 60 * 60 * 24 * 8),
-      },
-    ],
-    passwords: {
-      "admin@septem.example": "demo1234",
-      "support@septem.example": "demo1234",
-      "player@septem.example": "demo1234",
-      "coach@septem.example": "demo1234",
-    },
-    carts: {
-      [customerId]: [
-        {
-          id: "demo-cart-1",
-          user_id: customerId,
-          item_key: "1||Clear Coaching|",
-          product_id: 1,
-          product_name: "Crown of Eclipse (Apex)",
-          product_image: "/images/cards/card-1.svg",
-          tier_name: "Clear Coaching",
-          addon_name: "",
-          zone_name: "",
-          unit_price: 89,
-          is_quote: false,
-          quantity: 1,
-          created_at: nowIso(-1000 * 60 * 45),
-        },
-      ],
-    },
-    favorites: {
-      [customerId]: [1, 15, 21],
-    },
-    orders: [
-      {
-        id: order1Id,
-        order_no: "SP-20261224-A102",
-        user_id: customerId,
-        customer_email: "player@septem.example",
-        status: "pending",
-        subtotal: 89,
-        has_quote_items: true,
-        character_name: "SableValkyrie",
-        server_region: "EU — Central",
-        discord_username: "sam.plays",
-        customer_note: "Prefer weekend evenings (UTC+1). Open to custom scrim pricing.",
-        staff_note: "Switch to Support or Admin via the Demo bar to confirm the TBD quote below!",
-        created_at: nowIso(-1000 * 60 * 90),
-        updated_at: nowIso(-1000 * 60 * 60),
-        order_items: [
-          {
-            id: "demo-oi-1",
-            order_id: order1Id,
-            product_id: 1,
-            product_name: "Crown of Eclipse (Apex)",
-            product_image: "/images/cards/card-1.svg",
-            tier_name: "Clear Coaching",
-            addon_name: "",
-            zone_name: "",
-            unit_price: 89,
-            is_quote: false,
-            price_confirmed: true,
-            quantity: 1,
-            created_at: nowIso(-1000 * 60 * 90),
-          },
-          {
-            id: "demo-oi-2",
-            order_id: order1Id,
-            product_id: 10,
-            product_name: "Team Scrim Strategy Lab",
-            product_image: "/images/cards/card-10.svg",
-            tier_name: "Single Scrim Block",
-            addon_name: "",
-            zone_name: "",
-            unit_price: 0,
-            is_quote: true,
-            price_confirmed: false,
-            quantity: 1,
-            created_at: nowIso(-1000 * 60 * 90),
-          },
-        ],
-      },
-      {
-        id: order2Id,
-        order_no: "SP-20261222-B408",
-        user_id: customerId,
-        customer_email: "player@septem.example",
-        status: "in_progress",
-        subtotal: 175,
-        has_quote_items: false,
-        character_name: "SableValkyrie",
-        server_region: "EU — Central",
-        discord_username: "sam.plays",
-        customer_note: "Starting from scratch to Stage V.",
-        staff_note: "Stages I–III complete. Stage IV scheduled for tomorrow.",
-        created_at: nowIso(-1000 * 60 * 60 * 48),
-        updated_at: nowIso(-1000 * 60 * 60 * 6),
-        order_items: [
-          {
-            id: "demo-oi-3",
-            order_id: order2Id,
-            product_id: 15,
-            product_name: "Starforge Relic Path",
-            product_image: "/images/cards/card-15.svg",
-            tier_name: "From scratch → Stage V · Sovereign",
-            addon_name: "",
-            zone_name: "",
-            unit_price: 175,
-            is_quote: false,
-            price_confirmed: true,
-            quantity: 1,
-            created_at: nowIso(-1000 * 60 * 60 * 48),
-          },
-        ],
-      },
-      {
-        id: order3Id,
-        order_no: "SP-20261218-C915",
-        user_id: customerId,
-        customer_email: "player@septem.example",
-        status: "completed",
-        subtotal: 149,
-        has_quote_items: false,
-        character_name: "SableValkyrie",
-        server_region: "NA — East",
-        discord_username: "sam.plays",
-        customer_note: "Weekend tournament prep.",
-        staff_note: "All 3 VODs delivered and debrief completed.",
-        created_at: nowIso(-1000 * 60 * 60 * 24 * 6),
-        updated_at: nowIso(-1000 * 60 * 60 * 24 * 4),
-        order_items: [
-          {
-            id: "demo-oi-4",
-            order_id: order3Id,
-            product_id: 23,
-            product_name: "Tournament Prep Boot Camp",
-            product_image: "/images/cards/card-23.svg",
-            tier_name: "Weekend Intensive",
-            addon_name: "",
-            zone_name: "",
-            unit_price: 149,
-            is_quote: false,
-            price_confirmed: true,
-            quantity: 1,
-            created_at: nowIso(-1000 * 60 * 60 * 24 * 6),
-          },
-        ],
-      },
-    ],
-  };
+let snapshot: string | null | undefined;
+let readOnly = "";
+
+export function hasExternalChanges(): boolean {
+  if (typeof window === "undefined" || snapshot === undefined) return false;
+  try {
+    return window.localStorage.getItem(DEMO_DB_KEY) !== snapshot;
+  } catch {
+    return false;
+  }
+}
+
+export function checkForExternalChanges() {
+  if (snapshot === undefined) return;
+  try {
+    if (window.localStorage.getItem(DEMO_DB_KEY) !== snapshot) $storageNotice.set(staleNotice);
+  } catch {
+    $storageNotice.set(saveError);
+  }
+}
+
+function readLegacyCart(): CartItem[] {
+  const raw = window.localStorage.getItem(legacyCartKey);
+  if (raw === null) return [];
+  try {
+    const lines = JSON.parse(raw);
+    if (validGuestCartLines(lines)) return lines;
+  } catch {
+    // An invalid guest cart should not discard valid profiles and orders.
+  }
+  $storageNotice.set("Invalid guest cart. Your saved orders are unchanged.");
+  return [];
+}
+
+type StoredSnapshotResult =
+  | { status: "ready"; state: DemoState }
+  | { status: "migrated"; state: DemoState }
+  | { status: "unsupported" }
+  | { status: "invalid" };
+
+type LegacyTrade = Omit<Trade, "paymentEvidence" | "migratedStatus"> & { payment: PaymentState };
+type LegacyLedger = Omit<DemoState, "version" | "trades"> & {
+  version: 2 | 3;
+  trades: LegacyTrade[];
+};
+
+function migrateLedger(old: LegacyLedger): DemoState | null {
+  if (!Array.isArray(old.trades)) return null;
+  const orders = new Map(old.orders.map((order) => [order.id, order]));
+  const trades: Trade[] = [];
+  for (const row of old.trades) {
+    if ("paymentEvidence" in row || "migratedStatus" in row) return null;
+    const { payment, ...rest } = row;
+    const order = orders.get(row.orderId);
+    if (!order || !Array.isArray(row.quotes)) return null;
+    if (old.version === 2 && (row.quotes.length || row.lock)) return null;
+    if (!Array.isArray(row.payments) || row.payments.length) return null;
+    if (payment === "paid" || payment === "partial") return null;
+    const trade: Trade = {
+      ...rest,
+      migratedStatus: order.status,
+      paymentEvidence: payment === "unverified" ? "unverified" : "verified",
+    };
+    if (!isValidPaymentForOrder(order.status, payment, isExemptQuote(order, trade))) return null;
+    trades.push(trade);
+  }
+  return { ...old, version: 4, trades };
+}
+
+function parseStoredSnapshot(raw: string): StoredSnapshotResult {
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed?.version != null && !SUPPORTED_VERSIONS.has(parsed.version)) {
+      return { status: "unsupported" };
+    }
+    if (!validState(parsed)) return { status: "invalid" };
+    if (parsed.version === 1) {
+      if ("audit" in parsed || "trades" in parsed) return { status: "invalid" };
+      const state = upgradeLegacyState(parsed, "v1");
+      if (validLedger(state)) return { status: "migrated", state };
+    } else if (validGuestCartLines(parsed.guestCart)) {
+      if (parsed.version === 4 && validLedger(parsed)) return { status: "ready", state: parsed };
+      if (parsed.version === 2 || parsed.version === 3) {
+        const state = migrateLedger(parsed);
+        if (state && validLedger(state)) return { status: "migrated", state };
+      }
+    }
+  } catch {
+    // Preserve unreadable data until an explicit reset.
+  }
+  return { status: "invalid" };
 }
 
 export function loadDemoDb(): DemoState {
   if (typeof window === "undefined") return makeSeedState();
-  try {
-    const raw = window.localStorage.getItem(DEMO_DB_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as DemoState;
-      if (parsed && parsed.version === 1 && Array.isArray(parsed.profiles)) {
-        return parsed;
-      }
+  if (readOnly) return makeSeedState();
+  if (snapshot === undefined) {
+    try {
+      snapshot = window.localStorage.getItem(DEMO_DB_KEY);
+    } catch {
+      readOnly = "Site storage unavailable. Enable storage and reload. Changes cannot be saved.";
+      $storageNotice.set(readOnly);
+      return makeSeedState();
     }
-  } catch {
-    // Fall back to fresh seed
   }
-  const seed = makeSeedState();
-  saveDemoDb(seed);
-  return seed;
+
+  let migratedState: DemoState | undefined;
+
+  if (snapshot !== null) {
+    const parsed = parseStoredSnapshot(snapshot);
+    if (parsed.status === "ready") return parsed.state;
+    if (parsed.status === "unsupported") {
+      readOnly = "Unsupported data version. Your data is preserved. Reset Demo Data to replace it.";
+      $storageNotice.set(readOnly);
+      return makeSeedState();
+    }
+    if (parsed.status === "invalid") {
+      readOnly = "Invalid demo data. Original preserved. Showing read-only samples until reset.";
+      $storageNotice.set(readOnly);
+      return makeSeedState();
+    }
+    migratedState = parsed.state;
+  }
+
+  if (migratedState && validGuestCartLines(migratedState.guestCart)) {
+    saveDemoDb(migratedState);
+    return migratedState;
+  }
+
+  const next = migratedState ?? makeSeedState();
+  if (migratedState && migratedState.guestCart !== undefined) {
+    next.guestCart = [];
+    $storageNotice.set("Invalid guest cart. Your saved orders are unchanged.");
+  } else if (snapshot === null || migratedState) {
+    try {
+      next.guestCart = readLegacyCart();
+    } catch {
+      readOnly = "Guest cart unavailable. Enable site storage and reload.";
+      $storageNotice.set(readOnly);
+      return next;
+    }
+  }
+
+  if (saveDemoDb(next)) {
+    // Presence of guestCart, even when empty, marks migration complete.
+    // Failure to remove the old key cannot replay a merge.
+    try {
+      window.localStorage.removeItem(legacyCartKey);
+    } catch {
+      $storageNotice.set("Guest cart migrated. A previous copy could not be removed.");
+    }
+  }
+  return next;
 }
 
-export function saveDemoDb(state: DemoState) {
-  if (typeof window === "undefined") return;
+export function saveDemoDb(state: DemoState): boolean {
+  if (typeof window === "undefined") return false;
+  if (readOnly) {
+    $storageNotice.set(readOnly);
+    return false;
+  }
   try {
-    window.localStorage.setItem(DEMO_DB_KEY, JSON.stringify(state));
+    const raw = JSON.stringify(state);
+    if (window.localStorage.getItem(DEMO_DB_KEY) !== snapshot) {
+      $storageNotice.set(staleNotice);
+      return false;
+    }
+    window.localStorage.setItem(DEMO_DB_KEY, raw);
+    snapshot = raw;
+    if ($storageNotice.get() === saveError) $storageNotice.set("");
+    return true;
   } catch {
-    // Ignore quota errors in private browsing
+    $storageNotice.set(saveError);
+    return false;
   }
 }
 
-export function resetDemoDb(): DemoState {
-  const seed = makeSeedState();
-  saveDemoDb(seed);
-  return seed;
+function replaceDemoDb(next: DemoState) {
+  try {
+    // Even an explicit reset or scenario load must not overwrite another tab's newer session.
+    if (snapshot !== undefined && window.localStorage.getItem(DEMO_DB_KEY) !== snapshot) {
+      $storageNotice.set(staleNotice);
+      return null;
+    }
+    const raw = JSON.stringify(next);
+    window.localStorage.setItem(DEMO_DB_KEY, raw);
+    snapshot = raw;
+    readOnly = "";
+    $storageNotice.set("");
+    return next;
+  } catch {
+    $storageNotice.set(saveError);
+    return null;
+  }
+}
+
+export function resetDemoDb() {
+  return replaceDemoDb(makeSeedState());
+}
+
+export function loadExceptionScenariosDb(preferredUserId?: string | null) {
+  return replaceDemoDb(makeExceptionScenariosState(preferredUserId));
 }
 
 export function recalcOrderTotals(order: DemoOrder) {
-  let subtotal = 0;
-  let hasQuote = false;
-  for (const item of order.order_items) {
-    if (item.is_quote && !item.price_confirmed) {
-      hasQuote = true;
-    } else {
-      subtotal += Number(item.unit_price || 0) * Number(item.quantity || 1);
-    }
-  }
-  order.subtotal = Math.round(subtotal * 100) / 100;
-  order.has_quote_items = hasQuote;
+  const { subtotalCents, hasUnpricedQuote } = orderTotals(order);
+  order.subtotal = subtotalCents / 100;
+  order.has_quote_items = hasUnpricedQuote;
   order.updated_at = nowIso();
 }
 
 export function makeOrderNo(): string {
-  const d = new Date();
-  const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+  const now = new Date();
+  const ymd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
   const suffix = Math.random().toString(16).slice(2, 6).toUpperCase();
   return `SP-${ymd}-${suffix}`;
 }
@@ -377,3 +367,5 @@ export function isStaffRole(role?: UserRole | null): boolean {
 export function isAdminRole(role?: UserRole | null): boolean {
   return role === "admin";
 }
+
+export { demoIdentities, makeSeedState, validLine };

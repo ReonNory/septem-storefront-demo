@@ -1,3 +1,4 @@
+import { storageError } from "./demoDb";
 import { atom } from "nanostores";
 import { loadDemoDb, saveDemoDb } from "./demoDb";
 
@@ -38,7 +39,7 @@ export async function toggleFavorite(
   const next = exists ? current.filter((id) => id !== productId) : [productId, ...current];
 
   db.favorites[activeUserId] = next;
-  saveDemoDb(db);
+  if (!saveDemoDb(db)) return { ok: false, error: storageError() };
   $favorites.set(next);
   return { ok: true, isFavorite: !exists };
 }
