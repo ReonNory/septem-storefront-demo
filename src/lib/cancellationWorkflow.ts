@@ -6,6 +6,7 @@ import {
   staleNotice,
   storageError,
   uuid,
+  type DemoOrder,
   type DemoState,
 } from "./demoDb";
 import { validLedger } from "./demoValidation";
@@ -20,6 +21,7 @@ import {
   activeCancellationRequest,
   canDirectCancelOrder,
   paymentFacts,
+  pendingCorrectionRequests,
   type CancellationRequest,
 } from "./trade";
 
@@ -72,9 +74,26 @@ export interface CompleteCancellationInput {
 export interface CancellationWorkflowResult {
   ok: boolean;
   replayed?: boolean;
+  requestId?: string;
   request?: CancellationRequest;
   order?: OrderRecord;
   error?: string;
+}
+
+function buildCancellationResult(
+  db: DemoState,
+  order: DemoOrder,
+  request: CancellationRequest,
+  staff: boolean,
+  replayed: boolean,
+): CancellationWorkflowResult {
+  return {
+    ok: true,
+    replayed,
+    requestId: request.id,
+    ...(staff ? { request } : {}),
+    order: buildOrderView(db, order, staff),
+  };
 }
 
 export function createCancellationOperationId(): string {
@@ -221,12 +240,7 @@ export function requestCancellation(
       existingOp.entry.actor.id === profile.id &&
       existingOp.entry.reason === reason
     ) {
-      return {
-        ok: true,
-        replayed: true,
-        request: existingOp.entry,
-        order: buildOrderView(db, order, staff),
-      };
+      return buildCancellationResult(db, order, existingOp.entry, staff, true);
     }
     return { ok: false, error: "Operation ID was already used with different details." };
   }
@@ -278,12 +292,7 @@ export function requestCancellation(
   }
   if (!saveDemoDb(db)) return { ok: false, error: storageError() };
 
-  return {
-    ok: true,
-    replayed: false,
-    request,
-    order: buildOrderView(db, order, staff),
-  };
+  return buildCancellationResult(db, order, request, staff, false);
 }
 
 export function withdrawCancellationRequest(
@@ -320,12 +329,7 @@ export function withdrawCancellationRequest(
       existingOp.entry.resolution.actor.id === profile.id &&
       existingOp.entry.resolution.reason === reason
     ) {
-      return {
-        ok: true,
-        replayed: true,
-        request: existingOp.entry,
-        order: buildOrderView(db, order, false),
-      };
+      return buildCancellationResult(db, order, existingOp.entry, false, true);
     }
     return { ok: false, error: "Operation ID was already used with different details." };
   }
@@ -367,12 +371,7 @@ export function withdrawCancellationRequest(
   }
   if (!saveDemoDb(db)) return { ok: false, error: storageError() };
 
-  return {
-    ok: true,
-    replayed: false,
-    request,
-    order: buildOrderView(db, order, false),
-  };
+  return buildCancellationResult(db, order, request, false, false);
 }
 
 export function rejectCancellationRequest(
@@ -407,12 +406,7 @@ export function rejectCancellationRequest(
       existingOp.entry.resolution.actor.id === profile.id &&
       existingOp.entry.resolution.reason === reason
     ) {
-      return {
-        ok: true,
-        replayed: true,
-        request: existingOp.entry,
-        order: buildOrderView(db, order, true),
-      };
+      return buildCancellationResult(db, order, existingOp.entry, true, true);
     }
     return { ok: false, error: "Operation ID was already used with different details." };
   }
@@ -454,12 +448,7 @@ export function rejectCancellationRequest(
   }
   if (!saveDemoDb(db)) return { ok: false, error: storageError() };
 
-  return {
-    ok: true,
-    replayed: false,
-    request,
-    order: buildOrderView(db, order, true),
-  };
+  return buildCancellationResult(db, order, request, true, false);
 }
 
 export function haltOrderForCancellation(
@@ -498,12 +487,7 @@ export function haltOrderForCancellation(
       existingOp.entry.halt.reason === reason &&
       existingOp.entry.halt.progressNote === progressNote
     ) {
-      return {
-        ok: true,
-        replayed: true,
-        request: existingOp.entry,
-        order: buildOrderView(db, order, true),
-      };
+      return buildCancellationResult(db, order, existingOp.entry, true, true);
     }
     return { ok: false, error: "Operation ID was already used with different details." };
   }
@@ -553,12 +537,7 @@ export function haltOrderForCancellation(
   }
   if (!saveDemoDb(db)) return { ok: false, error: storageError() };
 
-  return {
-    ok: true,
-    replayed: false,
-    request,
-    order: buildOrderView(db, order, true),
-  };
+  return buildCancellationResult(db, order, request, true, false);
 }
 
 export function completeCancellation(
@@ -593,18 +572,20 @@ export function completeCancellation(
       existingOp.entry.resolution.actor.id === profile.id &&
       existingOp.entry.resolution.reason === reason
     ) {
-      return {
-        ok: true,
-        replayed: true,
-        request: existingOp.entry,
-        order: buildOrderView(db, order, true),
-      };
+      return buildCancellationResult(db, order, existingOp.entry, true, true);
     }
     return { ok: false, error: "Operation ID was already used with different details." };
   }
 
   if (order.status === "completed" || order.status === "cancelled") {
     return { ok: false, error: "Closed orders cannot complete another cancellation." };
+  }
+
+  if (pendingCorrectionRequests(trade).length > 0) {
+    return {
+      ok: false,
+      error: "Resolve all pending payment correction requests before completing cancellation.",
+    };
   }
 
   const request = trade.cancellations.find((entry) => entry.id === requestId);
@@ -664,10 +645,5 @@ export function completeCancellation(
   }
   if (!saveDemoDb(db)) return { ok: false, error: storageError() };
 
-  return {
-    ok: true,
-    replayed: false,
-    request,
-    order: buildOrderView(db, order, true),
-  };
+  return buildCancellationResult(db, order, request, true, false);
 }

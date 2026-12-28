@@ -1,8 +1,10 @@
 import type { CartItem } from "./cartStore";
 import { ORDER_STATUS_LIST, type OrderStatus } from "./config";
 import type { DemoOrder, DemoState, LegacyState } from "./demoDb";
+import { MAX_MONEY_CENTS } from "./money";
 import {
   isExemptQuote,
+  netPaidCents,
   normalizeReferenceKey,
   orderTotals,
   paymentFacts,
@@ -71,10 +73,17 @@ export function validLine(line: unknown): boolean {
     Number.isInteger(line.quantity) &&
     line.quantity > 0 &&
     line.quantity <= 99;
+  const unitPriceCents =
+    typeof line.unit_price === "number" && Number.isFinite(line.unit_price)
+      ? Math.round(line.unit_price * 100)
+      : Number.NaN;
   const validUnitPrice =
     typeof line.unit_price === "number" &&
     Number.isFinite(line.unit_price) &&
-    line.unit_price >= 0;
+    line.unit_price >= 0 &&
+    Number.isSafeInteger(unitPriceCents) &&
+    unitPriceCents <= MAX_MONEY_CENTS &&
+    line.unit_price === unitPriceCents / 100;
 
   return (
     Number.isInteger(line.product_id) &&
@@ -107,19 +116,31 @@ export function validOrder(order: DemoOrder | undefined | null): boolean {
   if (typeof order.has_quote_items !== "boolean") return false;
   if (!Number.isFinite(order.subtotal) || order.subtotal < 0) return false;
   if (!Number.isFinite(Date.parse(order.created_at))) return false;
-  if (!Array.isArray(order.order_items)) return false;
+  if (!Number.isFinite(Date.parse(order.updated_at))) return false;
+  if (!Array.isArray(order.order_items) || order.order_items.length === 0) return false;
 
-  const itemsValid = order.order_items.every(
-    (item) =>
-      validLine(item) &&
-      typeof item.id === "string" &&
-      typeof item.price_confirmed === "boolean",
-  );
+  const seenItemIds = new Set<string>();
+  const itemsValid = order.order_items.every((item) => {
+    if (
+      !validLine(item) ||
+      typeof item.id !== "string" ||
+      !item.id ||
+      seenItemIds.has(item.id) ||
+      item.order_id !== order.id ||
+      typeof item.price_confirmed !== "boolean"
+    ) {
+      return false;
+    }
+    seenItemIds.add(item.id);
+    return true;
+  });
   if (!itemsValid) return false;
 
   const { subtotalCents, hasUnpricedQuote } = orderTotals(order);
   return (
     Number.isSafeInteger(subtotalCents) &&
+    subtotalCents >= 0 &&
+    subtotalCents <= MAX_MONEY_CENTS &&
     order.subtotal === subtotalCents / 100 &&
     order.has_quote_items === hasUnpricedQuote
   );
@@ -201,6 +222,14 @@ export function validOrderLedger(order: DemoOrder, trade: Trade | undefined): bo
         trade.lock?.via === "customer"));
   if (exempt && trade.paymentEvidence !== "verified") return false;
   if (trade.lock?.via === "simulated_paid" && trade.paymentEvidence !== "unverified") return false;
+  if (
+    !exempt &&
+    trade.paymentEvidence === "verified" &&
+    order.status === "in_progress" &&
+    (netPaidCents(order, trade) ?? 0) <= 0
+  ) {
+    return false;
+  }
   const validPayment = isValidPaymentForOrder(order.status, paymentFacts(order, trade).payment, exempt);
 
   return (
@@ -381,6 +410,57 @@ function validateCancellationAudits(
   return true;
 }
 
+function validateQuoteAudits(audit: Audit[], order: DemoOrder, trade: Trade): boolean {
+  for (const revision of trade.quotes) {
+    const hasUpdateAudit = audit.some((event) => {
+      if (event.action !== "quote.updated") return false;
+      if (event.orderId !== order.id) return false;
+      if (event.subjectId !== revision.id && event.subjectId !== order.order_no) return false;
+      if (event.actor.id !== revision.actor.id) return false;
+      const after = event.after as Record<string, unknown>;
+      return after.version === revision.version;
+    });
+    if (!hasUpdateAudit) return false;
+
+    if (revision.approval) {
+      const approval = revision.approval;
+      const hasApprovalAudit = audit.some((event) => {
+        if (event.action !== "quote.approved") return false;
+        if (event.orderId !== order.id || event.subjectId !== revision.id) return false;
+        if (event.actor.id !== approval.actor.id) return false;
+        const after = event.after as Record<string, unknown>;
+        return (
+          after.version === revision.version &&
+          after.approved === true &&
+          after.self === approval.self
+        );
+      });
+      if (!hasApprovalAudit) return false;
+    }
+  }
+
+  if (trade.lock?.via === "customer") {
+    const lock = trade.lock;
+    const latestRevisionId = trade.quotes.at(-1)?.id;
+    const hasAcceptAudit = audit.some((event) => {
+      if (event.action !== "quote.accepted") return false;
+      if (event.orderId !== order.id) return false;
+      if (
+        event.subjectId !== order.order_no &&
+        (!latestRevisionId || event.subjectId !== latestRevisionId)
+      ) {
+        return false;
+      }
+      if (event.actor.id !== lock.actor.id) return false;
+      const after = event.after as Record<string, unknown>;
+      return after.version === lock.version && after.locked === true;
+    });
+    if (!hasAcceptAudit) return false;
+  }
+
+  return true;
+}
+
 function hasMatchingRefundAudit(
   audit: Audit[],
   orderId: string,
@@ -393,12 +473,15 @@ function hasMatchingRefundAudit(
     | "refund.executed"
     | "refund.verified",
   operationId: string,
+  expectedAfter?: Record<string, unknown>,
 ): boolean {
   return audit.some((event) => {
     if (event.action !== action) return false;
     if (event.orderId !== orderId || event.subjectId !== subjectId) return false;
     const after = event.after as Record<string, unknown>;
-    return after.operationId === operationId;
+    if (after.operationId !== operationId) return false;
+    if (!expectedAfter) return true;
+    return Object.entries(expectedAfter).every(([key, value]) => after[key] === value);
   });
 }
 
@@ -413,7 +496,12 @@ function validateRefundAudits(
     if (seenEntryIds.has(req.id) || seenOperationIds.has(req.operationId)) return false;
     seenEntryIds.add(req.id);
     seenOperationIds.add(req.operationId);
-    if (!hasMatchingRefundAudit(audit, orderId, req.id, "refund.requested", req.operationId)) {
+    if (
+      !hasMatchingRefundAudit(audit, orderId, req.id, "refund.requested", req.operationId, {
+        type: req.type,
+        requestedCents: req.requestedCents,
+      })
+    ) {
       return false;
     }
 
@@ -429,7 +517,24 @@ function validateRefundAudits(
           : decision.decision === "rejected"
             ? "refund.rejected"
             : "refund.revoked";
-      if (!hasMatchingRefundAudit(audit, orderId, req.id, action, decision.operationId)) {
+      const expectedDecisionAfter: Record<string, unknown> =
+        decision.decision === "approved"
+          ? {
+              decisionVersion: decision.version,
+              requestedCents: req.requestedCents,
+              approvedCents: decision.approvedCents,
+            }
+          : { decisionVersion: decision.version };
+      if (
+        !hasMatchingRefundAudit(
+          audit,
+          orderId,
+          req.id,
+          action,
+          decision.operationId,
+          expectedDecisionAfter,
+        )
+      ) {
         return false;
       }
     }
@@ -438,7 +543,15 @@ function validateRefundAudits(
       if (seenEntryIds.has(exec.id) || seenOperationIds.has(exec.operationId)) return false;
       seenEntryIds.add(exec.id);
       seenOperationIds.add(exec.operationId);
-      if (!hasMatchingRefundAudit(audit, orderId, exec.id, "refund.executed", exec.operationId)) {
+      if (
+        !hasMatchingRefundAudit(audit, orderId, exec.id, "refund.executed", exec.operationId, {
+          requestId: req.id,
+          approvalVersion: exec.approvalVersion,
+          cents: exec.cents,
+          channel: exec.channel,
+          result: exec.result,
+        })
+      ) {
         return false;
       }
       if (exec.verification) {
@@ -457,6 +570,12 @@ function validateRefundAudits(
             exec.id,
             "refund.verified",
             exec.verification.operationId,
+            {
+              requestId: req.id,
+              approvalVersion: exec.approvalVersion,
+              cents: exec.cents,
+              outcome: exec.verification.outcome,
+            },
           )
         ) {
           return false;
@@ -551,6 +670,10 @@ export function validLedger(db: DemoState): boolean {
       if (!hasMatchingExceptionStartAudit(db.audit, order.id, trade.exceptionStart)) return false;
     }
 
+    if (!validateQuoteAudits(db.audit, order, trade)) {
+      return false;
+    }
+
     if (
       !validateCancellationAudits(
         db.audit,
@@ -617,5 +740,42 @@ export function validState(db: DemoState | LegacyState): boolean {
     );
   if (!cartsValid) return false;
 
-  return Array.isArray(db.orders) && db.orders.every((order) => validOrder(order));
+  if (!Array.isArray(db.orders) || !db.orders.every((order) => validOrder(order))) {
+    return false;
+  }
+
+  if ("checkoutRequests" in db && db.checkoutRequests !== undefined) {
+    if (!Array.isArray(db.checkoutRequests)) return false;
+    const profileIds = new Set(db.profiles.map((profile) => profile.id));
+    const ordersById = new Map(db.orders.map((order) => [order.id, order]));
+    const seenRequestIds = new Set<string>();
+    for (const entry of db.checkoutRequests) {
+      if (!isPlainRecord(entry)) return false;
+      const reqId = entry.requestId;
+      const userId = entry.userId;
+      const orderId = entry.orderId;
+      const payloadHash = entry.payloadHash;
+      const createdAt = entry.created_at;
+      if (
+        typeof reqId !== "string" ||
+        !reqId.trim() ||
+        reqId !== reqId.trim() ||
+        seenRequestIds.has(reqId) ||
+        typeof userId !== "string" ||
+        !profileIds.has(userId) ||
+        typeof orderId !== "string" ||
+        typeof payloadHash !== "string" ||
+        !payloadHash.trim() ||
+        typeof createdAt !== "string" ||
+        !Number.isFinite(Date.parse(createdAt))
+      ) {
+        return false;
+      }
+      const order = ordersById.get(orderId);
+      if (!order || order.user_id !== userId) return false;
+      seenRequestIds.add(reqId);
+    }
+  }
+
+  return true;
 }

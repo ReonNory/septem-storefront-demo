@@ -8,6 +8,7 @@ import {
   availableRefundCents,
   canDirectCancelOrder,
   completedRefundedCents,
+  effectiveMaxRefundableCents,
   isRefundExecutionSucceeded,
   maxRefundableCents,
   netPaidCents,
@@ -222,6 +223,7 @@ export function buildOrderView(db: DemoState, order: DemoOrder, includeStaffFiel
           paymentCorrections: trade.paymentCorrections ?? [],
           reservedRefundCents: reservedRefundCents(trade),
           maxRefundableCents: maxRefundableCents(order, trade),
+          maxRequestableRefundCents: effectiveMaxRefundableCents(order, trade),
           availableRefundCents: availableRefundCents(order, trade),
         }
       : {}),
@@ -264,6 +266,16 @@ export function canSetStatus(order: OrderRecord, nextStatus: OrderStatus): boole
 
   if (order.status === "pending" && nextStatus === "in_progress") {
     return order.quote.exempt && order.quote.locked && !order.has_quote_items;
+  }
+
+  // Priced verified orders cannot start or complete once net paid drops to $0.
+  if (
+    !order.quote.exempt &&
+    order.payment !== "unverified" &&
+    (nextStatus === "in_progress" || nextStatus === "completed") &&
+    (order.netPaidCents === null || order.netPaidCents <= 0)
+  ) {
+    return false;
   }
 
   if (order.status === "in_progress" && nextStatus === "completed") {

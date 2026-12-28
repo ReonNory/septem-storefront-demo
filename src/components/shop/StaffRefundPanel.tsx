@@ -6,7 +6,6 @@ import {
   executeRefund,
   parsePaymentUsdToCents,
   PAYMENT_CHANNELS,
-  REFUND_TYPES,
   rejectRefundRequest,
   revokeRefundApproval,
   verifyRefundExecution,
@@ -14,6 +13,7 @@ import {
 } from "@/lib/ordersApi";
 import {
   activeRefundApproval,
+  allowedRefundTypesForOrder,
   isActiveRefundStatus,
   type RefundExecutionOutcome,
   type RefundRequest,
@@ -70,8 +70,10 @@ export default function StaffRefundPanel({ order, role, saved }: StaffRefundPane
       ? active.executions.find((exec) => exec.result === "unknown" && !exec.verification)
       : undefined;
 
+  const allowedTypes = allowedRefundTypesForOrder(order);
+
   // Support create form state
-  const [refundType, setRefundType] = useState<RefundType>(REFUND_TYPES[0]);
+  const [refundType, setRefundType] = useState<RefundType>(() => allowedTypes[0]);
   const [requestAmountInput, setRequestAmountInput] = useState("");
   const [requestReason, setRequestReason] = useState("");
   const [agreement, setAgreement] = useState("");
@@ -97,6 +99,15 @@ export default function StaffRefundPanel({ order, role, saved }: StaffRefundPane
   const [dialog, setDialog] = useState<DialogAction | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  const defaultAllowedType = allowedTypes[0];
+  const currentTypeAllowed = allowedTypes.includes(refundType);
+  useEffect(() => {
+    if (!currentTypeAllowed) {
+      setRefundType(defaultAllowedType);
+      setCreateOpId(createRefundOperationId());
+    }
+  }, [currentTypeAllowed, defaultAllowedType]);
 
   const activeReviewId = active?.status === "review" ? active.id : "";
   const activeRequestedCents = active?.status === "review" ? active.requestedCents : 0;
@@ -134,14 +145,16 @@ export default function StaffRefundPanel({ order, role, saved }: StaffRefundPane
   if (!hasVerifiedPaid && requests.length === 0) return null;
 
   const maxRefundable = order.maxRefundableCents ?? 0;
+  const maxRequestable = order.maxRequestableRefundCents ?? maxRefundable;
   const availableRefund = order.availableRefundCents ?? 0;
   const reservedRefund = order.reservedRefundCents ?? 0;
+  const isActiveUncancelledOrder = order.status !== "cancelled" && order.status !== "completed";
   const canCreateRefund =
     isSupport &&
     hasVerifiedPaid &&
     !active &&
     !order.hasActiveCancellation &&
-    maxRefundable > 0;
+    maxRequestable > 0;
 
   const parsedApprovedCents = parsePaymentUsdToCents(approvedAmountInput);
   const isAmountAdjusted =
@@ -358,12 +371,28 @@ export default function StaffRefundPanel({ order, role, saved }: StaffRefundPane
         </p>
       )}
 
-      {isAdmin && !active && hasVerifiedPaid && maxRefundable > 0 && !order.hasActiveCancellation && (
-        <p className="text-xs text-slate-400">
-          Refund requests are created by Support and reviewed/approved by Admin (max refundable:{" "}
-          {formatCents(maxRefundable)}).
-        </p>
-      )}
+      {isSupport &&
+        !active &&
+        hasVerifiedPaid &&
+        !order.hasActiveCancellation &&
+        maxRefundable > 0 &&
+        maxRequestable === 0 && (
+          <p className="rounded border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+            Uncancelled orders must keep a positive net paid balance (&gt; $0.00). Complete formal
+            cancellation before refunding the remaining {formatCents(maxRefundable)}.
+          </p>
+        )}
+
+      {isAdmin &&
+        !active &&
+        hasVerifiedPaid &&
+        maxRequestable > 0 &&
+        !order.hasActiveCancellation && (
+          <p className="text-xs text-slate-400">
+            Refund requests are created by Support and reviewed/approved by Admin (max allowed now:{" "}
+            {formatCents(maxRequestable)}).
+          </p>
+        )}
 
       {canCreateRefund && (
         <form
@@ -372,18 +401,19 @@ export default function StaffRefundPanel({ order, role, saved }: StaffRefundPane
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-semibold text-slate-300">
-              Create refund request (Support only · max refundable {formatCents(maxRefundable)})
+              Create refund request (Support only · max allowed {formatCents(maxRequestable)}
+              {isActiveUncancelledOrder ? "; cancel first for full refund" : ""})
             </p>
             <button
               type="button"
               onClick={() => {
-                setRequestAmountInput((maxRefundable / 100).toFixed(2));
+                setRequestAmountInput((maxRequestable / 100).toFixed(2));
                 setCreateOpId(createRefundOperationId());
                 setError("");
               }}
               className="cursor-pointer text-xs font-semibold text-[#F0C75E] underline"
             >
-              Fill max ({formatCents(maxRefundable)})
+              Fill max ({formatCents(maxRequestable)})
             </button>
           </div>
 
@@ -392,7 +422,7 @@ export default function StaffRefundPanel({ order, role, saved }: StaffRefundPane
               Refund type
               <select
                 id={`${idPrefix}-type`}
-                value={refundType}
+                value={currentTypeAllowed ? refundType : defaultAllowedType}
                 onChange={(e) => {
                   setRefundType(e.target.value as RefundType);
                   setCreateOpId(createRefundOperationId());
@@ -400,7 +430,7 @@ export default function StaffRefundPanel({ order, role, saved }: StaffRefundPane
                 }}
                 className={FIELD_CLASS}
               >
-                {REFUND_TYPES.map((item) => (
+                {allowedTypes.map((item) => (
                   <option key={item} value={item}>
                     {item}
                   </option>
@@ -522,7 +552,7 @@ export default function StaffRefundPanel({ order, role, saved }: StaffRefundPane
             >
               <p className="font-semibold text-amber-200">
                 Admin Review · Approve as requested, adjust amount (up to{" "}
-                {formatCents(maxRefundable)}), or reject
+                {formatCents(maxRequestable)}), or reject
               </p>
               <div className="grid gap-2.5 sm:grid-cols-2">
                 <label

@@ -15,7 +15,10 @@ before(async () => {
     logLevel: "silent",
   });
   baseURL = "http://127.0.0.1:" + (development ? server.address.port : server.port);
-  browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || "chrome" });
+  const channel = process.env.BROWSER_CHANNEL;
+  browser = await chromium.launch(
+    channel === "chromium" || channel === "none" ? {} : { channel: channel || "chrome" },
+  );
 });
 after(async () => {
   await browser?.close();
@@ -1897,4 +1900,166 @@ test("6D F831 refund approval and execution renders default-expanded public Orde
   ]);
   await p.goto("/orders");
   await p.getByText("3 orders placed on this account").waitFor();
+});
+
+test("8D UI enforces refund type matrix & positive net-paid cap, blocks cancellation close during pending correction, and lets Admin resolve correction to close", async (t) => {
+  const { p, open, role } = await session(t, 1280, 900);
+
+  await p.goto("/staff/orders");
+  await role("Admin");
+  await open();
+  p.once("dialog", (dialog) => dialog.accept());
+  await Promise.all([
+    p.waitForNavigation(),
+    p.getByRole("button", { name: "Load Exception Scenarios" }).click(),
+  ]);
+
+  // 1) Support inspects uncancelled D204 ($50 paid, pending correction): refund dropdown excludes cancellation/after-sales types and caps at $49.99
+  await role("Support");
+  await p.locator("summary").filter({ hasText: "SP-20261226-D204" }).click();
+  const d204Card = p.locator("details", { hasText: "SP-20261226-D204" });
+  const refundRegion = d204Card.getByRole("region", { name: "Refunds for SP-20261226-D204" });
+
+  const uncancelledOptions = await refundRegion
+    .getByLabel("Refund type")
+    .locator("option")
+    .allTextContents();
+  assert.deepEqual(uncancelledOptions, ["Item / Scope Reduction", "Other"]);
+  await refundRegion.getByRole("button", { name: "Fill max ($49.99)" }).waitFor();
+
+  await refundRegion.getByLabel("Requested amount (USD)").fill("50");
+  await refundRegion.getByLabel("Refund reason").fill("Attempt full refund while uncancelled");
+  await refundRegion.getByLabel("Negotiated agreement (internal basis)").fill("Should block");
+  await refundRegion.getByRole("button", { name: "Submit Refund Request" }).click();
+  await refundRegion
+    .getByRole("alert")
+    .filter({ hasText: /positive net paid balance/i })
+    .waitFor();
+
+  // Clear refund draft cleanly before switching workflow steps
+  await refundRegion.getByLabel("Requested amount (USD)").fill("");
+  await refundRegion.getByLabel("Refund reason").fill("");
+  await refundRegion.getByLabel("Negotiated agreement (internal basis)").fill("");
+
+  // 2) Submit cancellation on D204 while correction is pending -> close action blocked until correction is resolved
+  const cancelRegion = d204Card.getByRole("region", {
+    name: "Cancellation workflow for SP-20261226-D204",
+  });
+  await cancelRegion.getByRole("button", { name: "Request Cancellation" }).click();
+  const reqDialog = p.getByRole("dialog");
+  await reqDialog.getByLabel("Reason").fill("Customer requested cancel on D204");
+  await reqDialog.getByRole("button", { name: "Submit request" }).click();
+  await cancelRegion.getByText(/Pending payment correction requests must be resolved/).waitFor();
+  assert.equal(
+    await cancelRegion.getByRole("button", { name: "Approve & Complete Cancellation" }).count(),
+    0,
+  );
+  const overview = d204Card.locator('[aria-label="Lifecycle overview for SP-20261226-D204"]');
+  await overview.getByText("Requested · Resolve Correction").waitFor();
+
+  // 3) Admin resolves the existing correction during active cancellation -> close button unlocks and completes cancellation
+  await role("Admin");
+  const adminD204 = p.locator("details", { hasText: "SP-20261226-D204" });
+  if (!(await adminD204.evaluate((el) => el.hasAttribute("open")))) {
+    await adminD204.locator("summary").first().click();
+  }
+  const payRegion = adminD204.getByRole("region", {
+    name: "Simulated payments for SP-20261226-D204",
+  });
+  await payRegion.getByRole("button", { name: "Approve & Reverse" }).waitFor();
+  await payRegion.getByRole("button", { name: "Reject request" }).click();
+  const rejDialog = p.getByRole("dialog");
+  await rejDialog.getByLabel("Reason").fill("Bank reference verified valid");
+  await rejDialog.getByRole("button", { name: "Reject request" }).click();
+  await payRegion.getByText("Correction request rejected.").waitFor();
+
+  const adminCancelRegion = adminD204.getByRole("region", {
+    name: "Cancellation workflow for SP-20261226-D204",
+  });
+  await adminCancelRegion.getByRole("button", { name: "Approve & Complete Cancellation" }).click();
+  const closeDialog = p.getByRole("dialog");
+  await closeDialog.getByLabel("Reason").fill("Correction cleared; closing cancellation");
+  await closeDialog.getByRole("button", { name: "Confirm Cancellation" }).click();
+  await adminCancelRegion.getByText("Order cancellation confirmed and completed.").waitFor();
+
+  // 4) Switch back to Support: cancelled D204 now unlocks Cancellation Refund types and full $50.00 cap
+  await role("Support");
+  const supportD204 = p.locator("details", { hasText: "SP-20261226-D204" });
+  if (!(await supportD204.evaluate((el) => el.hasAttribute("open")))) {
+    await supportD204.locator("summary").first().click();
+  }
+  const postCancelRefund = supportD204.getByRole("region", {
+    name: "Refunds for SP-20261226-D204",
+  });
+  const cancelledOptions = await postCancelRefund
+    .getByLabel("Refund type")
+    .locator("option")
+    .allTextContents();
+  assert.deepEqual(cancelledOptions, [
+    "Full Cancellation Refund",
+    "Partial Cancellation Refund",
+    "Other",
+  ]);
+  await postCancelRefund.getByRole("button", { name: "Fill max ($50.00)" }).waitFor();
+});
+
+test("8E UI renders Time not recorded without Invalid Date, avoids duplicate completed milestones at 390px, and enforces SQL money ceiling in staff forms", async (t) => {
+  const { p, role } = await session(t, 1280, 900);
+
+  // 1) Customer views seeded in_progress B408 at 390px: sees Time not recorded, zero Invalid Date, no overflow
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.goto("/orders/detail?id=demo-order-408");
+  const timelineBefore = p.getByRole("region", { name: "Order timeline" });
+  await timelineBefore.getByText("Service in progress").waitFor();
+  await timelineBefore.getByText("Time not recorded").waitFor();
+  assert.equal(await timelineBefore.getByText(/Invalid Date/i).count(), 0);
+  const overflowBefore = await p.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  );
+  assert.equal(overflowBefore, false, "No horizontal overflow on B408 at 390px");
+
+  // 2) Support edits internal staff_note and marks B408 Completed, plus verifies SQL ceiling in A102 quote editor
+  await p.setViewportSize({ width: 1280, height: 900 });
+  await p.goto("/staff/orders");
+  await role("Support");
+
+  // Check SQL ceiling ($99,999,999.99) & float-drift input in A102 quote panel
+  await p.locator("summary").filter({ hasText: "SP-20261224-A102" }).click();
+  const a102Card = p.locator("details", { hasText: "SP-20261224-A102" });
+  const tbdInput = a102Card.locator("input#price-demo-oi-2");
+  await tbdInput.fill("35184372088832.02");
+  await a102Card.getByText("Check unit prices").waitFor();
+  await a102Card.getByRole("button", { name: "Publish quote" }).click();
+  await a102Card.getByText("Invalid unit price.").waitFor();
+  await a102Card.getByRole("button", { name: "Discard" }).click();
+
+  // Edit B408 internal note and complete B408
+  await p.locator("summary").filter({ hasText: "SP-20261222-B408" }).click();
+  const b408Card = p.locator("details", { hasText: "SP-20261222-B408" });
+  await b408Card
+    .getByLabel("Internal staff note for SP-20261222-B408 (hidden from customers)")
+    .fill("8E internal note check");
+  await b408Card.locator('select:has(option[value="completed"])').selectOption("completed");
+  await b408Card.getByRole("button", { name: "Update Order" }).click();
+  await b408Card.getByRole("button", { name: "Saved" }).waitFor();
+
+  // 3) Customer reloads B408 at 390px: single Order completed + Service started (Time not recorded) + Order placed, zero Invalid Date
+  await role("Customer");
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.goto("/orders/detail?id=demo-order-408");
+  const timelineAfter = p.getByRole("region", { name: "Order timeline" });
+  await timelineAfter.getByText("Order completed").waitFor();
+  await timelineAfter.getByText("Service started").waitFor();
+  await timelineAfter.getByText("Time not recorded").waitFor();
+  assert.equal(
+    await timelineAfter.locator("strong", { hasText: "Order completed" }).count(),
+    1,
+    "Must render exactly one Order completed milestone",
+  );
+  assert.equal(await timelineAfter.getByText(/Invalid Date/i).count(), 0);
+  assert.equal(await p.getByText("8E internal note check").count(), 0);
+  const overflowAfter = await p.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  );
+  assert.equal(overflowAfter, false, "No horizontal overflow on completed B408 at 390px");
 });

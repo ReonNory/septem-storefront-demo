@@ -10,6 +10,7 @@ import {
   type DemoState,
 } from "./demoDb";
 import { validLedger } from "./demoValidation";
+import { MAX_MONEY_CENTS, parseUsdToCents } from "./money";
 import {
   appendAudit,
   buildOrderView,
@@ -22,6 +23,7 @@ import {
   hasActiveCancellation,
   hasActiveRefund,
   isExemptQuote,
+  netPaidCents,
   normalizeReferenceKey,
   orderTotals,
   paymentFacts,
@@ -34,7 +36,7 @@ import {
   type Reversal,
 } from "./trade";
 
-const MAX_PAYMENT_CENTS = Math.floor(Number.MAX_SAFE_INTEGER / 2);
+const MAX_PAYMENT_CENTS = MAX_MONEY_CENTS;
 
 export interface RecordPaymentInput {
   orderId: string;
@@ -114,18 +116,7 @@ export function createPaymentOperationId(): string {
 }
 
 export function parsePaymentUsdToCents(raw: string): number | null {
-  if (typeof raw !== "string") return null;
-  const trimmed = raw.trim();
-  if (!/^\d+(?:\.\d{1,2})?$/.test(trimmed)) return null;
-
-  const [wholePart, fracPart = ""] = trimmed.split(".");
-  const whole = Number(wholePart);
-  const frac = Number(fracPart.padEnd(2, "0"));
-  if (!Number.isSafeInteger(whole)) return null;
-
-  const cents = whole * 100 + frac;
-  if (!Number.isSafeInteger(cents) || cents <= 0 || cents > MAX_PAYMENT_CENTS) return null;
-  return cents;
+  return parseUsdToCents(raw, { allowZero: false, maxCents: MAX_PAYMENT_CENTS });
 }
 
 type ExistingOperation =
@@ -642,13 +633,6 @@ export function rejectPaymentCorrection(
     return { ok: false, error: "Operation ID was already used with different details." };
   }
 
-  if (hasActiveCancellation(trade)) {
-    return {
-      ok: false,
-      error: "Payment correction decisions are paused while a cancellation request is pending.",
-    };
-  }
-
   const request = (trade.paymentCorrections ?? []).find((req) => req.id === requestId);
   if (!request) {
     return { ok: false, error: "Correction request not found on this order." };
@@ -755,13 +739,6 @@ export function reversePayment(input: ReversePaymentInput): ReversePaymentResult
     return { ok: false, error: "Payments can only be reversed before fulfillment starts." };
   }
 
-  if (hasActiveCancellation(trade)) {
-    return {
-      ok: false,
-      error: "Reversals are paused while a cancellation request is pending.",
-    };
-  }
-
   if (hasActiveRefund(trade)) {
     return {
       ok: false,
@@ -785,6 +762,13 @@ export function reversePayment(input: ReversePaymentInput): ReversePaymentResult
   const openRequest = (trade.paymentCorrections ?? []).find(
     (req) => req.receiptId === target.id && !req.resolution,
   );
+  if (hasActiveCancellation(trade) && !openRequest) {
+    return {
+      ok: false,
+      error:
+        "Direct reversals are paused while a cancellation request is active. Only existing pending correction requests can be resolved.",
+    };
+  }
   if (requestId !== undefined) {
     if (!openRequest || openRequest.id !== requestId) {
       return { ok: false, error: "Matching pending correction request not found." };
@@ -948,10 +932,17 @@ export function startOrderWithException(
   }
 
   const facts = paymentFacts(order, trade);
-  if (facts.payment !== "partial" || facts.paidCents === null || facts.paidCents <= 0) {
+  const netPaid = netPaidCents(order, trade);
+  if (
+    facts.payment !== "partial" ||
+    facts.paidCents === null ||
+    facts.paidCents <= 0 ||
+    netPaid === null ||
+    netPaid <= 0
+  ) {
     return {
       ok: false,
-      error: "Exception start requires a verified partial payment greater than $0 and below the total.",
+      error: "Exception start requires a verified positive net partial payment below the total.",
     };
   }
 

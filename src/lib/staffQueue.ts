@@ -123,8 +123,12 @@ export function summarizeLifecycleDimensions(order: OrderRecord): LifecycleDimen
   const completedCancel = order.cancellations.find((entry) => entry.status === "completed");
   const cancellation = activeCancel
     ? activeCancel.status === "approved"
-      ? "Halted · Ready to Close"
-      : "Requested · Review"
+      ? order.hasPendingCorrection
+        ? "Halted · Resolve Correction"
+        : "Halted · Ready to Close"
+      : order.hasPendingCorrection
+        ? "Requested · Resolve Correction"
+        : "Requested · Review"
     : completedCancel
       ? "Completed"
       : "None";

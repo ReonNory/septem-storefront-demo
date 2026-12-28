@@ -1,3 +1,4 @@
+import { MAX_MONEY_CENTS, parseUsdToCents } from "../../lib/money";
 import type { PriceInput } from "../../lib/trade";
 
 export interface QuoteDraftItem {
@@ -7,8 +8,6 @@ export interface QuoteDraftItem {
   price_confirmed: boolean;
   quantity: number;
 }
-
-const VALID_USD_PATTERN = /^\d+(\.\d{1,2})?$/;
 
 export function formatCents(cents: number): string {
   return `$${(cents / 100).toFixed(2)}`;
@@ -23,8 +22,8 @@ export function initialPriceInputs(items: QuoteDraftItem[]): string[] {
 export function parseUnitPriceInput(raw: string): number | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
-  if (!VALID_USD_PATTERN.test(trimmed)) return Number.NaN;
-  return Math.round(Number(trimmed) * 100);
+  const cents = parseUsdToCents(trimmed, { allowZero: true, maxCents: MAX_MONEY_CENTS });
+  return cents === null ? Number.NaN : cents;
 }
 
 export function hasUnsavedQuoteDraft(
@@ -56,17 +55,27 @@ export function buildQuoteDraft(
     note: notes[item.id],
   }));
 
+  const hasInvalidUnitPrice = rows.some(
+    (row) => row.cents !== null && !Number.isSafeInteger(row.cents),
+  );
   const totalCents = rows.reduce(
     (sum, row, index) => sum + (row.cents ?? 0) * items[index].quantity,
     0,
   );
+  const totalWithinLimit =
+    !hasInvalidUnitPrice &&
+    Number.isSafeInteger(totalCents) &&
+    totalCents >= 0 &&
+    totalCents <= MAX_MONEY_CENTS;
   const hasPendingTbd = rows.some((row) => row.cents === null);
   const deltaCents = totalCents - currentSubtotalCents;
-  const isZeroDraft = !hasPendingTbd && totalCents === 0;
+  const isZeroDraft = !hasPendingTbd && totalWithinLimit && totalCents === 0;
 
-  const summaryText = Number.isSafeInteger(totalCents)
-    ? `Draft ${formatCents(totalCents)}${hasPendingTbd ? " + TBD" : ""} · Change ${deltaCents < 0 ? "−" : "+"}${formatCents(Math.abs(deltaCents))}`
-    : "Check unit prices";
+  const summaryText = hasInvalidUnitPrice
+    ? "Check unit prices"
+    : !totalWithinLimit
+      ? "Total out of range"
+      : `Draft ${formatCents(totalCents)}${hasPendingTbd ? " + TBD" : ""} · Change ${deltaCents < 0 ? "−" : "+"}${formatCents(Math.abs(deltaCents))}`;
 
   return {
     rows,

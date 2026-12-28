@@ -10,6 +10,7 @@ import {
   saveDemoDb,
   storageError,
   uuid,
+  type DemoCheckoutRequest,
   type DemoOrder,
   type DemoOrderItem,
 } from "./demoDb";
@@ -92,6 +93,58 @@ export type OrderPriceChange = {
 
 export type CheckoutRecovery = "login" | "orders" | "cart";
 
+export interface CheckoutOrderOptions {
+  requestId?: string;
+}
+
+export function createCheckoutRequestId(): string {
+  return `chk-op-${uuid()}`;
+}
+
+function isValidCheckoutItem(item: CartItem | undefined | null): item is CartItem {
+  if (!item || typeof item !== "object") return false;
+  return (
+    typeof item.item_key === "string" &&
+    item.item_key.trim().length > 0 &&
+    Number.isInteger(item.product_id) &&
+    Number.isInteger(item.quantity) &&
+    item.quantity > 0 &&
+    item.quantity <= 99 &&
+    typeof item.unit_price === "number" &&
+    Number.isFinite(item.unit_price) &&
+    item.unit_price >= 0 &&
+    typeof item.is_quote === "boolean" &&
+    typeof item.product_name === "string" &&
+    typeof item.product_image === "string" &&
+    typeof item.tier_name === "string" &&
+    typeof item.addon_name === "string" &&
+    typeof item.zone_name === "string"
+  );
+}
+
+function buildCheckoutPayloadHash(items: CartItem[], form: CheckoutFormInput): string {
+  const normalizedLines = [...items]
+    .map((item) => ({
+      item_key: item.item_key,
+      product_id: item.product_id,
+      tier_name: item.tier_name,
+      addon_name: item.addon_name,
+      zone_name: item.zone_name,
+      quantity: item.quantity,
+      is_quote: item.is_quote,
+      unit_price_cents: item.is_quote ? 0 : Math.round(item.unit_price * 100),
+    }))
+    .sort((left, right) => left.item_key.localeCompare(right.item_key));
+
+  return JSON.stringify({
+    lines: normalizedLines,
+    character_name: form.character_name.trim(),
+    server_region: form.server_region.trim(),
+    discord_username: form.discord_username.trim(),
+    customer_note: form.customer_note.trim(),
+  });
+}
+
 type ResolvedCartLine = {
   item: CartItem;
   unit_price: number;
@@ -161,8 +214,10 @@ export async function fetchAudit(orderId?: string) {
 export async function createOrderFromCart(
   items: CartItem[],
   form: CheckoutFormInput,
+  options?: CheckoutOrderOptions,
 ): Promise<{
   ok: boolean;
+  replayed?: boolean;
   order?: { id: string };
   error?: string;
   recovery?: CheckoutRecovery;
@@ -180,8 +235,79 @@ export async function createOrderFromCart(
   if (profile.role !== "customer") {
     return { ok: false, error: "Switch to Customer to place an order." };
   }
-  if (items.length === 0) {
+  if (!Array.isArray(items) || items.length === 0) {
     return { ok: false, error: "Your cart is empty." };
+  }
+
+  let requestId: string | undefined;
+  if (options?.requestId !== undefined) {
+    if (
+      typeof options.requestId !== "string" ||
+      !options.requestId.trim() ||
+      options.requestId !== options.requestId.trim()
+    ) {
+      return { ok: false, error: "Invalid checkout request ID." };
+    }
+    requestId = options.requestId;
+  }
+
+  const submittedKeys = new Set<string>();
+  for (const item of items) {
+    if (!isValidCheckoutItem(item)) {
+      return {
+        ok: false,
+        recovery: "cart",
+        error: "Check cart item quantities (1–99) and details before submitting.",
+      };
+    }
+    if (submittedKeys.has(item.item_key)) {
+      return {
+        ok: false,
+        recovery: "cart",
+        error: "Duplicate cart item detected. Refresh your cart and try again.",
+      };
+    }
+    submittedKeys.add(item.item_key);
+  }
+
+  const payloadHash = buildCheckoutPayloadHash(items, form);
+  if (requestId) {
+    const existingReq = (db.checkoutRequests ?? []).find((entry) => entry.requestId === requestId);
+    if (existingReq) {
+      if (
+        existingReq.userId === profile.id &&
+        existingReq.payloadHash === payloadHash &&
+        db.orders.some((entry) => entry.id === existingReq.orderId && entry.user_id === profile.id)
+      ) {
+        return { ok: true, replayed: true, order: { id: existingReq.orderId } };
+      }
+      return {
+        ok: false,
+        error: "Checkout request ID was already used with different details.",
+      };
+    }
+  }
+
+  // Verify every submitted item matches a live row in the customer's persisted cart
+  const cartRows = db.carts[profile.id] ?? [];
+  const cartByKey = new Map(cartRows.map((row) => [row.item_key, row]));
+  for (const item of items) {
+    const stored = cartByKey.get(item.item_key);
+    if (
+      !stored ||
+      stored.user_id !== profile.id ||
+      stored.product_id !== item.product_id ||
+      stored.tier_name !== item.tier_name ||
+      stored.addon_name !== item.addon_name ||
+      stored.zone_name !== item.zone_name ||
+      stored.quantity !== item.quantity
+    ) {
+      return {
+        ok: false,
+        recovery: "cart",
+        error: "Your cart has changed or was already submitted. Review your cart before trying again.",
+      };
+    }
   }
 
   // Rolling 10-minute rate limit simulation (5 orders per account)
@@ -204,7 +330,7 @@ export async function createOrderFromCart(
   if (invalidKeys.length > 0) return { ok: false, invalidKeys };
   if (changes.length > 0) return { ok: false, changes };
 
-  // Atomic local commit: create order + remove only submitted cart rows
+  // Atomic local commit: create order + remove only submitted cart rows + record requestId
   const orderId = uuid();
   const createdAt = new Date().toISOString();
   const orderItems: DemoOrderItem[] = resolved.map((line) => ({
@@ -242,7 +368,6 @@ export async function createOrderFromCart(
   };
   recalcOrderTotals(order);
 
-  const submittedKeys = new Set(items.map((item) => item.item_key));
   db.orders.unshift(order);
   db.trades.unshift(tradeFor(order, "checkout"));
   appendAudit(db, profile, {
@@ -254,13 +379,21 @@ export async function createOrderFromCart(
     reason: "",
     internalNote: "",
   });
-  db.carts[profile.id] = (db.carts[profile.id] ?? []).filter(
-    (row) => !submittedKeys.has(row.item_key),
-  );
+  db.carts[profile.id] = cartRows.filter((row) => !submittedKeys.has(row.item_key));
+  if (requestId) {
+    const checkoutRecord: DemoCheckoutRequest = {
+      requestId,
+      userId: profile.id,
+      orderId: order.id,
+      payloadHash,
+      created_at: createdAt,
+    };
+    db.checkoutRequests = [...(db.checkoutRequests ?? []), checkoutRecord];
+  }
   if (!saveDemoDb(db)) return { ok: false, error: storageError() };
 
   $cart.set($cart.get().filter((item) => !submittedKeys.has(item.item_key)));
-  return { ok: true, order: { id: order.id } };
+  return { ok: true, replayed: false, order: { id: order.id } };
 }
 
 export async function fetchMyOrders(

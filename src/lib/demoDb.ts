@@ -81,10 +81,19 @@ export interface LegacyState {
   orders: DemoOrder[];
 }
 
+export interface DemoCheckoutRequest {
+  requestId: string;
+  userId: string;
+  orderId: string;
+  payloadHash: string;
+  created_at: string;
+}
+
 export interface DemoState extends Omit<LegacyState, "version"> {
   version: 4;
   trades: Trade[];
   audit: Audit[];
+  checkoutRequests?: DemoCheckoutRequest[];
 }
 
 // Keep the storage key stable for migration and stale-tab detection.
@@ -303,6 +312,9 @@ export function saveDemoDb(state: DemoState): boolean {
     $storageNotice.set(readOnly);
     return false;
   }
+  if (!validState(state) || !validLedger(state)) {
+    return false;
+  }
   try {
     const raw = JSON.stringify(state);
     if (window.localStorage.getItem(DEMO_DB_KEY) !== snapshot) {
@@ -320,6 +332,9 @@ export function saveDemoDb(state: DemoState): boolean {
 }
 
 function replaceDemoDb(next: DemoState) {
+  if (!validState(next) || !validLedger(next)) {
+    return null;
+  }
   try {
     // Even an explicit reset or scenario load must not overwrite another tab's newer session.
     if (snapshot !== undefined && window.localStorage.getItem(DEMO_DB_KEY) !== snapshot) {

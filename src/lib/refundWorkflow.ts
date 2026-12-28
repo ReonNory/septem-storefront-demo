@@ -10,6 +10,7 @@ import {
   type DemoState,
 } from "./demoDb";
 import { validLedger } from "./demoValidation";
+import { MAX_MONEY_CENTS } from "./money";
 import {
   appendAudit,
   buildOrderView,
@@ -21,9 +22,11 @@ import {
   activeRefundApproval,
   activeRefundRequest,
   completedRefundedCents,
+  effectiveMaxRefundableCents,
   hasActiveCancellation,
   isExemptQuote,
   isRefundExecutionSucceeded,
+  isRefundTypeAllowedForOrder,
   maxRefundableCents,
   paymentFacts,
   REFUND_TYPES,
@@ -34,7 +37,7 @@ import {
   type RefundType,
 } from "./trade";
 
-const MAX_REFUND_CENTS = Math.floor(Number.MAX_SAFE_INTEGER / 2);
+const MAX_REFUND_CENTS = MAX_MONEY_CENTS;
 const REFUND_TYPE_SET = new Set<string>(REFUND_TYPES);
 const EXECUTION_OUTCOMES = new Set<RefundExecutionOutcome>(["success", "unknown", "failed"]);
 
@@ -161,6 +164,40 @@ function checkStale(): string | null {
   return staleNotice;
 }
 
+function refundTypeDisallowedError(type: RefundType): string {
+  if (type === "Full Cancellation Refund" || type === "Partial Cancellation Refund") {
+    return "Cancellation refunds require the order to be formally cancelled first.";
+  }
+  if (type === "After-Sales Adjustment") {
+    return "After-sales adjustments are only available for completed orders.";
+  }
+  return "Item / Scope Reduction refunds are only available for active uncancelled orders.";
+}
+
+function checkRefundPolicyForOrder(
+  order: DemoState["orders"][number],
+  trade: DemoState["trades"][number],
+  type: RefundType,
+  cents: number,
+  amountLabel: string,
+): string | null {
+  if (!isRefundTypeAllowedForOrder(order, type)) {
+    return refundTypeDisallowedError(type);
+  }
+  const maxRefundable = maxRefundableCents(order, trade);
+  if (maxRefundable <= 0) {
+    return "No refundable balance remains on this order.";
+  }
+  if (cents > maxRefundable) {
+    return `${amountLabel} exceeds the remaining refundable balance.`;
+  }
+  const effectiveMax = effectiveMaxRefundableCents(order, trade);
+  if (cents > effectiveMax) {
+    return "Uncancelled orders must keep a positive net paid balance (> $0.00). Complete formal cancellation before issuing a full refund.";
+  }
+  return null;
+}
+
 export function createRefundRequest(input: CreateRefundRequestInput): RefundWorkflowResult {
   const stale = checkStale();
   if (stale) return { ok: false, error: stale };
@@ -245,15 +282,15 @@ export function createRefundRequest(input: CreateRefundRequestInput): RefundWork
     };
   }
 
-  const maxRefundable = maxRefundableCents(order, trade);
-  if (maxRefundable <= 0) {
-    return { ok: false, error: "No refundable balance remains on this order." };
-  }
-  if (input.requestedCents > maxRefundable) {
-    return {
-      ok: false,
-      error: "Requested refund amount exceeds the remaining refundable balance.",
-    };
+  const policyError = checkRefundPolicyForOrder(
+    order,
+    trade,
+    type as RefundType,
+    input.requestedCents,
+    "Requested refund amount",
+  );
+  if (policyError) {
+    return { ok: false, error: policyError };
   }
 
   const request: RefundRequest = {
@@ -375,13 +412,16 @@ export function approveRefundRequest(input: ApproveRefundRequestInput): RefundWo
     };
   }
 
-  // Exclude this request's own reservation by comparing against paidCents - completedRefundedCents.
-  const maxRefundable = maxRefundableCents(order, trade);
-  if (input.approvedCents > maxRefundable) {
-    return {
-      ok: false,
-      error: "Approved refund amount exceeds the order's remaining refundable balance.",
-    };
+  // Re-check refund type matrix and ceiling against current order state.
+  const policyError = checkRefundPolicyForOrder(
+    order,
+    trade,
+    request.type,
+    input.approvedCents,
+    "Approved refund amount",
+  );
+  if (policyError) {
+    return { ok: false, error: policyError };
   }
 
   const decision: RefundDecision = {
@@ -743,12 +783,15 @@ export function executeRefund(input: ExecuteRefundInput): RefundWorkflowResult {
     };
   }
 
-  const maxRefundable = maxRefundableCents(order, trade);
-  if (lockedCents > maxRefundable) {
-    return {
-      ok: false,
-      error: "Approved amount exceeds the order's remaining refundable balance.",
-    };
+  const policyError = checkRefundPolicyForOrder(
+    order,
+    trade,
+    request.type,
+    lockedCents,
+    "Approved amount",
+  );
+  if (policyError) {
+    return { ok: false, error: policyError };
   }
 
   const beforeStatus = request.status;

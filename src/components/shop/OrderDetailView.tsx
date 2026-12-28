@@ -506,28 +506,36 @@ function PublicOrderTimeline({ order }: { order: OrderRecord }) {
       </div>
 
       <ol className="relative space-y-2.5 border-l border-white/15 pl-4">
-        {visible.map((event) => (
-          <li key={event.id} className="relative min-w-0 break-words">
-            <span
-              aria-hidden="true"
-              className={`absolute -left-[21px] top-[6px] h-2.5 w-2.5 rounded-full ring-4 ring-[#0b1220] ${TIMELINE_DOT_CLASS[event.tone]}`}
-            />
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <strong className="text-xs font-bold text-white">{event.title}</strong>
-                <span className="rounded bg-white/8 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">
-                  {TIMELINE_CATEGORY_LABEL[event.category]}
-                </span>
+        {visible.map((event) => {
+          const parsedAt = event.at ? Date.parse(event.at) : Number.NaN;
+          const hasValidTime = Boolean(event.at) && Number.isFinite(parsedAt);
+          return (
+            <li key={event.id} className="relative min-w-0 break-words">
+              <span
+                aria-hidden="true"
+                className={`absolute -left-[21px] top-[6px] h-2.5 w-2.5 rounded-full ring-4 ring-[#0b1220] ${TIMELINE_DOT_CLASS[event.tone]}`}
+              />
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <strong className="text-xs font-bold text-white">{event.title}</strong>
+                  <span className="rounded bg-white/8 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">
+                    {TIMELINE_CATEGORY_LABEL[event.category]}
+                  </span>
+                </div>
+                {hasValidTime && event.at ? (
+                  <time className="text-[11px] text-slate-400" dateTime={event.at}>
+                    {new Date(parsedAt).toLocaleString()}
+                  </time>
+                ) : (
+                  <span className="text-[11px] text-slate-400">Time not recorded</span>
+                )}
               </div>
-              <time className="text-[11px] text-slate-400" dateTime={event.at}>
-                {new Date(event.at).toLocaleString()}
-              </time>
-            </div>
-            {event.detail && (
-              <p className="mt-0.5 text-xs leading-relaxed text-slate-300">{event.detail}</p>
-            )}
-          </li>
-        ))}
+              {event.detail && (
+                <p className="mt-0.5 text-xs leading-relaxed text-slate-300">{event.detail}</p>
+              )}
+            </li>
+          );
+        })}
       </ol>
 
       {hiddenCount > 0 && (

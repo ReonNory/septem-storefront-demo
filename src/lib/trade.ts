@@ -271,8 +271,8 @@ export function paymentFacts(order: DemoOrder, trade: Trade): {
 }
 
 export function remainingBalanceCents(order: DemoOrder, trade: Trade): number | null {
-  if (isExemptQuote(order, trade)) return 0;
   if (order.status === "cancelled" || trade.paymentEvidence === "unverified") return null;
+  if (isExemptQuote(order, trade)) return 0;
   const { subtotalCents, hasUnpricedQuote } = orderTotals(order);
   if (hasUnpricedQuote) return null;
   const { paidCents } = paymentFacts(order, trade);
@@ -370,11 +370,39 @@ export function reservedRefundCents(trade: Trade): number {
   return approval?.approvedCents ?? 0;
 }
 
+export function allowedRefundTypesForOrder(
+  order: Pick<DemoOrder, "status">,
+): RefundType[] {
+  if (order.status === "cancelled") {
+    return ["Full Cancellation Refund", "Partial Cancellation Refund", "Other"];
+  }
+  if (order.status === "completed") {
+    return ["After-Sales Adjustment", "Other"];
+  }
+  return ["Item / Scope Reduction", "Other"];
+}
+
+export function isRefundTypeAllowedForOrder(
+  order: Pick<DemoOrder, "status">,
+  type: RefundType,
+): boolean {
+  return allowedRefundTypesForOrder(order).includes(type);
+}
+
 export function maxRefundableCents(order: DemoOrder, trade: Trade): number {
   if (isExemptQuote(order, trade) || trade.paymentEvidence !== "verified") return 0;
   const { paidCents } = paymentFacts(order, trade);
   if (paidCents === null || paidCents <= 0) return 0;
   return Math.max(0, paidCents - completedRefundedCents(trade));
+}
+
+export function effectiveMaxRefundableCents(order: DemoOrder, trade: Trade): number {
+  const rawMax = maxRefundableCents(order, trade);
+  if (rawMax <= 0) return 0;
+  if (order.status !== "cancelled" && order.status !== "completed") {
+    return Math.max(0, rawMax - 1);
+  }
+  return rawMax;
 }
 
 export function availableRefundCents(order: DemoOrder, trade: Trade): number {

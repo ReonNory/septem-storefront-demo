@@ -12,7 +12,11 @@ import {
   getCartSummary,
   removeCartItem,
 } from "@/lib/cartStore";
-import { createOrderFromCart, type CheckoutRecovery } from "@/lib/ordersApi";
+import {
+  createCheckoutRequestId,
+  createOrderFromCart,
+  type CheckoutRecovery,
+} from "@/lib/ordersApi";
 import {
   SERVICE_REGIONS,
   formatMoney,
@@ -30,6 +34,7 @@ export default function CheckoutView({ selections }: { selections: Set<string> }
   const auth = useStore($auth);
   const cart = useStore($cart);
   const inFlight = useRef(false);
+  const submitAttempt = useRef<{ signature: string; requestId: string } | null>(null);
   const [review, setReview] = useState<{
     cart: CartItem[];
     userId: string;
@@ -263,16 +268,35 @@ export default function CheckoutView({ selections }: { selections: Set<string> }
       ? `${dataCenter} / ${worldName.trim()}`
       : dataCenter;
 
+    const payloadSignature = JSON.stringify({
+      userId,
+      lines: items.map((item) => [item.item_key, item.quantity, item.unit_price, item.is_quote]),
+      characterName: characterName.trim(),
+      serverRegion,
+      discordUsername: discordUsername.trim(),
+      customerNote: customerNote.trim(),
+    });
+    if (submitAttempt.current?.signature !== payloadSignature) {
+      submitAttempt.current = {
+        signature: payloadSignature,
+        requestId: createCheckoutRequestId(),
+      };
+    }
+
     inFlight.current = true;
     setSubmitting(true);
     let res: Awaited<ReturnType<typeof createOrderFromCart>>;
     try {
-      res = await createOrderFromCart(items, {
-        character_name: characterName,
-        server_region: serverRegion,
-        discord_username: discordUsername,
-        customer_note: customerNote,
-      });
+      res = await createOrderFromCart(
+        items,
+        {
+          character_name: characterName,
+          server_region: serverRegion,
+          discord_username: discordUsername,
+          customer_note: customerNote,
+        },
+        { requestId: submitAttempt.current.requestId },
+      );
     } catch {
       setRecovery("orders");
       setError("We couldn’t confirm submission. Check My Orders before trying again.");

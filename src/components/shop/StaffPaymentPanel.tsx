@@ -88,12 +88,15 @@ export default function StaffPaymentPanel({ order, role, saved }: StaffPaymentPa
 
   const canModifyBeforeStart =
     order.fulfillment === "pending" && !isClosed && !frozenByCancellation && !order.hasActiveRefund;
+  const canResolvePendingCorrectionByReversal =
+    order.fulfillment === "pending" && !isClosed && !order.hasActiveRefund;
   const canExceptionStart =
     isAdmin &&
     !frozenByCancellation &&
     order.status === "pending" &&
     order.fulfillment === "pending" &&
     order.payment === "partial" &&
+    (order.netPaidCents ?? 0) > 0 &&
     order.quote.locked &&
     !order.hasPendingCorrection;
 
@@ -267,7 +270,9 @@ export default function StaffPaymentPanel({ order, role, saved }: StaffPaymentPa
 
       {frozenByCancellation && (
         <p className="rounded border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-          Payments, corrections, and reversals are paused while a cancellation request is active.
+          {order.hasPendingCorrection
+            ? "New payments, new correction requests, and direct reversals are paused while a cancellation request is active. Admin must resolve pending corrections below before completing cancellation."
+            : "Payments, corrections, and reversals are paused while a cancellation request is active."}
         </p>
       )}
 
@@ -505,7 +510,7 @@ export default function StaffPaymentPanel({ order, role, saved }: StaffPaymentPa
                       </p>
                       {isAdmin && (
                         <div className="mt-2 flex flex-wrap gap-2">
-                          {canModifyBeforeStart && (
+                          {canResolvePendingCorrectionByReversal && (
                             <button
                               type="button"
                               onClick={() =>

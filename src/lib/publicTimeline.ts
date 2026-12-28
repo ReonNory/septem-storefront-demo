@@ -27,7 +27,7 @@ export type PublicTimelineTone =
 
 export type PublicTimelineEvent = {
   id: string;
-  at: string;
+  at: string | null;
   category: PublicTimelineCategory;
   title: string;
   detail?: string;
@@ -246,16 +246,18 @@ export function buildPublicOrderTimeline(
 
   for (const [index, event] of orderAudits.entries()) {
     if (event.action === "fulfillment.exception_started") {
-      sawStart = true;
-      events.push({
-        id: `fulfillment-started-${index}`,
-        at: event.at,
-        category: "fulfillment",
-        title: "Service started",
-        detail: "Fulfillment is underway",
-        tone: "sky",
-        rank: 48,
-      });
+      if (!sawStart) {
+        sawStart = true;
+        events.push({
+          id: `fulfillment-started-${index}`,
+          at: event.at,
+          category: "fulfillment",
+          title: "Service started",
+          detail: "Fulfillment is underway",
+          tone: "sky",
+          rank: 48,
+        });
+      }
       continue;
     }
 
@@ -265,75 +267,91 @@ export function buildPublicOrderTimeline(
     if (beforeStatus === afterStatus) continue;
 
     if (afterStatus === "in_progress") {
-      sawStart = true;
-      events.push({
-        id: `fulfillment-in-progress-${index}`,
-        at: event.at,
-        category: "fulfillment",
-        title: "Service started",
-        detail: "Fulfillment is underway",
-        tone: "sky",
-        rank: 48,
-      });
+      if (!sawStart) {
+        sawStart = true;
+        events.push({
+          id: `fulfillment-in-progress-${index}`,
+          at: event.at,
+          category: "fulfillment",
+          title: "Service started",
+          detail: "Fulfillment is underway",
+          tone: "sky",
+          rank: 48,
+        });
+      }
     } else if (afterStatus === "completed") {
-      sawCompleted = true;
-      events.push({
-        id: `fulfillment-completed-${index}`,
-        at: event.at,
-        category: "fulfillment",
-        title: "Order completed",
-        detail: "All scheduled services finished",
-        tone: "emerald",
-        rank: 55,
-      });
+      if (!sawCompleted) {
+        sawCompleted = true;
+        events.push({
+          id: `fulfillment-completed-${index}`,
+          at: event.at,
+          category: "fulfillment",
+          title: "Order completed",
+          detail: "All scheduled services finished",
+          tone: "emerald",
+          rank: 55,
+        });
+      }
     } else if (afterStatus === "cancelled" && !hasCompletedCancellationRequest) {
-      sawDirectCancelled = true;
-      events.push({
-        id: `fulfillment-cancelled-${index}`,
-        at: event.at,
-        category: "cancellation",
-        title: "Order cancelled",
-        detail: "Order cancelled prior to service start",
-        tone: "rose",
-        rank: 54,
-      });
+      if (!sawDirectCancelled) {
+        sawDirectCancelled = true;
+        events.push({
+          id: `fulfillment-cancelled-${index}`,
+          at: event.at,
+          category: "cancellation",
+          title: "Order cancelled",
+          detail: "Order cancelled prior to service start",
+          tone: "rose",
+          rank: 54,
+        });
+      }
     }
   }
 
-  // Fallback for migrated/seeded orders whose status transitioned before audit logging.
-  if (!sawStart && (order.status === "in_progress" || order.status === "completed")) {
+  // Independent fallbacks for migrated/seeded milestones without audit timestamps.
+  // Never borrow order.updated_at (which changes on internal staff_note edits).
+  const hasHaltedCancellation = trade.cancellations.some((req) => Boolean(req.halt));
+  if (!sawStart && order.status === "in_progress") {
     events.push({
       id: "fulfillment-started-fallback",
-      at: order.updated_at,
+      at: null,
       category: "fulfillment",
-      title: order.status === "completed" ? "Order completed" : "Service in progress",
-      detail:
-        order.status === "completed"
-          ? "Completed sample/migrated reservation"
-          : "Active coaching track",
-      tone: order.status === "completed" ? "emerald" : "sky",
+      title: "Service in progress",
+      detail: "Active coaching track",
+      tone: "sky",
       rank: 48,
     });
-    if (order.status === "completed") sawCompleted = true;
-  } else if (!sawCompleted && order.status === "completed") {
+  } else if (!sawStart && ((order.status === "completed" && sawCompleted) || hasHaltedCancellation)) {
+    events.push({
+      id: "fulfillment-started-fallback",
+      at: null,
+      category: "fulfillment",
+      title: "Service started",
+      detail: "Started prior to audit tracking",
+      tone: "sky",
+      rank: 48,
+    });
+  }
+
+  if (!sawCompleted && order.status === "completed") {
     events.push({
       id: "fulfillment-completed-fallback",
-      at: order.updated_at,
+      at: null,
       category: "fulfillment",
       title: "Order completed",
+      detail: "Completed prior to audit tracking",
       tone: "emerald",
       rank: 55,
     });
-  } else if (
-    !sawDirectCancelled &&
-    !hasCompletedCancellationRequest &&
-    order.status === "cancelled"
-  ) {
+  }
+
+  if (!sawDirectCancelled && !hasCompletedCancellationRequest && order.status === "cancelled") {
     events.push({
       id: "fulfillment-cancelled-fallback",
-      at: order.updated_at,
+      at: null,
       category: "cancellation",
       title: "Order cancelled",
+      detail: "Cancelled prior to audit tracking",
       tone: "rose",
       rank: 54,
     });
@@ -402,11 +420,35 @@ export function buildPublicOrderTimeline(
     appendRefundTimelineEvents(events, refund, index);
   }
 
-  return events
+  const createdMs = Date.parse(order.created_at);
+  const baseAnchorMs = Number.isFinite(createdMs) ? createdMs : 0;
+
+  const knownTimes = events
+    .map((event) => {
+      const ms = event.at ? Date.parse(event.at) : Number.NaN;
+      return Number.isFinite(ms) ? { rank: event.rank, ms } : null;
+    })
+    .filter((entry): entry is { rank: number; ms: number } => entry !== null);
+
+  const anchored = events.map((event) => {
+    const parsed = event.at ? Date.parse(event.at) : Number.NaN;
+    if (Number.isFinite(parsed)) {
+      return { ...event, sortTime: parsed };
+    }
+    let anchor = baseAnchorMs;
+    for (const known of knownTimes) {
+      if (known.rank < event.rank && known.ms > anchor) {
+        anchor = known.ms;
+      }
+    }
+    return { ...event, sortTime: anchor };
+  });
+
+  return anchored
     .sort((left, right) => {
-      const diff = Date.parse(right.at) - Date.parse(left.at);
-      if (Number.isFinite(diff) && diff !== 0) return diff;
+      const diff = right.sortTime - left.sortTime;
+      if (diff !== 0) return diff;
       return right.rank - left.rank;
     })
-    .map(({ rank: _rank, ...event }) => event);
+    .map(({ rank: _rank, sortTime: _sortTime, ...event }) => event);
 }

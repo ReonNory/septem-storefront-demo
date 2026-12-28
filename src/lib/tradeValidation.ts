@@ -1,4 +1,5 @@
 import type { DemoOrder } from "./demoDb";
+import { MAX_MONEY_CENTS } from "./money";
 import {
   isActiveRefundStatus,
   isExemptQuote,
@@ -101,25 +102,60 @@ export function isValidRevision(
   }
   if (typeof revision.zeroNote !== "string") return false;
 
+  let revisionTotalCents = 0;
+  let beforeTotalCents = 0;
   const linesMatchOrder = revision.lines.every((line, lineIndex) => {
     const orderItem = order.order_items[lineIndex];
+    const beforeLine = revision.before[lineIndex];
     const reasonEntry = revision.reasons?.[lineIndex];
     const validCents =
-      line.cents === null || (Number.isSafeInteger(line.cents) && line.cents >= 0);
+      line.cents === null ||
+      (Number.isSafeInteger(line.cents) && line.cents >= 0 && line.cents <= MAX_MONEY_CENTS);
+    const validBeforeCents =
+      beforeLine.cents === null ||
+      (Number.isSafeInteger(beforeLine.cents) &&
+        beforeLine.cents >= 0 &&
+        beforeLine.cents <= MAX_MONEY_CENTS);
 
-    return line.id === orderItem.id && reasonEntry?.id === line.id && validCents;
+    if (line.cents !== null) revisionTotalCents += line.cents * orderItem.quantity;
+    if (beforeLine.cents !== null) beforeTotalCents += beforeLine.cents * orderItem.quantity;
+
+    return (
+      line.id === orderItem.id &&
+      beforeLine.id === orderItem.id &&
+      reasonEntry?.id === line.id &&
+      validCents &&
+      validBeforeCents
+    );
   });
+
+  if (
+    !Number.isSafeInteger(revisionTotalCents) ||
+    revisionTotalCents > MAX_MONEY_CENTS ||
+    !Number.isSafeInteger(beforeTotalCents) ||
+    beforeTotalCents > MAX_MONEY_CENTS
+  ) {
+    return false;
+  }
 
   return linesMatchOrder && isValidZeroApproval(revision);
 }
 
-export function isValidLock(lock: Trade["lock"], currentVersion: number): boolean {
+export function isValidLock(
+  lock: Trade["lock"],
+  currentVersion: number,
+  orderUserId?: string,
+): boolean {
   if (!lock) return true;
   if (!isValidEntry(lock) || lock.version !== currentVersion || !LOCK_SOURCES.has(lock.via)) {
     return false;
   }
   if (lock.via === "customer") {
-    return lock.actor.role === "customer" && lock.receiptId === undefined;
+    return (
+      lock.actor.role === "customer" &&
+      lock.receiptId === undefined &&
+      (orderUserId === undefined || lock.actor.id === orderUserId)
+    );
   }
   if (lock.via === "receipt") {
     return (
@@ -153,7 +189,8 @@ export function isValidReceiptEntry(
   if (
     typeof candidate.cents !== "number" ||
     !Number.isSafeInteger(candidate.cents) ||
-    candidate.cents <= 0
+    candidate.cents <= 0 ||
+    candidate.cents > MAX_MONEY_CENTS
   ) {
     return false;
   }
@@ -202,7 +239,8 @@ export function isValidReversalEntry(
   if (
     typeof candidate.cents !== "number" ||
     !Number.isSafeInteger(candidate.cents) ||
-    candidate.cents <= 0
+    candidate.cents <= 0 ||
+    candidate.cents > MAX_MONEY_CENTS
   ) {
     return false;
   }
@@ -356,7 +394,8 @@ export function validPaymentCorrections(order: DemoOrder, trade: Trade): boolean
     requestsById.set(req.id, req);
 
     if (!req.resolution) {
-      // A reversed receipt cannot retain an open pending request, and max 1 pending request per receipt.
+      // Cancelled orders cannot carry unresolved payment corrections; reversed receipts cannot retain open requests.
+      if (order.status === "cancelled") return false;
       if (reversedIds.has(req.receiptId) || pendingReceiptIds.has(req.receiptId)) return false;
       pendingReceiptIds.add(req.receiptId);
       continue;
@@ -589,7 +628,7 @@ export function validQuotes(order: DemoOrder, trade: Trade): boolean {
     return false;
   }
 
-  return isValidLock(trade.lock, trade.quotes.length);
+  return isValidLock(trade.lock, trade.quotes.length, order.user_id);
 }
 
 function isValidRefundVerification(
@@ -631,7 +670,8 @@ function isValidRefundDecision(
     if (
       typeof candidate.approvedCents !== "number" ||
       !Number.isSafeInteger(candidate.approvedCents) ||
-      candidate.approvedCents <= 0
+      candidate.approvedCents <= 0 ||
+      candidate.approvedCents > MAX_MONEY_CENTS
     ) {
       return false;
     }
@@ -694,8 +734,9 @@ export function validRefunds(order: DemoOrder, trade: Trade): boolean {
   if (trade.refunds.length === 0) return true;
 
   if (trade.paymentEvidence !== "verified" || isExemptQuote(order, trade)) return false;
+  if (!trade.payments.some((entry) => entry.kind === "receipt")) return false;
   const { paidCents } = paymentFacts(order, trade);
-  if (paidCents === null || paidCents <= 0) return false;
+  if (paidCents === null || paidCents < 0) return false;
 
   const seenIds = new Set<string>();
   const seenOps = new Set<string>();
@@ -714,9 +755,23 @@ export function validRefunds(order: DemoOrder, trade: Trade): boolean {
       return false;
     }
     if (
+      order.status !== "cancelled" &&
+      (req.type === "Full Cancellation Refund" || req.type === "Partial Cancellation Refund")
+    ) {
+      return false;
+    }
+    if (
+      order.status !== "completed" &&
+      order.status !== "cancelled" &&
+      req.type === "After-Sales Adjustment"
+    ) {
+      return false;
+    }
+    if (
       typeof req.requestedCents !== "number" ||
       !Number.isSafeInteger(req.requestedCents) ||
-      req.requestedCents <= 0
+      req.requestedCents <= 0 ||
+      req.requestedCents > MAX_MONEY_CENTS
     ) {
       return false;
     }
@@ -884,6 +939,14 @@ export function validRefunds(order: DemoOrder, trade: Trade): boolean {
   if (
     !Number.isSafeInteger(totalRefundedCents + activeReservedCents) ||
     totalRefundedCents + activeReservedCents > paidCents
+  ) {
+    return false;
+  }
+  if (
+    order.status !== "cancelled" &&
+    order.status !== "completed" &&
+    totalRefundedCents + activeReservedCents > 0 &&
+    totalRefundedCents + activeReservedCents >= paidCents
   ) {
     return false;
   }

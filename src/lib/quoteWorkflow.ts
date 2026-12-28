@@ -14,6 +14,7 @@ import {
   loadActiveProfile,
   type OrderRecord,
 } from "./orderView";
+import { MAX_MONEY_CENTS } from "./money";
 import {
   hasActiveCancellation,
   quoteLines,
@@ -67,12 +68,12 @@ export function validateQuoteSubmission(
     if (cents === null && previousCents !== null) {
       return { ok: false, error: "A priced line cannot return to TBD." };
     }
-    if (cents !== null && (!Number.isSafeInteger(cents) || cents < 0)) {
+    if (cents !== null && (!Number.isSafeInteger(cents) || cents < 0 || cents > MAX_MONEY_CENTS)) {
       return { ok: false, error: "Invalid unit price." };
     }
 
     totalCents += (cents ?? 0) * item.quantity;
-    if (!Number.isSafeInteger(totalCents) || totalCents > Number.MAX_SAFE_INTEGER / 2) {
+    if (!Number.isSafeInteger(totalCents) || totalCents > MAX_MONEY_CENTS) {
       return { ok: false, error: "Total out of range." };
     }
     if (cents === null) {
