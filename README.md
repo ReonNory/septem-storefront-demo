@@ -107,9 +107,9 @@ The unified check runs formatting checks, lint, TypeScript (`astro sync && tsc -
 | --- | --- |
 | [Catalog](supabase/catalog.mjs) and [category checks](scripts/check-categories.mjs) | 23 categories · 25 fictional services · 24 searchable · 22 orderable |
 | [Selection enumeration](src/lib/catalogSelections.mjs) | 87 orderable combinations · 66 fixed-price · 21 quoted |
-| [Business tests](scripts/demo.test.mjs) / [PostgreSQL tests](scripts/postgres.test.mjs) | 65/65 and 28/28 |
+| [Business tests](scripts/demo.test.mjs) / [PostgreSQL tests](scripts/postgres.test.mjs) | 66/66 and 28/28 |
 | [Browser tests](scripts/storefront.browser.mjs) | Chrome static build 39/39 · Edge development server 39/39. Both use Chromium. |
-| Static build and lint | 63 generated pages · Biome 105 files: 0 errors, 5 outstanding warnings |
+| Static build and lint | 63 generated pages · Biome 111 files: 0 errors, 5 outstanding warnings |
 
 ## Credits
 
