@@ -4,7 +4,7 @@
 
 [Hosted demo](https://septem-storefront-demo.reonnory.workers.dev) · [中文案例](#中文案例) · [Local setup](#local-setup) · [Interview notes / 面试问答](docs/portfolio.md)
 
-The walkthrough and screenshots cover the local build. The hosted version may differ. All services, orders, receipts and accounts shown here are fictional. Use sample details only. No payment gateway is connected and no real money changes hands.
+The walkthrough and screenshots match the `main` build deployed at the hosted demo above. All services, orders, receipts and accounts shown here are fictional. Use sample details only. No payment gateway is connected and no real money changes hands.
 
 ![Septem desktop catalog with category navigation, search and featured coaching services](docs/screenshots/septem-catalog.jpg)
 
