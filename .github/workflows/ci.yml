@@ -36,3 +36,34 @@ jobs:
 
       - name: Run unified checks
         run: pnpm run check
+
+  browser:
+    name: Browser E2E (Built Storefront · Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install chromium --with-deps
+
+      - name: Build static storefront
+        run: pnpm run build
+
+      - name: Run browser regression suite
+        env:
+          BROWSER_CHANNEL: chromium
+        run: pnpm run test:browser
