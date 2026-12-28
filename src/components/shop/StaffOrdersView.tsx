@@ -31,6 +31,7 @@ import {
   QUOTE_PLACEHOLDER,
   type OrderStatus,
 } from "@/lib/config";
+import { activeRefundBlocksTransitionError, blockingActiveRefundForStatus } from "@/lib/trade";
 import { useHydrated } from "./useHydrated";
 
 export default function StaffOrdersView() {
@@ -399,6 +400,10 @@ export default function StaffOrdersView() {
           {orders.map((order) => {
             const stMeta = ORDER_STATUS_META[order.status];
             const dimensions = summarizeLifecycleDimensions(order);
+            const blockingCompleteRefund =
+              order.status !== "completed" && order.status !== "cancelled"
+                ? blockingActiveRefundForStatus(order.refunds, "completed")
+                : undefined;
             return (
               <details
                 key={order.id}
@@ -645,6 +650,12 @@ export default function StaffOrdersView() {
                   role={role}
                   saved={syncOrder}
                 />
+
+                {blockingCompleteRefund && (
+                  <p className="mt-[12px] rounded-[8px] border border-amber-400/40 bg-amber-500/10 px-[12px] py-[8px] text-[12px] font-semibold text-amber-200">
+                    {activeRefundBlocksTransitionError(blockingCompleteRefund, "completed")}
+                  </p>
+                )}
 
                 <div className="mt-[14px] pb-[16px] flex flex-col gap-[10px] border-t border-white/10 pt-[14px] lg:flex-row lg:items-center">
                   <div className="flex min-w-0 items-center gap-[8px]">

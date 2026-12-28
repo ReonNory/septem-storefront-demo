@@ -105,9 +105,18 @@ export interface DemoState extends Omit<LegacyState, "version"> {
 // Keep the storage key stable for migration and stale-tab detection.
 export const DEMO_DB_KEY = "septem_demo_db_v1";
 
+export interface CatalogSelection {
+  price: number;
+  quote: boolean;
+  product_name: string;
+  product_image: string;
+}
+
 // Authoritative simulated server price table built directly from src/data/products.json
-const PRICE_TABLE = new Map<string, { price: number; quote: boolean }>();
+const PRICE_TABLE = new Map<string, CatalogSelection>();
 for (const product of products as Record<string, unknown>[]) {
+  const productName = typeof product.name === "string" ? product.name : "";
+  const productImage = typeof product.image === "string" ? product.image : "";
   forEachSelection(
     product,
     (
@@ -126,7 +135,12 @@ for (const product of products as Record<string, unknown>[]) {
       const price = quote
         ? 0
         : Math.round((Number(option.price || 0) + Number(addon?.price || 0)) * 100) / 100;
-      PRICE_TABLE.set(key, { price, quote });
+      PRICE_TABLE.set(key, {
+        price,
+        quote,
+        product_name: productName,
+        product_image: productImage,
+      });
     },
   );
 }
@@ -176,6 +190,25 @@ export function checkForExternalChanges() {
     if (window.localStorage.getItem(DEMO_DB_KEY) !== snapshot) $storageNotice.set(staleNotice);
   } catch {
     $storageNotice.set(saveError);
+  }
+}
+
+export function verifyPersistedSnapshotCurrent(): string | null {
+  if (typeof window === "undefined") return null;
+  if (readOnly) {
+    $storageNotice.set(readOnly);
+    return readOnly;
+  }
+  if (snapshot === undefined) return null;
+  try {
+    if (window.localStorage.getItem(DEMO_DB_KEY) !== snapshot) {
+      $storageNotice.set(staleNotice);
+      return staleNotice;
+    }
+    return null;
+  } catch {
+    $storageNotice.set(saveError);
+    return saveError;
   }
 }
 

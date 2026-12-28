@@ -1,5 +1,5 @@
 import type { OrderRecord } from "./orderView";
-import type { RefundStatus } from "./trade";
+import { blockingActiveRefundForStatus, type RefundStatus } from "./trade";
 
 export type StaffQueueKey =
   "all" | "quote" | "correction" | "balance" | "cancellation" | "refund_review" | "refund_payout";
@@ -85,11 +85,16 @@ export interface LifecycleDimensionSummary {
 }
 
 export function summarizeLifecycleDimensions(order: OrderRecord): LifecycleDimensionSummary {
+  const blocksComplete = Boolean(blockingActiveRefundForStatus(order.refunds, "completed"));
+  const blocksCancelClose = Boolean(blockingActiveRefundForStatus(order.refunds, "cancelled"));
+
   const fulfillment =
     order.fulfillment === "halted"
       ? "Halted"
       : order.fulfillment === "in_progress"
-        ? "In Progress"
+        ? blocksComplete
+          ? "In Progress · Resolve Active Refund"
+          : "In Progress"
         : order.fulfillment === "completed"
           ? "Completed"
           : order.fulfillment === "cancelled"
@@ -113,14 +118,18 @@ export function summarizeLifecycleDimensions(order: OrderRecord): LifecycleDimen
     (entry) => entry.status === "requested" || entry.status === "approved",
   );
   const completedCancel = order.cancellations.find((entry) => entry.status === "completed");
+  const cancelBlocker =
+    order.hasPendingCorrection && blocksCancelClose
+      ? "Resolve Correction & Refund"
+      : order.hasPendingCorrection
+        ? "Resolve Correction"
+        : blocksCancelClose
+          ? "Resolve Active Refund"
+          : null;
   const cancellation = activeCancel
     ? activeCancel.status === "approved"
-      ? order.hasPendingCorrection
-        ? "Halted · Resolve Correction"
-        : "Halted · Ready to Close"
-      : order.hasPendingCorrection
-        ? "Requested · Resolve Correction"
-        : "Requested · Review"
+      ? `Halted · ${cancelBlocker ?? "Ready to Close"}`
+      : `Requested · ${cancelBlocker ?? "Review"}`
     : completedCancel
       ? "Completed"
       : "None";

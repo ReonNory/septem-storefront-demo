@@ -148,6 +148,7 @@ export default function StaffRefundPanel({ order, role, saved }: StaffRefundPane
   const availableRefund = order.availableRefundCents ?? 0;
   const reservedRefund = order.reservedRefundCents ?? 0;
   const isActiveUncancelledOrder = order.status !== "cancelled" && order.status !== "completed";
+  const typeBlocked = active !== undefined && !allowedTypes.includes(active.type);
   const canCreateRefund =
     isSupport && hasVerifiedPaid && !active && !order.hasActiveCancellation && maxRequestable > 0;
 
@@ -360,9 +361,21 @@ export default function StaffRefundPanel({ order, role, saved }: StaffRefundPane
         </div>
       </div>
 
+      {active &&
+        active.status !== "verification" &&
+        (typeBlocked || reservedRefund > maxRequestable) && (
+          <p className="rounded border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+            This request no longer matches the allowed refund type or amount. An Admin can{" "}
+            {active.status === "review"
+              ? "review it and adjust the amount if eligible, or reject it."
+              : "revoke approval and review the request again."}
+          </p>
+        )}
       {order.hasActiveCancellation && (
         <p className="rounded border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-          New refund requests are paused while a cancellation request is active.
+          {active
+            ? "New refund requests are paused while a cancellation request is active. Process, verify, or revoke and reject this active refund before closing cancellation."
+            : "New refund requests are paused while a cancellation request is active."}
         </p>
       )}
 
@@ -609,6 +622,7 @@ export default function StaffRefundPanel({ order, role, saved }: StaffRefundPane
               <div className="flex flex-wrap gap-2">
                 <button
                   type="submit"
+                  disabled={typeBlocked}
                   className="cursor-pointer rounded bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-[#0b1220] hover:bg-emerald-400"
                 >
                   {isAmountAdjusted ? "Approve Adjusted Amount" : "Approve Refund"}
@@ -728,6 +742,7 @@ export default function StaffRefundPanel({ order, role, saved }: StaffRefundPane
               <div className="flex flex-wrap gap-2">
                 <button
                   type="submit"
+                  disabled={typeBlocked || reservedRefund > maxRequestable}
                   className="cursor-pointer rounded bg-[#F0C75E] px-3.5 py-1.5 text-xs font-bold text-[#101827] hover:bg-[#f7d77f]"
                 >
                   {active.status === "failed"

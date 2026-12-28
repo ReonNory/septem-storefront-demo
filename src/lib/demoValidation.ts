@@ -1,18 +1,25 @@
 import type { CartItem } from "./cartStore";
 import { ORDER_STATUS_LIST, type OrderStatus } from "./config";
-import type { DemoOrder, DemoState, LegacyState } from "./demoDb";
+import type {
+  DemoCheckoutRequest,
+  DemoOrder,
+  DemoOrderItem,
+  DemoState,
+  LegacyState,
+} from "./demoDb";
 import { MAX_MONEY_CENTS } from "./money";
 import {
   isExemptQuote,
-  netPaidCents,
   normalizeReferenceKey,
   orderTotals,
   paymentFacts,
+  quoteLines,
   type Audit,
   type CancellationRequest,
   type ExceptionStart,
   type PaymentCorrectionRequest,
   type PaymentState,
+  type QuoteLineSnapshot,
   type Receipt,
   type RefundRequest,
   type Reversal,
@@ -60,6 +67,312 @@ const AUDIT_ACTIONS = new Set([
   "refund.verified",
 ]);
 const TRADE_SOURCES = new Set(["sample", "checkout", "v1"]);
+
+export interface CheckoutPayloadLine {
+  item_key: string;
+  product_id: number;
+  tier_name: string;
+  addon_name: string;
+  zone_name: string;
+  quantity: number;
+  is_quote: boolean;
+  unit_price_cents: number;
+}
+
+export interface CheckoutPayloadSnapshot {
+  lines: CheckoutPayloadLine[];
+  character_name: string;
+  server_region: string;
+  discord_username: string;
+  customer_note: string;
+}
+
+const CHECKOUT_PAYLOAD_KEYS = [
+  "lines",
+  "character_name",
+  "server_region",
+  "discord_username",
+  "customer_note",
+] as const;
+
+const CHECKOUT_PAYLOAD_LINE_KEYS = [
+  "item_key",
+  "product_id",
+  "tier_name",
+  "addon_name",
+  "zone_name",
+  "quantity",
+  "is_quote",
+  "unit_price_cents",
+] as const;
+
+export function buildCheckoutPayloadHash(
+  items: Pick<
+    CartItem,
+    | "item_key"
+    | "product_id"
+    | "tier_name"
+    | "addon_name"
+    | "zone_name"
+    | "quantity"
+    | "is_quote"
+    | "unit_price"
+  >[],
+  form: {
+    character_name: string;
+    server_region: string;
+    discord_username: string;
+    customer_note: string;
+  },
+): string {
+  const normalizedLines: CheckoutPayloadLine[] = [...items]
+    .map((item) => ({
+      item_key: item.item_key,
+      product_id: item.product_id,
+      tier_name: item.tier_name,
+      addon_name: item.addon_name,
+      zone_name: item.zone_name,
+      quantity: item.quantity,
+      is_quote: item.is_quote,
+      unit_price_cents: item.is_quote ? 0 : Math.round(item.unit_price * 100),
+    }))
+    .sort((left, right) => left.item_key.localeCompare(right.item_key));
+
+  return JSON.stringify({
+    lines: normalizedLines,
+    character_name: form.character_name.trim(),
+    server_region: form.server_region.trim(),
+    discord_username: form.discord_username.trim(),
+    customer_note: form.customer_note.trim(),
+  });
+}
+
+function hasExactKeys(record: Record<string, unknown>, allowed: readonly string[]): boolean {
+  const keys = Object.keys(record);
+  return keys.length === allowed.length && allowed.every((key) => key in record);
+}
+
+export function parseCheckoutPayloadHash(raw: string): CheckoutPayloadSnapshot | null {
+  if (typeof raw !== "string" || !raw.trim()) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!isPlainRecord(parsed) || !hasExactKeys(parsed, CHECKOUT_PAYLOAD_KEYS)) return null;
+  if (
+    typeof parsed.character_name !== "string" ||
+    parsed.character_name !== parsed.character_name.trim() ||
+    typeof parsed.server_region !== "string" ||
+    parsed.server_region !== parsed.server_region.trim() ||
+    typeof parsed.discord_username !== "string" ||
+    parsed.discord_username !== parsed.discord_username.trim() ||
+    typeof parsed.customer_note !== "string" ||
+    parsed.customer_note !== parsed.customer_note.trim()
+  ) {
+    return null;
+  }
+  if (!Array.isArray(parsed.lines) || parsed.lines.length === 0) return null;
+
+  const seenKeys = new Set<string>();
+  const lines: CheckoutPayloadLine[] = [];
+  for (const row of parsed.lines) {
+    if (!isPlainRecord(row) || !hasExactKeys(row, CHECKOUT_PAYLOAD_LINE_KEYS)) return null;
+    if (
+      typeof row.item_key !== "string" ||
+      !row.item_key.trim() ||
+      seenKeys.has(row.item_key) ||
+      typeof row.product_id !== "number" ||
+      !Number.isInteger(row.product_id) ||
+      typeof row.tier_name !== "string" ||
+      typeof row.addon_name !== "string" ||
+      typeof row.zone_name !== "string" ||
+      typeof row.quantity !== "number" ||
+      !Number.isInteger(row.quantity) ||
+      row.quantity < 1 ||
+      row.quantity > 99 ||
+      typeof row.is_quote !== "boolean" ||
+      typeof row.unit_price_cents !== "number" ||
+      !Number.isSafeInteger(row.unit_price_cents) ||
+      row.unit_price_cents < 0 ||
+      row.unit_price_cents > MAX_MONEY_CENTS ||
+      (row.is_quote && row.unit_price_cents !== 0)
+    ) {
+      return null;
+    }
+    seenKeys.add(row.item_key);
+    lines.push({
+      item_key: row.item_key,
+      product_id: row.product_id,
+      tier_name: row.tier_name,
+      addon_name: row.addon_name,
+      zone_name: row.zone_name,
+      quantity: row.quantity,
+      is_quote: row.is_quote,
+      unit_price_cents: row.unit_price_cents,
+    });
+  }
+
+  const canonical = JSON.stringify({
+    lines: [...lines].sort((left, right) => left.item_key.localeCompare(right.item_key)),
+    character_name: parsed.character_name,
+    server_region: parsed.server_region,
+    discord_username: parsed.discord_username,
+    customer_note: parsed.customer_note,
+  });
+  if (canonical !== raw) return null;
+
+  return {
+    lines,
+    character_name: parsed.character_name,
+    server_region: parsed.server_region,
+    discord_username: parsed.discord_username,
+    customer_note: parsed.customer_note,
+  };
+}
+
+function matchesOrderFormFacts(payload: CheckoutPayloadSnapshot, order: DemoOrder): boolean {
+  return (
+    payload.character_name === order.character_name &&
+    payload.server_region === order.server_region &&
+    payload.discord_username === order.discord_username &&
+    payload.customer_note === order.customer_note
+  );
+}
+
+function matchesOrderLineStructure(
+  payloadLines: CheckoutPayloadLine[],
+  orderItems: DemoOrderItem[],
+): boolean {
+  if (payloadLines.length !== orderItems.length) return false;
+  const expected = payloadLines
+    .map((line) =>
+      JSON.stringify([
+        line.product_id,
+        line.tier_name,
+        line.addon_name,
+        line.zone_name,
+        line.quantity,
+        line.is_quote,
+      ]),
+    )
+    .sort();
+  const actual = orderItems
+    .map((item) =>
+      JSON.stringify([
+        item.product_id,
+        item.tier_name,
+        item.addon_name,
+        item.zone_name,
+        item.quantity,
+        item.is_quote,
+      ]),
+    )
+    .sort();
+  return expected.every((entry, index) => entry === actual[index]);
+}
+
+function matchesInitialCreationLines(
+  payloadLines: CheckoutPayloadLine[],
+  initialLines: QuoteLineSnapshot[],
+): boolean {
+  if (payloadLines.length !== initialLines.length) return false;
+  const expected = payloadLines
+    .map((line) =>
+      JSON.stringify([
+        line.product_id,
+        line.tier_name,
+        line.addon_name,
+        line.zone_name,
+        line.quantity,
+        line.is_quote,
+        line.unit_price_cents,
+      ]),
+    )
+    .sort();
+
+  const actual: string[] = [];
+  for (const line of initialLines) {
+    if (!isPlainRecord(line)) return false;
+    if (
+      !Number.isInteger(line.product_id) ||
+      typeof line.tier_name !== "string" ||
+      typeof line.addon_name !== "string" ||
+      typeof line.zone_name !== "string" ||
+      typeof line.quantity !== "number" ||
+      !Number.isInteger(line.quantity) ||
+      typeof line.is_quote !== "boolean"
+    ) {
+      return false;
+    }
+    let initialUnitCents: number;
+    if (line.is_quote) {
+      if (line.cents !== null) return false;
+      initialUnitCents = 0;
+    } else {
+      if (
+        typeof line.cents !== "number" ||
+        !Number.isSafeInteger(line.cents) ||
+        line.cents < 0 ||
+        line.cents > MAX_MONEY_CENTS
+      ) {
+        return false;
+      }
+      initialUnitCents = line.cents;
+    }
+    actual.push(
+      JSON.stringify([
+        line.product_id,
+        line.tier_name,
+        line.addon_name,
+        line.zone_name,
+        line.quantity,
+        line.is_quote,
+        initialUnitCents,
+      ]),
+    );
+  }
+  actual.sort();
+  return expected.every((entry, index) => entry === actual[index]);
+}
+
+export function isCheckoutRequestBoundToOrder(
+  db: Pick<DemoState, "orders" | "trades" | "audit">,
+  entry: DemoCheckoutRequest,
+): boolean {
+  const order = db.orders.find((item) => item.id === entry.orderId);
+  const trade = db.trades.find((item) => item.orderId === entry.orderId);
+  if (!order || !trade) return false;
+  if (order.user_id !== entry.userId) return false;
+  if (trade.source !== "checkout") return false;
+  if (entry.created_at !== order.created_at) return false;
+
+  const payload = parseCheckoutPayloadHash(entry.payloadHash);
+  if (!payload) return false;
+  if (!matchesOrderFormFacts(payload, order)) return false;
+  if (!matchesOrderLineStructure(payload.lines, order.order_items)) return false;
+
+  const initialLines = trade.quotes[0]?.before ?? quoteLines(order);
+  if (!matchesInitialCreationLines(payload.lines, initialLines)) return false;
+
+  return db.audit.some((event) => {
+    if (
+      event.action !== "order.created" ||
+      event.orderId !== order.id ||
+      event.subjectId !== order.order_no ||
+      event.actor.id !== entry.userId
+    ) {
+      return false;
+    }
+    const after = event.after as Record<string, unknown>;
+    if ("checkoutRequestId" in after && after.checkoutRequestId !== entry.requestId) {
+      return false;
+    }
+    if (!Array.isArray(after.lines)) return false;
+    return matchesInitialCreationLines(payload.lines, after.lines as QuoteLineSnapshot[]);
+  });
+}
 
 export function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -226,14 +539,8 @@ export function validOrderLedger(order: DemoOrder, trade: Trade | undefined): bo
         trade.lock?.via === "customer"));
   if (exempt && trade.paymentEvidence !== "verified") return false;
   if (trade.lock?.via === "simulated_paid" && trade.paymentEvidence !== "unverified") return false;
-  if (
-    !exempt &&
-    trade.paymentEvidence === "verified" &&
-    order.status === "in_progress" &&
-    (netPaidCents(order, trade) ?? 0) <= 0
-  ) {
-    return false;
-  }
+  // A v4 service may have started before a full refund. Validate the original payment
+  // here; the fulfillment command still checks net paid before advancing service.
   const validPayment = isValidPaymentForOrder(
     order.status,
     paymentFacts(order, trade).payment,
@@ -696,6 +1003,32 @@ export function validLedger(db: DemoState): boolean {
     }
   }
 
+  if (db.checkoutRequests !== undefined) {
+    if (!Array.isArray(db.checkoutRequests)) return false;
+    const seenRequestIds = new Set<string>();
+    const seenOrderIds = new Set<string>();
+    for (const entry of db.checkoutRequests) {
+      if (!isPlainRecord(entry)) return false;
+      if (
+        typeof entry.requestId !== "string" ||
+        !entry.requestId.trim() ||
+        entry.requestId !== entry.requestId.trim() ||
+        seenRequestIds.has(entry.requestId) ||
+        typeof entry.orderId !== "string" ||
+        seenOrderIds.has(entry.orderId) ||
+        typeof entry.userId !== "string" ||
+        typeof entry.payloadHash !== "string" ||
+        typeof entry.created_at !== "string" ||
+        !Number.isFinite(Date.parse(entry.created_at))
+      ) {
+        return false;
+      }
+      if (!isCheckoutRequestBoundToOrder(db, entry)) return false;
+      seenRequestIds.add(entry.requestId);
+      seenOrderIds.add(entry.orderId);
+    }
+  }
+
   return true;
 }
 
@@ -746,6 +1079,7 @@ export function validState(db: DemoState | LegacyState): boolean {
     const profileIds = new Set(db.profiles.map((profile) => profile.id));
     const ordersById = new Map(db.orders.map((order) => [order.id, order]));
     const seenRequestIds = new Set<string>();
+    const seenOrderIds = new Set<string>();
     for (const entry of db.checkoutRequests) {
       if (!isPlainRecord(entry)) return false;
       const reqId = entry.requestId;
@@ -761,6 +1095,7 @@ export function validState(db: DemoState | LegacyState): boolean {
         typeof userId !== "string" ||
         !profileIds.has(userId) ||
         typeof orderId !== "string" ||
+        seenOrderIds.has(orderId) ||
         typeof payloadHash !== "string" ||
         !payloadHash.trim() ||
         typeof createdAt !== "string" ||
@@ -769,8 +1104,13 @@ export function validState(db: DemoState | LegacyState): boolean {
         return false;
       }
       const order = ordersById.get(orderId);
-      if (!order || order.user_id !== userId) return false;
+      if (!order || order.user_id !== userId || order.created_at !== createdAt) return false;
+      const payload = parseCheckoutPayloadHash(payloadHash);
+      if (!payload) return false;
+      if (!matchesOrderFormFacts(payload, order)) return false;
+      if (!matchesOrderLineStructure(payload.lines, order.order_items)) return false;
       seenRequestIds.add(reqId);
+      seenOrderIds.add(orderId);
     }
   }
 

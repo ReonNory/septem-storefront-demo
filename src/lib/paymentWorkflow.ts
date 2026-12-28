@@ -710,7 +710,8 @@ export function reversePayment(input: ReversePaymentInput): ReversePaymentResult
 
   const beforeFacts = paymentFacts(order, trade);
   const refundedSoFar = completedRefundedCents(trade);
-  if ((beforeFacts.paidCents ?? 0) - target.cents < refundedSoFar) {
+  // Reading a fully refunded legacy order must not allow a new reversal to drain it.
+  if (refundedSoFar > 0 && (beforeFacts.paidCents ?? 0) - target.cents <= refundedSoFar) {
     return {
       ok: false,
       error: "Cannot reverse this receipt because funds have already been refunded.",

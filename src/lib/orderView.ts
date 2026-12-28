@@ -6,6 +6,7 @@ import {
   activeRefundApproval,
   activeRefundRequest,
   availableRefundCents,
+  blockingActiveRefundForStatus,
   canDirectCancelOrder,
   completedRefundedCents,
   effectiveMaxRefundableCents,
@@ -256,6 +257,10 @@ export function canSetStatus(order: OrderRecord, nextStatus: OrderStatus): boole
   }
 
   if (order.hasPendingCorrection && (nextStatus === "in_progress" || nextStatus === "completed")) {
+    return false;
+  }
+
+  if (blockingActiveRefundForStatus(order.refunds, nextStatus)) {
     return false;
   }
 

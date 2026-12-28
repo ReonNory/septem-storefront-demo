@@ -9,6 +9,8 @@ import {
 import { checkWorkflowStale, findTradeOperation, persistWorkflowState } from "./workflowCore";
 import {
   activeCancellationRequest,
+  activeRefundBlocksTransitionError,
+  blockingActiveRefundForStatus,
   canDirectCancelOrder,
   paymentFacts,
   pendingCorrectionRequests,
@@ -528,6 +530,14 @@ export function completeCancellation(input: CompleteCancellationInput): Cancella
     return {
       ok: false,
       error: "Resolve all pending payment correction requests before completing cancellation.",
+    };
+  }
+
+  const blockingRefund = blockingActiveRefundForStatus(trade.refunds, "cancelled");
+  if (blockingRefund) {
+    return {
+      ok: false,
+      error: activeRefundBlocksTransitionError(blockingRefund, "cancelled"),
     };
   }
 

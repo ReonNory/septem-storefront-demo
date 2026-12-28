@@ -7,7 +7,12 @@ import {
   requestCancellation,
   type OrderRecord,
 } from "@/lib/ordersApi";
-import type { CancellationRequest, CancellationStatus } from "@/lib/trade";
+import {
+  activeRefundBlocksTransitionError,
+  blockingActiveRefundForStatus,
+  type CancellationRequest,
+  type CancellationStatus,
+} from "@/lib/trade";
 import ReasonDialog from "./ReasonDialog";
 import { useDraftGuard } from "./useDraftGuard";
 
@@ -67,9 +72,12 @@ export default function StaffCancellationPanel({ order, saved }: StaffCancellati
     active.requiresHalt &&
     order.fulfillment === "in_progress";
   const blockedByPendingCorrection = order.hasPendingCorrection;
+  const blockingRefund = blockingActiveRefundForStatus(order.refunds, "cancelled");
+  const blockedByActiveRefund = Boolean(blockingRefund);
   const canCompleteNow =
     Boolean(active) &&
     !blockedByPendingCorrection &&
+    !blockedByActiveRefund &&
     ((!active?.requiresHalt && active?.status === "requested") ||
       (Boolean(active?.requiresHalt) &&
         active?.status === "approved" &&
@@ -204,12 +212,20 @@ export default function StaffCancellationPanel({ order, saved }: StaffCancellati
         <div className="space-y-3 rounded-lg border border-amber-400/35 bg-amber-500/10 p-3 text-xs text-amber-100">
           <p className="font-semibold">
             {active.status === "approved"
-              ? blockedByPendingCorrection
-                ? "Service is halted — resolve pending payment corrections before confirming cancellation."
-                : "Service is halted — confirm cancellation below to close this order."
-              : blockedByPendingCorrection
-                ? "Active cancellation request — new payments are paused. Admin must resolve pending payment corrections before closing cancellation."
-                : "Active cancellation request — fulfillment transitions, new payments, and direct reversals are paused until resolved."}
+              ? blockedByPendingCorrection && blockedByActiveRefund
+                ? "Service is halted — resolve pending payment corrections and the active refund below before confirming cancellation."
+                : blockedByPendingCorrection
+                  ? "Service is halted — resolve pending payment corrections before confirming cancellation."
+                  : blockedByActiveRefund
+                    ? "Service is halted — resolve the active refund below before confirming cancellation."
+                    : "Service is halted — confirm cancellation below to close this order."
+              : blockedByPendingCorrection && blockedByActiveRefund
+                ? "Active cancellation request — new payments and new refunds are paused. Resolve pending payment corrections and the active refund before closing cancellation."
+                : blockedByPendingCorrection
+                  ? "Active cancellation request — new payments are paused. Admin must resolve pending payment corrections before closing cancellation."
+                  : blockedByActiveRefund
+                    ? "Active cancellation request — new payments and new refunds are paused. Resolve the active refund below before closing cancellation."
+                    : "Active cancellation request — fulfillment transitions, new payments, and direct reversals are paused until resolved."}
           </p>
           <p className="text-slate-100">
             Requested by <strong>{active.actor.name}</strong> ({active.actor.role}) ·{" "}
@@ -296,6 +312,12 @@ export default function StaffCancellationPanel({ order, saved }: StaffCancellati
             <p className="rounded border border-rose-400/40 bg-rose-500/15 px-2.5 py-2 text-xs font-semibold text-rose-100">
               Pending payment correction requests must be resolved (rejected or reversed before
               start) before confirming cancellation.
+            </p>
+          )}
+
+          {blockingRefund && (
+            <p className="rounded border border-rose-400/40 bg-rose-500/15 px-2.5 py-2 text-xs font-semibold text-rose-100">
+              {activeRefundBlocksTransitionError(blockingRefund, "cancelled")}
             </p>
           )}
 

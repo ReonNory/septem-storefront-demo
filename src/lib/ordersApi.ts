@@ -8,10 +8,12 @@ import {
   makeOrderNo,
   recalcOrderTotals,
   uuid,
+  verifyPersistedSnapshotCurrent,
   type DemoCheckoutRequest,
   type DemoOrder,
   type DemoOrderItem,
 } from "./demoDb";
+import { buildCheckoutPayloadHash, isCheckoutRequestBoundToOrder } from "./demoValidation";
 import { persistWorkflowState } from "./workflowCore";
 import {
   appendAudit,
@@ -72,7 +74,14 @@ import {
   type RevokeRefundApprovalInput,
   type VerifyRefundExecutionInput,
 } from "./refundWorkflow";
-import { PAYMENT_CHANNELS, quoteLines, REFUND_TYPES, tradeFor } from "./trade";
+import {
+  activeRefundBlocksTransitionError,
+  blockingActiveRefundForStatus,
+  PAYMENT_CHANNELS,
+  quoteLines,
+  REFUND_TYPES,
+  tradeFor,
+} from "./trade";
 
 export type OrderItemRecord = DemoOrderItem;
 export type { OrderRecord };
@@ -121,33 +130,12 @@ function isValidCheckoutItem(item: CartItem | undefined | null): item is CartIte
   );
 }
 
-function buildCheckoutPayloadHash(items: CartItem[], form: CheckoutFormInput): string {
-  const normalizedLines = [...items]
-    .map((item) => ({
-      item_key: item.item_key,
-      product_id: item.product_id,
-      tier_name: item.tier_name,
-      addon_name: item.addon_name,
-      zone_name: item.zone_name,
-      quantity: item.quantity,
-      is_quote: item.is_quote,
-      unit_price_cents: item.is_quote ? 0 : Math.round(item.unit_price * 100),
-    }))
-    .sort((left, right) => left.item_key.localeCompare(right.item_key));
-
-  return JSON.stringify({
-    lines: normalizedLines,
-    character_name: form.character_name.trim(),
-    server_region: form.server_region.trim(),
-    discord_username: form.discord_username.trim(),
-    customer_note: form.customer_note.trim(),
-  });
-}
-
 type ResolvedCartLine = {
   item: CartItem;
   unit_price: number;
   is_quote: boolean;
+  product_name: string;
+  product_image: string;
 };
 
 function resolveCartItemsAgainstCatalog(items: CartItem[], simulatePriceChange: boolean) {
@@ -183,7 +171,13 @@ function resolveCartItemsAgainstCatalog(items: CartItem[], simulatePriceChange: 
     ) {
       changes.push({ index, unit_price: expectedUnit, is_quote: expectedQuote });
     }
-    resolved.push({ item, unit_price: expectedUnit, is_quote: expectedQuote });
+    resolved.push({
+      item,
+      unit_price: expectedUnit,
+      is_quote: expectedQuote,
+      product_name: authPrice.product_name,
+      product_image: authPrice.product_image,
+    });
   }
 
   return { invalidKeys, changes, resolved };
@@ -223,6 +217,9 @@ export async function createOrderFromCart(
   invalidKeys?: string[];
   changes?: OrderPriceChange[];
 }> {
+  const staleError = verifyPersistedSnapshotCurrent();
+  if (staleError) return { ok: false, error: staleError };
+
   const { db, profile } = loadActiveProfile();
   if (!profile) {
     return {
@@ -273,10 +270,12 @@ export async function createOrderFromCart(
   if (requestId) {
     const existingReq = (db.checkoutRequests ?? []).find((entry) => entry.requestId === requestId);
     if (existingReq) {
+      const replayStaleError = verifyPersistedSnapshotCurrent();
+      if (replayStaleError) return { ok: false, error: replayStaleError };
       if (
         existingReq.userId === profile.id &&
         existingReq.payloadHash === payloadHash &&
-        db.orders.some((entry) => entry.id === existingReq.orderId && entry.user_id === profile.id)
+        isCheckoutRequestBoundToOrder(db, existingReq)
       ) {
         return { ok: true, replayed: true, order: { id: existingReq.orderId } };
       }
@@ -337,8 +336,8 @@ export async function createOrderFromCart(
     id: uuid(),
     order_id: orderId,
     product_id: line.item.product_id,
-    product_name: line.item.product_name,
-    product_image: line.item.product_image,
+    product_name: line.product_name,
+    product_image: line.product_image,
     tier_name: line.item.tier_name,
     addon_name: line.item.addon_name,
     zone_name: line.item.zone_name,
@@ -375,7 +374,11 @@ export async function createOrderFromCart(
     orderId: order.id,
     subjectId: order.order_no,
     before: null,
-    after: { status: order.status, lines: quoteLines(order) },
+    after: {
+      status: order.status,
+      lines: quoteLines(order),
+      checkoutRequestId: requestId ?? null,
+    },
     reason: "",
     internalNote: "",
   });
@@ -450,10 +453,22 @@ export async function updateOrderByStaff(
   if (!order) return { ok: false, error: "Order not found." };
 
   const before = { status: order.status, note: order.staff_note };
+  const trade = db.trades.find((entry) => entry.orderId === orderId);
+  if (!trade) return { ok: false, error: "Order trade record not found." };
+
   if (patch.status === "cancelled" && order.status !== "cancelled" && !patch.reason?.trim()) {
     return { ok: false, error: "Enter a cancellation reason." };
   }
   if (patch.status !== undefined) {
+    if (patch.status === "completed" && order.status !== "completed") {
+      const blockingRefund = blockingActiveRefundForStatus(trade.refunds, "completed");
+      if (blockingRefund) {
+        return {
+          ok: false,
+          error: activeRefundBlocksTransitionError(blockingRefund, "completed"),
+        };
+      }
+    }
     if (!canSetStatus(buildOrderView(db, order, true), patch.status)) {
       return {
         ok: false,
@@ -466,9 +481,6 @@ export async function updateOrderByStaff(
   if (before.status === order.status && before.note === order.staff_note) {
     return { ok: true, order: buildOrderView(db, order, true) };
   }
-
-  const trade = db.trades.find((entry) => entry.orderId === orderId);
-  if (!trade) return { ok: false, error: "Order trade record not found." };
 
   if (before.status !== order.status && order.status !== "paid") {
     trade.fulfillment = order.status;

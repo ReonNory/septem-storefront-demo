@@ -375,6 +375,30 @@ export function isRefundTypeAllowedForOrder(
   return allowedRefundTypesForOrder(order).includes(type);
 }
 
+export function blockingActiveRefundForStatus(
+  refunds: readonly Pick<RefundRequest, "type" | "status">[],
+  nextStatus: OrderStatus,
+): Pick<RefundRequest, "type" | "status"> | undefined {
+  if (nextStatus !== "completed" && nextStatus !== "cancelled") return undefined;
+  const active = refunds.find((entry) => isActiveRefundStatus(entry.status));
+  if (!active) return undefined;
+  return isRefundTypeAllowedForOrder({ status: nextStatus }, active.type) ? undefined : active;
+}
+
+export function activeRefundBlocksTransitionError(
+  blocking: Pick<RefundRequest, "type" | "status">,
+  target: "completed" | "cancelled",
+): string {
+  const actionLabel = target === "completed" ? "completing this order" : "completing cancellation";
+  if (blocking.status === "verification") {
+    return `Verify the pending ${blocking.type} refund execution before ${actionLabel}.`;
+  }
+  if (blocking.status === "review") {
+    return `Approve and finish, or reject, the active ${blocking.type} refund before ${actionLabel}.`;
+  }
+  return `Complete execution, or revoke and reject, the active ${blocking.type} refund before ${actionLabel}.`;
+}
+
 export function maxRefundableCents(order: DemoOrder, trade: Trade): number {
   if (isExemptQuote(order, trade) || trade.paymentEvidence !== "verified") return 0;
   const { paidCents } = paymentFacts(order, trade);

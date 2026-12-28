@@ -755,19 +755,8 @@ export function validRefunds(order: DemoOrder, trade: Trade): boolean {
     if (typeof req.type !== "string" || !(REFUND_TYPES as readonly string[]).includes(req.type)) {
       return false;
     }
-    if (
-      order.status !== "cancelled" &&
-      (req.type === "Full Cancellation Refund" || req.type === "Partial Cancellation Refund")
-    ) {
-      return false;
-    }
-    if (
-      order.status !== "completed" &&
-      order.status !== "cancelled" &&
-      req.type === "After-Sales Adjustment"
-    ) {
-      return false;
-    }
+    // v4 predates the refund type matrix. Validate facts and their audit trail,
+    // not eligibility under today’s rules (checked on request, approval and execution).
     if (
       typeof req.requestedCents !== "number" ||
       !Number.isSafeInteger(req.requestedCents) ||
@@ -934,17 +923,10 @@ export function validRefunds(order: DemoOrder, trade: Trade): boolean {
   }
 
   if (activeCount > 1) return false;
+  // Historical full refunds and reservations may equal receipts. Never exceed them.
   if (
     !Number.isSafeInteger(totalRefundedCents + activeReservedCents) ||
     totalRefundedCents + activeReservedCents > paidCents
-  ) {
-    return false;
-  }
-  if (
-    order.status !== "cancelled" &&
-    order.status !== "completed" &&
-    totalRefundedCents + activeReservedCents > 0 &&
-    totalRefundedCents + activeReservedCents >= paidCents
   ) {
     return false;
   }
