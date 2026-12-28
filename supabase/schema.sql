@@ -747,7 +747,13 @@ begin
       raise exception 'A reason is required' using errcode = '22023';
     end if;
   end if;
-  select * into strict actor from public.profiles where id = auth.uid();
+  if auth.uid() is null then
+    raise exception 'Authenticated actor required' using errcode = '42501';
+  end if;
+  select * into actor from public.profiles where id = auth.uid();
+  if not found then
+    raise exception 'Authenticated actor required' using errcode = '42501';
+  end if;
   if linked_order is not null then
     select order_no into strict number_snapshot from public.orders where id = linked_order;
   end if;

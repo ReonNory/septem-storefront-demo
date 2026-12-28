@@ -650,3 +650,26 @@ test("C database owner without an application identity cannot promote a profile"
   assert.deepEqual(await queryAs(customer, "select role from profiles"), [{ role: "customer" }]);
   assert.deepEqual(await snapshot(), before);
 });
+
+test("8F02 capture_event explicitly rejects missing or unknown auth.uid() with 42501 and rolls back", async () => {
+  const id = await statusFixture("8F02-no-actor");
+  const before = await snapshot();
+
+  // 1) Direct order mutation with auth.uid() IS NULL must fail with 42501 (not P0002) and roll back
+  await assert.rejects(
+    db.exec(`update public.orders set staff_note = 'unauthenticated edit' where id = '${id}'`),
+    { code: "42501" },
+  );
+  assert.deepEqual(await snapshot(), before);
+
+  // 2) Direct order mutation with an auth.uid() that has no profile row must also fail with 42501 and roll back
+  const ghostActor = "00000000-0000-0000-0000-0000000000fe";
+  await assert.rejects(
+    db.transaction(async (tx) => {
+      await tx.query("select set_config('request.jwt.claim.sub', $1, true)", [ghostActor]);
+      await tx.query("update public.orders set staff_note = 'ghost edit' where id = $1", [id]);
+    }),
+    { code: "42501" },
+  );
+  assert.deepEqual(await snapshot(), before);
+});
