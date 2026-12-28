@@ -47,9 +47,9 @@ I led product decisions and acceptance testing. I worked with AI coding assistan
 
 - **A lower offer can still be a price increase.** A customer ordered at $150. Staff proposed $180, then $175. The [pricing rules](src/lib/trade.ts) compare against the original $150 baseline, so $175 still requires consent. [Submitting the whole draft](src/lib/quoteWorkflow.ts) prevents customers from seeing intermediate edits.
 - **A free order still needs consent.** A $0 gift can sit beside paid items. Waiving the whole order needs a reason, a separate Admin approval and customer confirmation of that version. Self-approval requires an explanation. Work can then start without a simulated payment. Repricing invalidates the previous approval.
-- **Payments, halts and refunds are separate facts.** [Simulated receipts and reversals](src/lib/paymentWorkflow.ts) use integer cents, lock the deal on first receipt, block post-start reversals and require Admin reasons for partial-payment exception starts (still requiring full balance before completion). [In-progress cancellations](src/lib/cancellationWorkflow.ts) freeze funds and transitions until halted. [Refund execution](src/lib/refundWorkflow.ts) separates Support requests from Admin approval/adjustment (preserving the original requested amount), locks execution to the active approved version and blocks retries while an external outcome is pending verification.
-- **Customer visibility uses a strict whitelist.** Both [order view shaping](src/lib/orderView.ts) and the [public timeline builder](src/lib/publicTimeline.ts) strip staff identities, internal notes, `Other` quote notes, payment references, correction requests, exception-start reasons, internal halt/progress notes, original requested refund amounts, negotiation notes, approval adjustment/revocation reasons and verification notes.
-- **Checkout and storage fail safely.** Enable **Simulate +$15** in DEMO and submit the seeded cart to review $89 → $104 before confirming. [Browser storage](src/lib/demoDb.ts) checks the displayed snapshot before saving so a stale tab must reload (two simultaneous writes can still race). The [PostgreSQL example](supabase/schema.sql) tests rollback separately by injecting a failure after cart removal.
+- **Payments, halts and refunds are separate facts.** [Pure decimal integer-cent parsing](src/lib/money.ts) aligns frontend inputs and validation with the SQL `$99,999,999.99` ceiling. [Simulated receipts and reversals](src/lib/paymentWorkflow.ts) lock the deal on first receipt, block post-start reversals and require Admin reasons for partial-payment exception starts (still requiring full balance before completion). [In-progress cancellations](src/lib/cancellationWorkflow.ts) freeze new payments, new corrections and transitions until halted, while allowing Admin to resolve existing pending corrections before formal cancellation closes. [Refund rules](src/lib/refundWorkflow.ts) separate Support requests from Admin approval/adjustment (preserving the original requested amount), enforce status-matched refund types (cancellation refunds only after formal cancellation; uncancelled active orders must retain a positive net paid balance `> $0.00`), lock execution to the active approved version and block retries while an external outcome is pending verification.
+- **Customer visibility uses a strict whitelist.** [Order view shaping](src/lib/orderView.ts), customer cancellation commands/replays and the [public timeline builder](src/lib/publicTimeline.ts) strip staff identities, internal notes, internal request records, `Other` quote notes, payment references, correction requests, exception-start reasons, internal halt/progress notes, original requested refund amounts, negotiation notes, approval adjustment/revocation reasons and verification notes. Historical milestones without audit timestamps render as `Time not recorded` rather than borrowing `order.updated_at`.
+- **Checkout and storage fail safely (with explicit browser limits).** Enable **Simulate +$15** in DEMO and submit the seeded cart to review $89 → $104 before confirming. Local checkout validates real cart ownership and quantities (1–99) and replays matching `requestId` retries without creating duplicate orders, while fresh carts can still be purchased again. [Browser storage](src/lib/demoDb.ts) validates state and ledger invariants before saving and rejects sequential stale-tab commits so an outdated tab must reload — however, because `localStorage` lacks atomic compare-and-swap locks, two tabs writing simultaneously can still race (last write wins), and local `requestId`/`operationId` idempotency does not provide cross-tab database transactions. The [PostgreSQL example](supabase/schema.sql) tests rollback separately by injecting a failure after cart removal and explicitly rejects unauthenticated audit triggers with `42501`.
 
 ## Two ways to verify the work
 
@@ -87,7 +87,7 @@ The static app never calls the SQL functions, and the SQL example does not dupli
 - **E519**：已付 $175 进行中且存在活跃取消申请（冻结推进与收款），可体验先记录中止进度再确认取消完成。
 - **F831**：组合议价 `$150 + $0` 取消后有 $90 退款申请待审，可体验 Admin 改批 $70（保留原 $90）、撤销复批、待核实重试，并切回顾客端核对公开 **Order Timeline** 零内部泄露。
 
-**验证范围**　静态站使用浏览器本地存储，所有角色切换、收款、冲正与退款均为本地虚构演示，不连接真实支付网关。独立 SQL 示例在 PGlite 中验证核心权限、原子结账、版本化报价审批与事务级审计（不含前端 Phase 3–6 收款/取消/退款表），未连接线上站点。另在本地 PostgreSQL 17.12 的 `READ COMMITTED` 下用独立连接验证了结账重试、回滚后接续和不同顾客互不等待的样例。并发报价、真实支付与生产安全验收不在本次演示范围内。
+**验证范围**　静态站使用浏览器本地存储，所有角色切换、收款、冲正与退款均为本地虚构演示，不连接真实支付网关；顺序过期标签页会被拦截并提示刷新，但 `localStorage` 无原子锁，两个页面同时交错写入仍可能后写覆盖先写，本地 `requestId`/`operationId` 幂等不代表跨页数据库事务。独立 SQL 示例在 PGlite 中验证核心权限、原子结账、版本化报价审批与事务级审计（含无身份触发器显式 `42501` 拒绝与回滚，不含前端 Phase 3–6 收款/取消/退款表），未连接线上站点。另在本地 PostgreSQL 17.12 的 `READ COMMITTED` 下用独立连接验证了结账重试、回滚后接续和不同顾客互不等待的样例。并发报价、真实支付与生产安全验收不在本次演示范围内。
 
 ## Local setup
 
@@ -99,7 +99,7 @@ pnpm run check
 pnpm dev
 ```
 
-The unified check runs formatting checks, lint, TypeScript, business tests, PostgreSQL tests, catalog validation, build and category checks. Use `pnpm run test:pg` for the SQL suite alone. Run `pnpm run test:browser` after a build with Chrome installed. For the Edge development run, set `BROWSER_CHANNEL=msedge` and `ASTRO_DEV=1` for that process.
+The unified check runs formatting checks, lint, TypeScript (`astro sync && tsc --noEmit`), business tests, PostgreSQL tests, catalog validation, build and category checks. Use `pnpm run test:pg` for the SQL suite alone. Run `pnpm run test:browser` after a build with Chrome installed (or set `BROWSER_CHANNEL=chromium` to launch Playwright's bundled Chromium, as configured in CI). For the Edge development run, set `BROWSER_CHANNEL=msedge` and `ASTRO_DEV=1` for that process.
 
 ### Local verification · 2026-12-28
 
@@ -107,9 +107,9 @@ The unified check runs formatting checks, lint, TypeScript, business tests, Post
 | --- | --- |
 | [Catalog](supabase/catalog.mjs) and [category checks](scripts/check-categories.mjs) | 23 categories · 25 fictional services · 24 searchable · 22 orderable |
 | [Selection enumeration](src/lib/catalogSelections.mjs) | 87 orderable combinations · 66 fixed-price · 21 quoted |
-| [Business tests](scripts/demo.test.mjs) / [PostgreSQL tests](scripts/postgres.test.mjs) | 55/55 and 27/27 |
-| [Browser tests](scripts/storefront.browser.mjs) | Chrome static build 37/37 · Edge development server 37/37. Both use Chromium. |
-| Static build and lint | 63 generated pages · Biome 104 files: 0 errors, 5 outstanding warnings |
+| [Business tests](scripts/demo.test.mjs) / [PostgreSQL tests](scripts/postgres.test.mjs) | 65/65 and 28/28 |
+| [Browser tests](scripts/storefront.browser.mjs) | Chrome static build 39/39 · Edge development server 39/39. Both use Chromium. |
+| Static build and lint | 63 generated pages · Biome 105 files: 0 errors, 5 outstanding warnings |
 
 ## Credits
 
