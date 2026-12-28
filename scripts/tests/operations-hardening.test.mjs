@@ -1,3 +1,4 @@
+import historicalRefunds from "./refunds-v4-fddcae8.json" with { type: "json" };
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -1228,7 +1229,8 @@ test("8D01-04 enforces refund type matrix across create/approve/execute/validati
   assert.equal(afterExec.order.refundState, "refunded");
   assertPersistedSnapshotValid();
 
-  // 4) Approval & execution re-check matrix if order status changes after request creation
+  // 4) Live completion is blocked by 9C04-05 (N02) while Item / Scope Reduction is active;
+  // defensive approval & execution matrix re-checks still protect legacy pre-9C mismatched snapshots.
   await resetAllDemoData();
   const statusShift = await createPaidFixedOrderFixture({ payCentsList: [8900] });
   await switchDemoRole("support");
@@ -1241,9 +1243,18 @@ test("8D01-04 enforces refund type matrix across create/approve/execute/validati
     agreement: "Agreed $20",
   });
   assert.equal(shiftReq.ok, true);
-  // Start and complete the order while reduction request is still in review -> approve must now block
+  // Starting service is allowed, while live completion is blocked while reduction request is active
   assert.equal((await updateOrderByStaff(statusShift.orderId, { status: "in_progress" })).ok, true);
-  assert.equal((await updateOrderByStaff(statusShift.orderId, { status: "completed" })).ok, true);
+  assert.equal((await updateOrderByStaff(statusShift.orderId, { status: "completed" })).ok, false);
+  // Simulate a pre-9C snapshot where the order had already completed with an active review request
+  {
+    const legacySnap = loadDemoDb();
+    const o = legacySnap.orders.find((entry) => entry.id === statusShift.orderId);
+    const t = legacySnap.trades.find((entry) => entry.orderId === statusShift.orderId);
+    o.status = "completed";
+    t.fulfillment = "completed";
+    assert.equal(saveDemoDb(legacySnap), true);
+  }
   await switchDemoRole("admin");
   assert.equal(
     approveRefundRequest({
@@ -1265,7 +1276,7 @@ test("8D01-04 enforces refund type matrix across create/approve/execute/validati
     true,
   );
 
-  // Also test executeRefund re-check when order completes after approval
+  // Also test executeRefund defensive re-check on a pre-9C snapshot with an approved reduction on a completed order
   await resetAllDemoData();
   const execShift = await createPaidFixedOrderFixture({ payCentsList: [8900] });
   await switchDemoRole("support");
@@ -1289,7 +1300,15 @@ test("8D01-04 enforces refund type matrix across create/approve/execute/validati
     true,
   );
   assert.equal((await updateOrderByStaff(execShift.orderId, { status: "in_progress" })).ok, true);
-  assert.equal((await updateOrderByStaff(execShift.orderId, { status: "completed" })).ok, true);
+  assert.equal((await updateOrderByStaff(execShift.orderId, { status: "completed" })).ok, false);
+  {
+    const legacySnap = loadDemoDb();
+    const o = legacySnap.orders.find((entry) => entry.id === execShift.orderId);
+    const t = legacySnap.trades.find((entry) => entry.orderId === execShift.orderId);
+    o.status = "completed";
+    t.fulfillment = "completed";
+    assert.equal(saveDemoDb(legacySnap), true);
+  }
   assert.equal(
     executeRefund({
       orderId: execShift.orderId,
@@ -2241,4 +2260,994 @@ test("9B workflowCore indexes all trade operationIds, preserves approved-correct
   const persistErr = persistWorkflowState(invalidDb, "Custom domain ledger error");
   assert.equal(persistErr, "Custom domain ledger error");
   assert.equal(window.localStorage.getItem(DEMO_DB_KEY), baselineRaw);
+});
+
+// A real v4 snapshot from fddcae8 (demo seed only). Five $89 checkouts, one
+// historical refund each. No Git history, old build or network required in CI.
+test("9C01 v4 refund snapshot loads intact and rejects broken evidence", async () => {
+  const raw = JSON.stringify(historicalRefunds);
+  const { data } = await import("./helpers.mjs");
+  const original = data.get(DEMO_DB_KEY);
+  try {
+    data.set(DEMO_DB_KEY, raw);
+    const fresh = await import("../../src/lib/demoDb.ts?9c-original");
+    const restored = fresh.loadDemoDb();
+    assert.equal(fresh.$storageNotice.get(), "");
+    assert.deepEqual(restored, historicalRefunds);
+    assert.equal(data.get(DEMO_DB_KEY), raw);
+    assert.equal(fresh.saveDemoDb(restored), true);
+    const again = await import("../../src/lib/demoDb.ts?9c-again");
+    assert.deepEqual(again.loadDemoDb(), historicalRefunds);
+    for (const fault of ["missing-audit", "amount", "duplicate", "type", "overpayment"]) {
+      const broken = structuredClone(historicalRefunds);
+      const t = historicalTrade(broken, "completed");
+      const req = t.refunds[0];
+      const exec = req.executions[0];
+      if (fault === "missing-audit")
+        broken.audit = broken.audit.filter((e) => e.subjectId !== req.id);
+      if (fault === "amount") exec.cents--;
+      if (fault === "duplicate") req.executions.push(structuredClone(exec));
+      if (fault === "type") req.type = "Other";
+      if (fault === "overpayment") {
+        req.requestedCents++;
+        req.decisions[0].approvedCents++;
+        exec.cents++;
+        for (const event of broken.audit.filter(
+          (e) => e.orderId === t.orderId && e.action.startsWith("refund."),
+        )) {
+          for (const key of ["requestedCents", "approvedCents", "cents", "refundedCents"]) {
+            if (event.after[key] === 8900) event.after[key]++;
+          }
+        }
+      }
+      const bad = JSON.stringify(broken);
+      data.set(DEMO_DB_KEY, bad);
+      const probe = await import(`../../src/lib/demoDb.ts?9c-bad-${fault}`);
+      probe.loadDemoDb();
+      assert.match(probe.$storageNotice.get(), /Invalid demo data/, fault);
+      assert.equal(probe.saveDemoDb(restored), false);
+      assert.equal(data.get(DEMO_DB_KEY), bad);
+    }
+  } finally {
+    data.set(DEMO_DB_KEY, original);
+  }
+});
+
+function historicalTrade(db, status) {
+  const trade = db.trades.find((t) => t.refunds[0]?.status === status);
+  assert.ok(trade, status);
+  return trade;
+}
+
+function historicalCommand(trade) {
+  return {
+    orderId: trade.orderId,
+    requestId: trade.refunds[0].id,
+    operationId: createRefundOperationId(),
+    reason: "Resolve old request",
+  };
+}
+
+test("9C02 a rejected v4 cancellation refund retains history without reserving funds", async () => {
+  const old = structuredClone(historicalRefunds);
+  const t = historicalTrade(old, "rejected");
+  assert.ok(saveDemoDb(old));
+  const view = (await fetchOrderById(t.orderId)).order;
+  assert.equal(view.reservedRefundCents, 0);
+  assert.equal(view.refundedCents, 0);
+  await switchDemoRole("support");
+  const result = createRefundRequest({
+    orderId: t.orderId,
+    operationId: createRefundOperationId(),
+    type: "Full Cancellation Refund",
+    requestedCents: 1,
+    reason: "Not cancelled",
+    agreement: "No new exception",
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.error, /formally cancelled/);
+  await switchDemoRole("admin");
+  const reversed = reversePayment({
+    orderId: t.orderId,
+    receiptId: t.payments[0].id,
+    operationId: createPaymentOperationId(),
+    reason: "Incorrect historical receipt",
+  });
+  assert.ok(reversed.ok, reversed.error);
+  assert.equal(reversed.order.paidCents, 0);
+  const saved = assertPersistedSnapshotValid();
+  assert.deepEqual(saved.trades.find((row) => row.orderId === t.orderId).refunds, t.refunds);
+});
+
+test("9C03 v4 review and approval can be resolved but not approved or paid against current policy", async () => {
+  assert.ok(saveDemoDb(structuredClone(historicalRefunds)));
+  for (const status of ["review", "approved"]) {
+    const t = historicalTrade(historicalRefunds, status);
+    const cmd = () => historicalCommand(t);
+    assert.equal((await fetchOrderById(t.orderId)).order.reservedRefundCents, 8900);
+    if (status === "approved") {
+      const exec = executeRefund({
+        ...cmd(),
+        approvalVersion: 1,
+        channel: "Card (Demo)",
+        result: "success",
+      });
+      assert.equal(exec.ok, false);
+      assert.match(exec.error, /formally cancelled/);
+      assert.ok(revokeRefundApproval(cmd()).ok);
+    }
+    const approval = approveRefundRequest({ ...cmd(), approvedCents: 8900 });
+    assert.equal(approval.ok, false);
+    assert.match(approval.error, /formally cancelled/);
+    const rejected = rejectRefundRequest(cmd());
+    assert.ok(rejected.ok, rejected.error);
+    assert.equal(rejected.order.reservedRefundCents, 0);
+    assert.equal(rejected.order.netPaidCents, 8900);
+    assertPersistedSnapshotValid();
+  }
+});
+
+test("9C03 v4 unknown execution stays verifiable exactly once; failure remains revocable", async () => {
+  const t = historicalTrade(historicalRefunds, "verification");
+  const cmd = () => historicalCommand(t);
+  for (const outcome of ["success", "failed"]) {
+    assert.ok(saveDemoDb(structuredClone(historicalRefunds)));
+    assert.equal(revokeRefundApproval(cmd()).ok, false);
+    assert.equal(
+      executeRefund({ ...cmd(), approvalVersion: 1, channel: "Card (Demo)", result: "success" }).ok,
+      false,
+    );
+    const input = {
+      ...cmd(),
+      executionId: t.refunds[0].executions[0].id,
+      outcome,
+      note: "Verified with original source",
+    };
+    if (outcome === "success") {
+      assert.ok((await updateOrderByStaff(t.orderId, { status: "in_progress" })).ok);
+    }
+    const result = verifyRefundExecution(input);
+    assert.ok(result.ok, result.error);
+    if (outcome === "success") {
+      assert.equal(result.order.netPaidCents, 0);
+      assert.equal((await updateOrderByStaff(t.orderId, { status: "completed" })).ok, false);
+    }
+    assert.equal(verifyRefundExecution(input).replayed, true);
+    assert.equal(
+      verifyRefundExecution({ ...input, operationId: createRefundOperationId() }).ok,
+      false,
+    );
+    assert.equal(result.order.refundedCents, outcome === "success" ? 8900 : 0);
+    if (outcome === "failed") {
+      assert.equal(
+        executeRefund({ ...cmd(), approvalVersion: 1, channel: "Card (Demo)", result: "success" })
+          .ok,
+        false,
+      );
+      assert.ok(revokeRefundApproval(cmd()).ok);
+      assert.ok(rejectRefundRequest(cmd()).ok);
+    }
+    const snapshot = assertPersistedSnapshotValid();
+    const fresh = await import(`../../src/lib/demoDb.ts?9c-${outcome}`);
+    assert.deepEqual(fresh.loadDemoDb(), snapshot);
+  }
+});
+
+test("9C03 successful legacy full refund counts once, blocks fulfillment and survives cancellation", async () => {
+  assert.ok(saveDemoDb(structuredClone(historicalRefunds)));
+  const t = historicalTrade(historicalRefunds, "completed");
+  const { orderId } = t;
+  const view = (await fetchOrderById(orderId)).order;
+  assert.equal(view.refundedCents, 8900);
+  assert.equal(view.netPaidCents, 0);
+  assert.equal(view.availableRefundCents, 0);
+  assert.equal((await updateOrderByStaff(orderId, { status: "in_progress" })).ok, false);
+  assert.equal(
+    executeRefund({
+      ...historicalCommand(t),
+      approvalVersion: 1,
+      channel: "Card (Demo)",
+      result: "success",
+    }).ok,
+    false,
+  );
+  const c = requestCancellation({
+    orderId,
+    operationId: createCancellationOperationId(),
+    reason: "Historical full refund",
+  });
+  assert.ok(c.ok, c.error);
+  const closed = completeCancellation({
+    orderId,
+    requestId: c.request.id,
+    operationId: createCancellationOperationId(),
+    reason: "Confirmed cancellation",
+  });
+  assert.ok(closed.ok, closed.error);
+  assert.equal(closed.order.refundedCents, 8900);
+  assert.deepEqual(
+    assertPersistedSnapshotValid().trades.find((row) => row.orderId === orderId).refunds,
+    t.refunds,
+  );
+});
+
+test("9C03 new reversal cannot drain the last net cent after a partial refund", async () => {
+  const { orderId, receipts } = await createPaidFixedOrderFixture({ payCentsList: [4000, 4900] });
+  const cmd = () => ({ orderId, operationId: createRefundOperationId(), reason: "Reduced scope" });
+  const r = createRefundRequest({
+    ...cmd(),
+    type: "Other",
+    requestedCents: 4000,
+    agreement: "Agreed partial refund",
+  });
+  assert.ok(r.ok, r.error);
+  await switchDemoRole("admin");
+  const requestId = r.request.id;
+  assert.ok(approveRefundRequest({ ...cmd(), requestId, approvedCents: 4000 }).ok);
+  assert.ok(
+    executeRefund({
+      ...cmd(),
+      requestId,
+      approvalVersion: 1,
+      channel: "Card (Demo)",
+      result: "success",
+    }).ok,
+  );
+  const before = assertPersistedSnapshotValid();
+  const attempt = reversePayment({ ...cmd(), receiptId: receipts[1].id });
+  assert.equal(attempt.ok, false);
+  assert.match(attempt.error, /already been refunded/);
+  assert.deepEqual(assertPersistedSnapshotValid(), before);
+});
+
+async function setupActiveScopeReductionOrder({
+  startService = true,
+  targetStage = "review",
+} = {}) {
+  const { orderId, receipts } = await createPaidFixedOrderFixture({
+    payCentsList: [8900],
+    startService,
+  });
+  await switchDemoRole("support");
+  const req = createRefundRequest({
+    orderId,
+    operationId: createRefundOperationId(),
+    type: "Item / Scope Reduction",
+    requestedCents: 2000,
+    reason: "9C04 scope reduction",
+    agreement: "Agreed $20 partial reduction",
+  });
+  assert.equal(req.ok, true, req.error);
+  const requestId = req.request.id;
+
+  let approvalVersion = 0;
+  let executionId = "";
+  if (targetStage !== "review") {
+    await switchDemoRole("admin");
+    const app = approveRefundRequest({
+      orderId,
+      requestId,
+      operationId: createRefundOperationId(),
+      approvedCents: 2000,
+      reason: "Approved $20 reduction",
+    });
+    assert.equal(app.ok, true, app.error);
+    approvalVersion = app.decision.version;
+  }
+
+  if (targetStage === "failed" || targetStage === "verification") {
+    const exec = executeRefund({
+      orderId,
+      requestId,
+      approvalVersion,
+      operationId: createRefundOperationId(),
+      channel: "Stripe (Demo)",
+      result: targetStage === "failed" ? "failed" : "unknown",
+      note: `9C05 ${targetStage} execution`,
+    });
+    assert.equal(exec.ok, true, exec.error);
+    executionId = exec.execution.id;
+  }
+
+  assertPersistedSnapshotValid();
+  return { orderId, receipts, requestId, approvalVersion, executionId };
+}
+
+test("9C04-05 active Item / Scope Reduction refunds block completion across review, approved, failed, and verification stages until resolved", async () => {
+  const { canSetStatus } = await import("../../src/lib/ordersApi.ts");
+
+  for (const stage of ["review", "approved", "failed", "verification"]) {
+    await resetAllDemoData();
+    const { orderId, requestId, approvalVersion, executionId } =
+      await setupActiveScopeReductionOrder({ startService: true, targetStage: stage });
+
+    await switchDemoRole("admin");
+    const beforeView = (await fetchOrderById(orderId)).order;
+    assert.equal(canSetStatus(beforeView, "completed"), false, `stage=${stage}`);
+    assert.equal(
+      summarizeLifecycleDimensions(beforeView).fulfillment,
+      "In Progress · Resolve Active Refund",
+    );
+
+    const snapBefore = assertPersistedSnapshotValid();
+    const blockedComplete = await updateOrderByStaff(orderId, { status: "completed" });
+    assert.equal(blockedComplete.ok, false, `stage=${stage} must block completion`);
+    if (stage === "verification") {
+      assert.match(blockedComplete.error, /Verify the pending Item \/ Scope Reduction/);
+      // Pending verification cannot be auto-revoked or retried
+      assert.equal(
+        revokeRefundApproval({
+          orderId,
+          requestId,
+          operationId: createRefundOperationId(),
+          reason: "Should fail",
+        }).ok,
+        false,
+      );
+      assert.equal(
+        executeRefund({
+          orderId,
+          requestId,
+          approvalVersion,
+          operationId: createRefundOperationId(),
+          channel: "Stripe (Demo)",
+          result: "success",
+        }).ok,
+        false,
+      );
+    } else {
+      assert.match(blockedComplete.error, /Item \/ Scope Reduction/);
+    }
+    assert.deepEqual(assertPersistedSnapshotValid(), snapBefore);
+
+    // Revoking approved/failed returns to review, which MUST remain blocked until rejected or completed
+    if (stage === "approved" || stage === "failed") {
+      const revoked = revokeRefundApproval({
+        orderId,
+        requestId,
+        operationId: createRefundOperationId(),
+        reason: "Revoking to review before testing gate",
+      });
+      assert.equal(revoked.ok, true, revoked.error);
+      assert.equal(revoked.request.status, "review");
+      assert.equal(canSetStatus(revoked.order, "completed"), false);
+      const stillBlocked = await updateOrderByStaff(orderId, { status: "completed" });
+      assert.equal(stillBlocked.ok, false);
+
+      // Rejecting the review request finally unblocks completion
+      const rejected = rejectRefundRequest({
+        orderId,
+        requestId,
+        operationId: createRefundOperationId(),
+        reason: "Customer opted to keep full service",
+      });
+      assert.equal(rejected.ok, true, rejected.error);
+      assert.equal(canSetStatus(rejected.order, "completed"), true);
+    } else if (stage === "review") {
+      // Approving and executing to completion also unblocks order completion ($69 net paid > 0)
+      const app = approveRefundRequest({
+        orderId,
+        requestId,
+        operationId: createRefundOperationId(),
+        approvedCents: 2000,
+      });
+      assert.equal(app.ok, true, app.error);
+      const exec = executeRefund({
+        orderId,
+        requestId,
+        approvalVersion: app.decision.version,
+        operationId: createRefundOperationId(),
+        channel: "Stripe (Demo)",
+        result: "success",
+      });
+      assert.equal(exec.ok, true, exec.error);
+      assert.equal(exec.order.netPaidCents, 6900);
+      assert.equal(canSetStatus(exec.order, "completed"), true);
+    } else if (stage === "verification") {
+      // Verify as failed -> still active ("failed") -> STILL blocked until retried to success
+      const verifiedFailed = verifyRefundExecution({
+        orderId,
+        requestId,
+        executionId,
+        operationId: createRefundOperationId(),
+        outcome: "failed",
+        note: "Gateway confirmed no debit",
+      });
+      assert.equal(verifiedFailed.ok, true, verifiedFailed.error);
+      assert.equal(verifiedFailed.request.status, "failed");
+      assert.equal(canSetStatus(verifiedFailed.order, "completed"), false);
+      assert.equal((await updateOrderByStaff(orderId, { status: "completed" })).ok, false);
+
+      const retried = executeRefund({
+        orderId,
+        requestId,
+        approvalVersion,
+        operationId: createRefundOperationId(),
+        channel: "Stripe (Demo)",
+        result: "success",
+      });
+      assert.equal(retried.ok, true, retried.error);
+      assert.equal(retried.order.refundedCents, 2000);
+      assert.equal(canSetStatus(retried.order, "completed"), true);
+    }
+
+    const done = await updateOrderByStaff(orderId, { status: "completed" });
+    assert.equal(done.ok, true, done.error);
+    assert.equal(done.order.status, "completed");
+    assertPersistedSnapshotValid();
+  }
+});
+
+test("9C04-05 active Item / Scope Reduction refunds allow cancellation request and halt while blocking cancellation close until resolved", async () => {
+  for (const stage of ["review", "approved", "failed", "verification"]) {
+    await resetAllDemoData();
+    const { orderId, requestId, executionId } = await setupActiveScopeReductionOrder({
+      startService: true,
+      targetStage: stage,
+    });
+
+    // Decision ②: requesting cancellation and halting in-progress service MUST remain allowed
+    await switchDemoRole("support");
+    const cancelReq = requestCancellation({
+      orderId,
+      operationId: createCancellationOperationId(),
+      reason: `Customer requested cancel during ${stage} refund`,
+    });
+    assert.equal(cancelReq.ok, true, cancelReq.error);
+    assert.equal(
+      summarizeLifecycleDimensions(cancelReq.order).cancellation,
+      "Requested · Resolve Active Refund",
+    );
+
+    const halted = haltOrderForCancellation({
+      orderId,
+      requestId: cancelReq.request.id,
+      operationId: createCancellationOperationId(),
+      reason: "Stopping fulfillment while resolving refund",
+      progressNote: "Completed 1 of 3 sessions",
+    });
+    assert.equal(halted.ok, true, halted.error);
+    assert.equal(halted.order.fulfillment, "halted");
+    assert.equal(
+      summarizeLifecycleDimensions(halted.order).cancellation,
+      "Halted · Resolve Active Refund",
+    );
+
+    // Completing cancellation MUST be blocked while the scope reduction refund is active
+    await switchDemoRole("admin");
+    const snapBefore = assertPersistedSnapshotValid();
+    const blockedClose = completeCancellation({
+      orderId,
+      requestId: cancelReq.request.id,
+      operationId: createCancellationOperationId(),
+      reason: "Premature close attempt",
+    });
+    assert.equal(blockedClose.ok, false, `stage=${stage} must block cancellation close`);
+    if (stage === "verification") {
+      assert.match(blockedClose.error, /Verify the pending Item \/ Scope Reduction/);
+    } else {
+      assert.match(blockedClose.error, /Item \/ Scope Reduction/);
+    }
+    assert.deepEqual(assertPersistedSnapshotValid(), snapBefore);
+
+    // Staff must still be able to resolve the existing active refund even while cancellation is halted
+    if (stage === "review") {
+      assert.equal(
+        rejectRefundRequest({
+          orderId,
+          requestId,
+          operationId: createRefundOperationId(),
+          reason: "Switching to formal cancellation refund",
+        }).ok,
+        true,
+      );
+    } else if (stage === "approved" || stage === "failed") {
+      const revoked = revokeRefundApproval({
+        orderId,
+        requestId,
+        operationId: createRefundOperationId(),
+        reason: "Revoking scope reduction before cancellation close",
+      });
+      assert.equal(revoked.ok, true, revoked.error);
+      // Revoking to review MUST STILL block cancellation close
+      assert.equal(
+        completeCancellation({
+          orderId,
+          requestId: cancelReq.request.id,
+          operationId: createCancellationOperationId(),
+          reason: "Still blocked after revoke",
+        }).ok,
+        false,
+      );
+      assert.equal(
+        rejectRefundRequest({
+          orderId,
+          requestId,
+          operationId: createRefundOperationId(),
+          reason: "Rejecting revoked scope reduction",
+        }).ok,
+        true,
+      );
+    } else if (stage === "verification") {
+      // Verification entry stays open while halted; confirming success unblocks cancellation close
+      const verified = verifyRefundExecution({
+        orderId,
+        requestId,
+        executionId,
+        operationId: createRefundOperationId(),
+        outcome: "success",
+        note: "Confirmed settled at gateway",
+      });
+      assert.equal(verified.ok, true, verified.error);
+      assert.equal(verified.order.refundedCents, 2000);
+      assert.equal(verified.order.netPaidCents, 6900);
+    }
+
+    // Now cancellation close succeeds and preserves all financial facts
+    const closed = completeCancellation({
+      orderId,
+      requestId: cancelReq.request.id,
+      operationId: createCancellationOperationId(),
+      reason: "Closing cancellation after active refund resolved",
+    });
+    assert.equal(closed.ok, true, closed.error);
+    assert.equal(closed.order.status, "cancelled");
+    assert.equal(closed.order.refundedCents, stage === "verification" ? 2000 : 0);
+    assertPersistedSnapshotValid();
+  }
+});
+
+test("9C04-05 combined payment correction and active scope reduction refund both gate cancellation close, while Other refunds stay unaffected", async () => {
+  // 1) Order with BOTH pending payment correction AND active Item / Scope Reduction refund
+  const { orderId, receipts } = await createPaidFixedOrderFixture({
+    payCentsList: [8900],
+    startService: false,
+  });
+  await switchDemoRole("support");
+  const corr = requestPaymentCorrection({
+    orderId,
+    receiptId: receipts[0].id,
+    operationId: createPaymentOperationId(),
+    reason: "Double-checking card reference",
+  });
+  assert.equal(corr.ok, true, corr.error);
+
+  const refund = createRefundRequest({
+    orderId,
+    operationId: createRefundOperationId(),
+    type: "Item / Scope Reduction",
+    requestedCents: 1500,
+    reason: "Dropped optional stage",
+    agreement: "Agreed $15 reduction",
+  });
+  assert.equal(refund.ok, true, refund.error);
+
+  const cancelReq = requestCancellation({
+    orderId,
+    operationId: createCancellationOperationId(),
+    reason: "Customer cancelled before start",
+  });
+  assert.equal(cancelReq.ok, true, cancelReq.error);
+  assert.equal(
+    summarizeLifecycleDimensions(cancelReq.order).cancellation,
+    "Requested · Resolve Correction & Refund",
+  );
+
+  // Blocked while both exist
+  await switchDemoRole("admin");
+  assert.equal(
+    completeCancellation({
+      orderId,
+      requestId: cancelReq.request.id,
+      operationId: createCancellationOperationId(),
+      reason: "Blocked by both",
+    }).ok,
+    false,
+  );
+
+  // Rejecting only the payment correction leaves the active scope reduction blocking close
+  const corrRejected = rejectPaymentCorrection({
+    orderId,
+    requestId: corr.request.id,
+    operationId: createPaymentOperationId(),
+    reason: "Receipt reference verified",
+  });
+  assert.equal(corrRejected.ok, true, corrRejected.error);
+  assert.equal(
+    summarizeLifecycleDimensions(corrRejected.order).cancellation,
+    "Requested · Resolve Active Refund",
+  );
+  assert.equal(
+    completeCancellation({
+      orderId,
+      requestId: cancelReq.request.id,
+      operationId: createCancellationOperationId(),
+      reason: "Still blocked by active refund",
+    }).ok,
+    false,
+  );
+
+  // Rejecting the active scope reduction too finally allows closing cancellation
+  assert.equal(
+    rejectRefundRequest({
+      orderId,
+      requestId: refund.request.id,
+      operationId: createRefundOperationId(),
+      reason: "Superseded by full cancellation",
+    }).ok,
+    true,
+  );
+  const closed = completeCancellation({
+    orderId,
+    requestId: cancelReq.request.id,
+    operationId: createCancellationOperationId(),
+    reason: "Both blockers resolved",
+  });
+  assert.equal(closed.ok, true, closed.error);
+  assert.equal(closed.order.status, "cancelled");
+  assertPersistedSnapshotValid();
+
+  // 2) Control: an active "Other" refund remains valid under completed/cancelled and is NOT blocked by N02
+  await resetAllDemoData();
+  const otherOrder = await createPaidFixedOrderFixture({
+    payCentsList: [8900],
+    startService: true,
+  });
+  await switchDemoRole("support");
+  const otherRefund = createRefundRequest({
+    orderId: otherOrder.orderId,
+    operationId: createRefundOperationId(),
+    type: "Other",
+    requestedCents: 1000,
+    reason: "Goodwill compensation",
+    agreement: "Agreed $10 goodwill credit",
+  });
+  assert.equal(otherRefund.ok, true, otherRefund.error);
+  await switchDemoRole("admin");
+  const completedOther = await updateOrderByStaff(otherOrder.orderId, { status: "completed" });
+  assert.equal(completedOther.ok, true, completedOther.error);
+  assert.equal(completedOther.order.status, "completed");
+  assertPersistedSnapshotValid();
+});
+
+test("9C06 checkout replay checks persisted snapshot freshness before returning an existing order", async () => {
+  const { createCheckoutRequestId } = await import("../../src/lib/ordersApi.ts");
+  const { hasExternalChanges, staleNotice } = await import("../../src/lib/demoDb.ts");
+  const tabB = await import("../../src/lib/demoDb.ts?9c06-tab-b");
+
+  await switchDemoRole("customer");
+  const submittedCart = structuredClone($cart.get());
+  assert.equal(submittedCart.length, 1);
+
+  const reqId = createCheckoutRequestId();
+  const created = await createOrderFromCart(submittedCart, form, { requestId: reqId });
+  assert.equal(created.ok, true, created.error);
+  assert.equal(created.replayed, false);
+  const createdOrderId = created.order.id;
+
+  // 1) Valid same-snapshot retry still replays the original order cleanly
+  const validReplay = await createOrderFromCart(submittedCart, form, { requestId: reqId });
+  assert.equal(validReplay.ok, true, validReplay.error);
+  assert.equal(validReplay.replayed, true);
+  assert.equal(validReplay.order.id, createdOrderId);
+  assertPersistedSnapshotValid();
+
+  // 2) Tab B resets demo data so the created order no longer exists in storage -> Tab A replay MUST fail
+  const beforeResetRaw = window.localStorage.getItem(DEMO_DB_KEY);
+  const originalGetItem = window.localStorage.getItem;
+  try {
+    tabB.loadDemoDb();
+    assert.ok(tabB.resetDemoDb(), "Tab B reset should succeed");
+    const tabBAfterResetRaw = window.localStorage.getItem(DEMO_DB_KEY);
+    assert.equal(
+      JSON.parse(tabBAfterResetRaw).orders.some((o) => o.id === createdOrderId),
+      false,
+      "Created order must be gone after Tab B reset",
+    );
+    assert.equal(hasExternalChanges(), true);
+
+    const staleReplayAfterReset = await createOrderFromCart(submittedCart, form, {
+      requestId: reqId,
+    });
+    assert.equal(staleReplayAfterReset.ok, false);
+    assert.equal(staleReplayAfterReset.replayed, undefined);
+    assert.equal(staleReplayAfterReset.order, undefined);
+    assert.equal(staleReplayAfterReset.error, staleNotice);
+    assert.equal($storageNotice.get(), staleNotice);
+    assert.equal(window.localStorage.getItem(DEMO_DB_KEY), tabBAfterResetRaw);
+
+    // 3) Tab B modifies storage without reset (e.g. switches active role) -> Tab A replay MUST still fail
+    const switchedDb = JSON.parse(beforeResetRaw);
+    switchedDb.activeUserId = demoIdentities.support;
+    const switchedRaw = JSON.stringify(switchedDb);
+    window.localStorage.setItem(DEMO_DB_KEY, switchedRaw);
+
+    const staleReplayAfterSwitch = await createOrderFromCart(submittedCart, form, {
+      requestId: reqId,
+    });
+    assert.equal(staleReplayAfterSwitch.ok, false);
+    assert.equal(staleReplayAfterSwitch.replayed, undefined);
+    assert.equal(staleReplayAfterSwitch.order, undefined);
+    assert.equal(staleReplayAfterSwitch.error, staleNotice);
+    assert.equal(window.localStorage.getItem(DEMO_DB_KEY), switchedRaw);
+
+    // 4) Unreadable storage blocks replay rather than returning a cached order
+    window.localStorage.setItem(DEMO_DB_KEY, beforeResetRaw);
+    window.localStorage.getItem = () => {
+      throw new Error("Storage disabled");
+    };
+    const unreadableReplay = await createOrderFromCart(submittedCart, form, { requestId: reqId });
+    assert.equal(unreadableReplay.ok, false);
+    assert.equal(unreadableReplay.replayed, undefined);
+    assert.equal(unreadableReplay.order, undefined);
+  } finally {
+    window.localStorage.getItem = originalGetItem;
+    window.localStorage.setItem(DEMO_DB_KEY, beforeResetRaw);
+    $storageNotice.set("");
+  }
+});
+
+test("9C07 checkout requests bind strictly to order creation facts while preserving quote edits, repurchases, and legacy snapshots", async () => {
+  const { createCheckoutRequestId } = await import("../../src/lib/ordersApi.ts");
+
+  await switchDemoRole("customer");
+  const baseItem = structuredClone($cart.get()[0]);
+
+  // Create Order A (Alpha) and Order B (Beta) for the same customer with distinct requestIds
+  const reqIdA = createCheckoutRequestId();
+  const formA = { ...form, character_name: "AlphaHero", customer_note: "Order A note" };
+  const orderARes = await createOrderFromCart($cart.get(), formA, { requestId: reqIdA });
+  assert.equal(orderARes.ok, true, orderARes.error);
+  const orderAId = orderARes.order.id;
+
+  await addToCart({ ...baseItem, quantity: 1 });
+  const reqIdB = createCheckoutRequestId();
+  const formB = { ...form, character_name: "BetaHero", customer_note: "Order B note" };
+  const orderBRes = await createOrderFromCart($cart.get(), formB, { requestId: reqIdB });
+  assert.equal(orderBRes.ok, true, orderBRes.error);
+  const orderBId = orderBRes.order.id;
+  assert.notEqual(orderAId, orderBId);
+
+  const baselineDb = assertPersistedSnapshotValid();
+  const baselineRaw = window.localStorage.getItem(DEMO_DB_KEY);
+
+  // 1) Misbinding request A to Order B (while request B still exists -> form mismatch + duplicate order binding)
+  const misboundWithDup = structuredClone(baselineDb);
+  misboundWithDup.checkoutRequests.find((r) => r.requestId === reqIdA).orderId = orderBId;
+  assert.equal(isPersistedStateValid(misboundWithDup), false);
+  assert.equal(isPersistedLedgerValid(misboundWithDup), false);
+  assert.equal(saveDemoDb(misboundWithDup), false);
+  assert.equal(window.localStorage.getItem(DEMO_DB_KEY), baselineRaw);
+
+  // 2) Removing request B and pointing request A to Order B (same customer, different character_name) -> rejected
+  const misboundSolo = structuredClone(baselineDb);
+  misboundSolo.checkoutRequests = misboundSolo.checkoutRequests.filter(
+    (r) => r.requestId === reqIdA,
+  );
+  misboundSolo.checkoutRequests[0].orderId = orderBId;
+  assert.equal(isPersistedStateValid(misboundSolo), false);
+  assert.equal(isPersistedLedgerValid(misboundSolo), false);
+  assert.equal(saveDemoDb(misboundSolo), false);
+
+  // 3) Duplicate requestId association to the same orderId (even with matching payload/timestamp) -> rejected
+  const dupOrderBind = structuredClone(baselineDb);
+  dupOrderBind.checkoutRequests.push({
+    ...dupOrderBind.checkoutRequests.find((r) => r.requestId === reqIdA),
+    requestId: createCheckoutRequestId(),
+  });
+  assert.equal(isPersistedStateValid(dupOrderBind), false);
+  assert.equal(isPersistedLedgerValid(dupOrderBind), false);
+
+  // 4) Identical-item identical-form repurchase: pointing reqC at orderD (even forging created_at) is blocked by order.created audit binding
+  await addToCart({ ...baseItem, quantity: 1 });
+  const reqIdC = createCheckoutRequestId();
+  const resC = await createOrderFromCart($cart.get(), formA, { requestId: reqIdC });
+  assert.equal(resC.ok, true, resC.error);
+  await addToCart({ ...baseItem, quantity: 1 });
+  const reqIdD = createCheckoutRequestId();
+  const resD = await createOrderFromCart($cart.get(), formA, { requestId: reqIdD });
+  assert.equal(resD.ok, true, resD.error);
+  const repurchaseDb = assertPersistedSnapshotValid();
+
+  const forgedSameForm = structuredClone(repurchaseDb);
+  forgedSameForm.checkoutRequests = forgedSameForm.checkoutRequests.filter(
+    (r) => r.requestId !== reqIdD,
+  );
+  const reqCEntry = forgedSameForm.checkoutRequests.find((r) => r.requestId === reqIdC);
+  const orderD = forgedSameForm.orders.find((o) => o.id === resD.order.id);
+  reqCEntry.orderId = orderD.id;
+  reqCEntry.created_at = orderD.created_at;
+  assert.equal(isPersistedLedgerValid(forgedSameForm), false);
+  assert.equal(saveDemoDb(forgedSameForm), false);
+
+  // 5) Re-binding a checkoutRequest to an order created without requestId or to a sample order is rejected
+  await addToCart({ ...baseItem, quantity: 1 });
+  const noReqRes = await createOrderFromCart($cart.get(), formA);
+  assert.equal(noReqRes.ok, true, noReqRes.error);
+  const afterNoReqDb = assertPersistedSnapshotValid();
+
+  const bindToNoReq = structuredClone(afterNoReqDb);
+  const noReqOrder = bindToNoReq.orders.find((o) => o.id === noReqRes.order.id);
+  const reqAForNoReq = bindToNoReq.checkoutRequests.find((r) => r.requestId === reqIdA);
+  reqAForNoReq.orderId = noReqOrder.id;
+  reqAForNoReq.created_at = noReqOrder.created_at;
+  assert.equal(isPersistedLedgerValid(bindToNoReq), false);
+
+  const bindToSample = structuredClone(afterNoReqDb);
+  const sampleOrder = bindToSample.orders.find((o) => o.id === "demo-order-102");
+  bindToSample.checkoutRequests = [
+    {
+      requestId: createCheckoutRequestId(),
+      userId: sampleOrder.user_id,
+      orderId: sampleOrder.id,
+      payloadHash: reqAForNoReq.payloadHash,
+      created_at: sampleOrder.created_at,
+    },
+  ];
+  assert.equal(isPersistedLedgerValid(bindToSample), false);
+
+  // 6) Deleting order.created audit breaks validLedger for bound checkoutRequest
+  const missingCreateAudit = structuredClone(afterNoReqDb);
+  missingCreateAudit.audit = missingCreateAudit.audit.filter(
+    (ev) => !(ev.action === "order.created" && ev.orderId === orderAId),
+  );
+  assert.equal(isPersistedLedgerValid(missingCreateAudit), false);
+
+  // 7) Reloading a misbound persisted snapshot enters read-only protection and preserves raw bytes
+  const savedBeforeTamper = window.localStorage.getItem(DEMO_DB_KEY);
+  try {
+    const tamperedRaw = JSON.stringify(misboundSolo);
+    window.localStorage.setItem(DEMO_DB_KEY, tamperedRaw);
+    const probe = await import("../../src/lib/demoDb.ts?9c07-misbound-reload");
+    probe.loadDemoDb();
+    assert.match(probe.$storageNotice.get(), /Invalid demo data/);
+    assert.equal(window.localStorage.getItem(DEMO_DB_KEY), tamperedRaw);
+  } finally {
+    window.localStorage.setItem(DEMO_DB_KEY, savedBeforeTamper);
+  }
+
+  // 8) Positive: legitimate post-checkout quote edits (including zero-price & TBD quote confirmation) remain valid & replayable
+  await resetAllDemoData();
+  await switchDemoRole("customer");
+  await addToCart({
+    product_id: 10,
+    product_name: "Team Scrim Strategy Lab",
+    product_image: "/images/cards/card-10.svg",
+    tier_name: "Single Scrim Block",
+    addon_name: "",
+    zone_name: "",
+    unit_price: 0,
+    is_quote: true,
+    quantity: 1,
+  });
+  const mixedCart = structuredClone($cart.get());
+  const mixedReqId = createCheckoutRequestId();
+  const mixedRes = await createOrderFromCart(mixedCart, formA, { requestId: mixedReqId });
+  assert.equal(mixedRes.ok, true, mixedRes.error);
+  const mixedOrderId = mixedRes.order.id;
+
+  await switchDemoRole("support");
+  const mixedView = (await fetchOrderById(mixedOrderId)).order;
+  assert.equal(
+    publishQuote(mixedOrderId, 0, [
+      { id: mixedView.order_items[0].id, cents: 7500, reason: "Negotiated Price" },
+      { id: mixedView.order_items[1].id, cents: 3100, reason: "Negotiated Price" },
+    ]).ok,
+    true,
+  );
+  // Second revision to full $0 exempt quote
+  assert.equal(
+    publishQuote(
+      mixedOrderId,
+      1,
+      [
+        { id: mixedView.order_items[0].id, cents: 0, reason: "Negotiated Price" },
+        { id: mixedView.order_items[1].id, cents: 0, reason: "Negotiated Price" },
+      ],
+      "Comped full package",
+    ).ok,
+    true,
+  );
+  const afterQuoteDb = assertPersistedSnapshotValid();
+  const freshAfterQuote = await import("../../src/lib/demoDb.ts?9c07-post-quote-reload");
+  assert.deepEqual(freshAfterQuote.loadDemoDb(), afterQuoteDb);
+
+  // Original request replay still works after legitimate quote edits
+  await switchDemoRole("customer");
+  const replayAfterQuote = await createOrderFromCart(mixedCart, formA, { requestId: mixedReqId });
+  assert.equal(replayAfterQuote.ok, true, replayAfterQuote.error);
+  assert.equal(replayAfterQuote.replayed, true);
+  assert.equal(replayAfterQuote.order.id, mixedOrderId);
+
+  // 9) Backward compatibility: legacy v4 snapshot without checkoutRequests AND 8C snapshot without checkoutRequestId on order.created both load cleanly
+  assert.equal(isPersistedStateValid(historicalRefunds), true);
+  assert.equal(isPersistedLedgerValid(historicalRefunds), true);
+
+  const legacy8cSnapshot = structuredClone(afterQuoteDb);
+  for (const ev of legacy8cSnapshot.audit) {
+    if (ev.action === "order.created") {
+      delete ev.after.checkoutRequestId;
+    }
+  }
+  assert.equal(isPersistedStateValid(legacy8cSnapshot), true);
+  assert.equal(isPersistedLedgerValid(legacy8cSnapshot), true);
+});
+
+test("9C08 checkout builds trusted product_name and product_image from authoritative catalog records", async () => {
+  const { createCheckoutRequestId } = await import("../../src/lib/ordersApi.ts");
+
+  // 1) Spoofing product_name only -> order snapshot & audit use authoritative catalog name and image
+  await switchDemoRole("customer");
+  const cart1 = structuredClone($cart.get());
+  const spoofedNameItem = { ...cart1[0], product_name: "wrong" };
+  const resName = await createOrderFromCart([spoofedNameItem], form, {
+    requestId: createCheckoutRequestId(),
+  });
+  assert.equal(resName.ok, true, resName.error);
+  const orderName = loadDemoDb().orders.find((o) => o.id === resName.order.id);
+  assert.equal(orderName.order_items[0].product_name, "Crown of Eclipse (Apex)");
+  assert.equal(orderName.order_items[0].product_image, "/images/cards/card-1.svg");
+  const auditName = loadDemoDb().audit.find(
+    (ev) => ev.action === "order.created" && ev.orderId === resName.order.id,
+  );
+  assert.equal(auditName.after.lines[0].product_name, "Crown of Eclipse (Apex)");
+  assert.equal(auditName.after.lines[0].product_image, "/images/cards/card-1.svg");
+  assert.equal(JSON.stringify(orderName).includes("wrong"), false);
+  assertPersistedSnapshotValid();
+
+  // 2) Spoofing product_image only -> order snapshot & audit use authoritative catalog image and name
+  await addToCart({ ...cart1[0], quantity: 1 });
+  const cart2 = structuredClone($cart.get());
+  const spoofedImageItem = { ...cart2[0], product_image: "https://evil.example/spoof.png" };
+  const resImage = await createOrderFromCart([spoofedImageItem], form, {
+    requestId: createCheckoutRequestId(),
+  });
+  assert.equal(resImage.ok, true, resImage.error);
+  const orderImage = loadDemoDb().orders.find((o) => o.id === resImage.order.id);
+  assert.equal(orderImage.order_items[0].product_name, "Crown of Eclipse (Apex)");
+  assert.equal(orderImage.order_items[0].product_image, "/images/cards/card-1.svg");
+  const auditImage = loadDemoDb().audit.find(
+    (ev) => ev.action === "order.created" && ev.orderId === resImage.order.id,
+  );
+  assert.equal(auditImage.after.lines[0].product_image, "/images/cards/card-1.svg");
+  assert.equal(JSON.stringify(orderImage).includes("evil.example"), false);
+  assertPersistedSnapshotValid();
+
+  // 3) Even if persisted cart row itself has altered name/image (including zone & quote products), checkout derives trusted catalog snapshot
+  await addToCart({
+    product_id: 18,
+    product_name: "Tampered Zone Name",
+    product_image: "/tampered-zone.svg",
+    zone_name: "Outer Basin",
+    tier_name: "Rank 1–10 Route",
+    addon_name: "",
+    unit_price: 20,
+    is_quote: false,
+    quantity: 1,
+  });
+  await addToCart({
+    product_id: 10,
+    product_name: "Tampered Quote Name",
+    product_image: "/tampered-quote.svg",
+    zone_name: "",
+    tier_name: "Single Scrim Block",
+    addon_name: "",
+    unit_price: 0,
+    is_quote: true,
+    quantity: 1,
+  });
+  const cart3 = structuredClone($cart.get());
+  const resMixed = await createOrderFromCart(cart3, form, {
+    requestId: createCheckoutRequestId(),
+  });
+  assert.equal(resMixed.ok, true, resMixed.error);
+  const orderMixed = loadDemoDb().orders.find((o) => o.id === resMixed.order.id);
+  const zoneLine = orderMixed.order_items.find((i) => i.product_id === 18);
+  const quoteLine = orderMixed.order_items.find((i) => i.product_id === 10);
+  assert.equal(zoneLine.product_name, "Shattered Reach Expedition");
+  assert.equal(zoneLine.product_image, "/images/cards/card-18.svg");
+  assert.equal(quoteLine.product_name, "Team Scrim Strategy Lab");
+  assert.equal(quoteLine.product_image, "/images/cards/card-10.svg");
+  assert.equal(JSON.stringify(orderMixed).includes("Tampered"), false);
+  assertPersistedSnapshotValid();
 });

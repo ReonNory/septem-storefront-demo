@@ -1,0 +1,1446 @@
+{
+  "version": 4,
+  "activeUserId": "demo-admin-001",
+  "simulatePriceChange": false,
+  "profiles": [
+    {
+      "id": "demo-admin-001",
+      "email": "admin@septem.example",
+      "display_name": "Alex (Demo Admin)",
+      "role": "admin",
+      "discord_id": "100000000001",
+      "discord_username": "alex.septem",
+      "avatar_url": "",
+      "created_at": "2026-11-28T16:46:43.779Z"
+    },
+    {
+      "id": "demo-support-002",
+      "email": "support@septem.example",
+      "display_name": "Maya (Demo Support)",
+      "role": "support",
+      "discord_id": "100000000002",
+      "discord_username": "maya.support",
+      "avatar_url": "",
+      "created_at": "2026-12-08T16:46:43.780Z"
+    },
+    {
+      "id": "demo-customer-003",
+      "email": "player@septem.example",
+      "display_name": "Sam (Demo Customer)",
+      "role": "customer",
+      "discord_id": "100000000003",
+      "discord_username": "sam.plays",
+      "avatar_url": "",
+      "created_at": "2026-12-16T16:46:43.780Z"
+    },
+    {
+      "id": "demo-coach-004",
+      "email": "coach@septem.example",
+      "display_name": "Kai (Demo Coach)",
+      "role": "booster",
+      "discord_id": "100000000004",
+      "discord_username": "kai.coach",
+      "avatar_url": "",
+      "created_at": "2026-12-20T16:46:43.780Z"
+    }
+  ],
+  "passwords": {
+    "admin@septem.example": "demo1234",
+    "support@septem.example": "demo1234",
+    "player@septem.example": "demo1234",
+    "coach@septem.example": "demo1234"
+  },
+  "guestCart": [],
+  "carts": {
+    "demo-customer-003": [],
+    "demo-support-002": [],
+    "demo-admin-001": []
+  },
+  "favorites": {
+    "demo-customer-003": [1, 15, 21]
+  },
+  "orders": [
+    {
+      "id": "bde32123-2c1e-4d2d-82a0-4dfc541577f1",
+      "order_no": "SP-20261229-F28F",
+      "user_id": "demo-customer-003",
+      "customer_email": "player@septem.example",
+      "status": "paid",
+      "subtotal": 89,
+      "has_quote_items": false,
+      "character_name": "Sam",
+      "server_region": "EU",
+      "discord_username": "sam",
+      "customer_note": "",
+      "staff_note": "",
+      "created_at": "2026-12-28T16:46:43.810Z",
+      "updated_at": "2026-12-28T16:46:43.813Z",
+      "order_items": [
+        {
+          "id": "21764644-36e9-43c0-a134-6b2fa175bc47",
+          "order_id": "bde32123-2c1e-4d2d-82a0-4dfc541577f1",
+          "product_id": 1,
+          "product_name": "Crown of Eclipse (Apex)",
+          "product_image": "/images/cards/card-1.svg",
+          "tier_name": "Clear Coaching",
+          "addon_name": "",
+          "zone_name": "",
+          "unit_price": 89,
+          "is_quote": false,
+          "price_confirmed": true,
+          "quantity": 1,
+          "created_at": "2026-12-28T16:46:43.810Z"
+        }
+      ]
+    },
+    {
+      "id": "373edae6-8a92-457e-a1f3-81fb81113d3b",
+      "order_no": "SP-20261229-9877",
+      "user_id": "demo-customer-003",
+      "customer_email": "player@septem.example",
+      "status": "paid",
+      "subtotal": 89,
+      "has_quote_items": false,
+      "character_name": "Sam",
+      "server_region": "EU",
+      "discord_username": "sam",
+      "customer_note": "",
+      "staff_note": "",
+      "created_at": "2026-12-28T16:46:43.803Z",
+      "updated_at": "2026-12-28T16:46:43.807Z",
+      "order_items": [
+        {
+          "id": "7b42def2-63c4-4e10-a3b9-a0730e513a51",
+          "order_id": "373edae6-8a92-457e-a1f3-81fb81113d3b",
+          "product_id": 1,
+          "product_name": "Crown of Eclipse (Apex)",
+          "product_image": "/images/cards/card-1.svg",
+          "tier_name": "Clear Coaching",
+          "addon_name": "",
+          "zone_name": "",
+          "unit_price": 89,
+          "is_quote": false,
+          "price_confirmed": true,
+          "quantity": 1,
+          "created_at": "2026-12-28T16:46:43.803Z"
+        }
+      ]
+    },
+    {
+      "id": "a7c0f473-cbd6-4887-82d0-4ca6c907021e",
+      "order_no": "SP-20261229-FD18",
+      "user_id": "demo-customer-003",
+      "customer_email": "player@septem.example",
+      "status": "paid",
+      "subtotal": 89,
+      "has_quote_items": false,
+      "character_name": "Sam",
+      "server_region": "EU",
+      "discord_username": "sam",
+      "customer_note": "",
+      "staff_note": "",
+      "created_at": "2026-12-28T16:46:43.797Z",
+      "updated_at": "2026-12-28T16:46:43.800Z",
+      "order_items": [
+        {
+          "id": "13b511de-82fc-4262-a142-79bb0f4f429d",
+          "order_id": "a7c0f473-cbd6-4887-82d0-4ca6c907021e",
+          "product_id": 1,
+          "product_name": "Crown of Eclipse (Apex)",
+          "product_image": "/images/cards/card-1.svg",
+          "tier_name": "Clear Coaching",
+          "addon_name": "",
+          "zone_name": "",
+          "unit_price": 89,
+          "is_quote": false,
+          "price_confirmed": true,
+          "quantity": 1,
+          "created_at": "2026-12-28T16:46:43.797Z"
+        }
+      ]
+    },
+    {
+      "id": "73a25997-50dd-47b4-b0e9-ad1aecb94e47",
+      "order_no": "SP-20261229-0EF2",
+      "user_id": "demo-customer-003",
+      "customer_email": "player@septem.example",
+      "status": "paid",
+      "subtotal": 89,
+      "has_quote_items": false,
+      "character_name": "Sam",
+      "server_region": "EU",
+      "discord_username": "sam",
+      "customer_note": "",
+      "staff_note": "",
+      "created_at": "2026-12-28T16:46:43.793Z",
+      "updated_at": "2026-12-28T16:46:43.794Z",
+      "order_items": [
+        {
+          "id": "8b3d2747-b786-4a08-a928-f5d248f512f1",
+          "order_id": "73a25997-50dd-47b4-b0e9-ad1aecb94e47",
+          "product_id": 1,
+          "product_name": "Crown of Eclipse (Apex)",
+          "product_image": "/images/cards/card-1.svg",
+          "tier_name": "Clear Coaching",
+          "addon_name": "",
+          "zone_name": "",
+          "unit_price": 89,
+          "is_quote": false,
+          "price_confirmed": true,
+          "quantity": 1,
+          "created_at": "2026-12-28T16:46:43.793Z"
+        }
+      ]
+    },
+    {
+      "id": "49829315-a846-42a0-a4cb-701ed0baf6c2",
+      "order_no": "SP-20261229-B45E",
+      "user_id": "demo-customer-003",
+      "customer_email": "player@septem.example",
+      "status": "paid",
+      "subtotal": 89,
+      "has_quote_items": false,
+      "character_name": "Sam",
+      "server_region": "EU",
+      "discord_username": "sam",
+      "customer_note": "",
+      "staff_note": "",
+      "created_at": "2026-12-28T16:46:43.785Z",
+      "updated_at": "2026-12-28T16:46:43.790Z",
+      "order_items": [
+        {
+          "id": "a848e0e8-3fec-4618-b858-1abf12b9acf1",
+          "order_id": "49829315-a846-42a0-a4cb-701ed0baf6c2",
+          "product_id": 1,
+          "product_name": "Crown of Eclipse (Apex)",
+          "product_image": "/images/cards/card-1.svg",
+          "tier_name": "Clear Coaching",
+          "addon_name": "",
+          "zone_name": "",
+          "unit_price": 89,
+          "is_quote": false,
+          "price_confirmed": true,
+          "quantity": 1,
+          "created_at": "2026-12-28T16:46:43.785Z"
+        }
+      ]
+    },
+    {
+      "id": "demo-order-102",
+      "order_no": "SP-20261224-A102",
+      "user_id": "demo-customer-003",
+      "customer_email": "player@septem.example",
+      "status": "pending",
+      "subtotal": 89,
+      "has_quote_items": true,
+      "character_name": "SableValkyrie",
+      "server_region": "EU — Central",
+      "discord_username": "sam.plays",
+      "customer_note": "Prefer weekend evenings (UTC+1). Open to custom scrim pricing.",
+      "staff_note": "Switch to Support or Admin via the Demo bar to confirm the TBD quote below!",
+      "created_at": "2026-12-28T15:16:43.780Z",
+      "updated_at": "2026-12-28T15:46:43.780Z",
+      "order_items": [
+        {
+          "id": "demo-oi-1",
+          "order_id": "demo-order-102",
+          "product_id": 1,
+          "product_name": "Crown of Eclipse (Apex)",
+          "product_image": "/images/cards/card-1.svg",
+          "tier_name": "Clear Coaching",
+          "addon_name": "",
+          "zone_name": "",
+          "unit_price": 89,
+          "is_quote": false,
+          "price_confirmed": true,
+          "quantity": 1,
+          "created_at": "2026-12-28T15:16:43.780Z"
+        },
+        {
+          "id": "demo-oi-2",
+          "order_id": "demo-order-102",
+          "product_id": 10,
+          "product_name": "Team Scrim Strategy Lab",
+          "product_image": "/images/cards/card-10.svg",
+          "tier_name": "Single Scrim Block",
+          "addon_name": "",
+          "zone_name": "",
+          "unit_price": 0,
+          "is_quote": true,
+          "price_confirmed": false,
+          "quantity": 1,
+          "created_at": "2026-12-28T15:16:43.780Z"
+        }
+      ]
+    },
+    {
+      "id": "demo-order-408",
+      "order_no": "SP-20261222-B408",
+      "user_id": "demo-customer-003",
+      "customer_email": "player@septem.example",
+      "status": "in_progress",
+      "subtotal": 175,
+      "has_quote_items": false,
+      "character_name": "SableValkyrie",
+      "server_region": "EU — Central",
+      "discord_username": "sam.plays",
+      "customer_note": "Starting from scratch to Stage V.",
+      "staff_note": "Stages I–III complete. Stage IV scheduled for tomorrow.",
+      "created_at": "2026-12-26T16:46:43.780Z",
+      "updated_at": "2026-12-28T10:46:43.780Z",
+      "order_items": [
+        {
+          "id": "demo-oi-3",
+          "order_id": "demo-order-408",
+          "product_id": 15,
+          "product_name": "Starforge Relic Path",
+          "product_image": "/images/cards/card-15.svg",
+          "tier_name": "From scratch → Stage V · Sovereign",
+          "addon_name": "",
+          "zone_name": "",
+          "unit_price": 175,
+          "is_quote": false,
+          "price_confirmed": true,
+          "quantity": 1,
+          "created_at": "2026-12-26T16:46:43.780Z"
+        }
+      ]
+    },
+    {
+      "id": "demo-order-915",
+      "order_no": "SP-20261218-C915",
+      "user_id": "demo-customer-003",
+      "customer_email": "player@septem.example",
+      "status": "completed",
+      "subtotal": 149,
+      "has_quote_items": false,
+      "character_name": "SableValkyrie",
+      "server_region": "NA — East",
+      "discord_username": "sam.plays",
+      "customer_note": "Weekend tournament prep.",
+      "staff_note": "All 3 VODs delivered and debrief completed.",
+      "created_at": "2026-12-22T16:46:43.780Z",
+      "updated_at": "2026-12-24T16:46:43.780Z",
+      "order_items": [
+        {
+          "id": "demo-oi-4",
+          "order_id": "demo-order-915",
+          "product_id": 23,
+          "product_name": "Tournament Prep Boot Camp",
+          "product_image": "/images/cards/card-23.svg",
+          "tier_name": "Weekend Intensive",
+          "addon_name": "",
+          "zone_name": "",
+          "unit_price": 149,
+          "is_quote": false,
+          "price_confirmed": true,
+          "quantity": 1,
+          "created_at": "2026-12-22T16:46:43.780Z"
+        }
+      ]
+    }
+  ],
+  "trades": [
+    {
+      "orderId": "bde32123-2c1e-4d2d-82a0-4dfc541577f1",
+      "source": "checkout",
+      "originalStatus": "pending",
+      "fulfillment": "pending",
+      "paymentEvidence": "verified",
+      "quotes": [],
+      "payments": [
+        {
+          "id": "aa1c81b0-5726-4a82-8caf-28ee84a25058",
+          "at": "2026-12-28T16:46:43.811Z",
+          "actor": {
+            "id": "demo-support-002",
+            "name": "Maya (Demo Support)",
+            "role": "support"
+          },
+          "kind": "receipt",
+          "orderId": "bde32123-2c1e-4d2d-82a0-4dfc541577f1",
+          "quoteVersion": 0,
+          "operationId": "pay-op-f830a5d7-5804-48c7-85aa-490ffefb1b32",
+          "cents": 8900,
+          "channel": "Stripe (Demo)",
+          "receivedAt": "2026-12-28T16:46:43.811Z"
+        }
+      ],
+      "paymentCorrections": [],
+      "cancellations": [],
+      "refunds": [
+        {
+          "id": "0fd18a8c-826f-4b20-b3a0-779b6d509a4d",
+          "at": "2026-12-28T16:46:43.811Z",
+          "actor": {
+            "id": "demo-support-002",
+            "name": "Maya (Demo Support)",
+            "role": "support"
+          },
+          "orderId": "bde32123-2c1e-4d2d-82a0-4dfc541577f1",
+          "operationId": "3190301a-575c-458f-9c59-3d01751eb49d",
+          "type": "Full Cancellation Refund",
+          "requestedCents": 8900,
+          "reason": "Historical refund",
+          "agreement": "Agreed with customer",
+          "status": "completed",
+          "decisions": [
+            {
+              "id": "1761b0ab-80c6-4fe0-afaf-72cce2cf19c8",
+              "at": "2026-12-28T16:46:43.813Z",
+              "actor": {
+                "id": "demo-admin-001",
+                "name": "Alex (Demo Admin)",
+                "role": "admin"
+              },
+              "version": 1,
+              "operationId": "554d208f-782b-4a84-858e-b4fb92267061",
+              "decision": "approved",
+              "approvedCents": 8900,
+              "reason": "Historical refund"
+            }
+          ],
+          "executions": [
+            {
+              "id": "270d6bdf-49d9-485f-8088-58f1c74e4cd2",
+              "at": "2026-12-28T16:46:43.813Z",
+              "actor": {
+                "id": "demo-admin-001",
+                "name": "Alex (Demo Admin)",
+                "role": "admin"
+              },
+              "orderId": "bde32123-2c1e-4d2d-82a0-4dfc541577f1",
+              "requestId": "0fd18a8c-826f-4b20-b3a0-779b6d509a4d",
+              "approvalVersion": 1,
+              "operationId": "7162bf4e-3c13-47e3-b2ab-06f1d6da8b2a",
+              "cents": 8900,
+              "channel": "Card (Demo)",
+              "result": "success",
+              "note": "Historical result"
+            }
+          ]
+        }
+      ],
+      "lock": {
+        "id": "8ce34173-8f55-4183-ae53-1bedc4e2a6d4",
+        "at": "2026-12-28T16:46:43.811Z",
+        "actor": {
+          "id": "demo-support-002",
+          "name": "Maya (Demo Support)",
+          "role": "support"
+        },
+        "version": 0,
+        "via": "receipt",
+        "receiptId": "aa1c81b0-5726-4a82-8caf-28ee84a25058"
+      }
+    },
+    {
+      "orderId": "373edae6-8a92-457e-a1f3-81fb81113d3b",
+      "source": "checkout",
+      "originalStatus": "pending",
+      "fulfillment": "pending",
+      "paymentEvidence": "verified",
+      "quotes": [],
+      "payments": [
+        {
+          "id": "d3c22ab9-092e-406e-aad7-50ff797a145d",
+          "at": "2026-12-28T16:46:43.804Z",
+          "actor": {
+            "id": "demo-support-002",
+            "name": "Maya (Demo Support)",
+            "role": "support"
+          },
+          "kind": "receipt",
+          "orderId": "373edae6-8a92-457e-a1f3-81fb81113d3b",
+          "quoteVersion": 0,
+          "operationId": "pay-op-e476a29c-8531-4771-9bac-753bd41621d5",
+          "cents": 8900,
+          "channel": "Stripe (Demo)",
+          "receivedAt": "2026-12-28T16:46:43.804Z"
+        }
+      ],
+      "paymentCorrections": [],
+      "cancellations": [],
+      "refunds": [
+        {
+          "id": "09366e48-2beb-497e-8f01-d53ce4f3f3d0",
+          "at": "2026-12-28T16:46:43.805Z",
+          "actor": {
+            "id": "demo-support-002",
+            "name": "Maya (Demo Support)",
+            "role": "support"
+          },
+          "orderId": "373edae6-8a92-457e-a1f3-81fb81113d3b",
+          "operationId": "7df9e9a3-d88f-4fd5-955a-a133d5756318",
+          "type": "Other",
+          "requestedCents": 8900,
+          "reason": "Historical refund",
+          "agreement": "Agreed with customer",
+          "status": "verification",
+          "decisions": [
+            {
+              "id": "e7707218-942e-4f29-a9a1-135046a0d024",
+              "at": "2026-12-28T16:46:43.807Z",
+              "actor": {
+                "id": "demo-admin-001",
+                "name": "Alex (Demo Admin)",
+                "role": "admin"
+              },
+              "version": 1,
+              "operationId": "0675502d-b857-4988-82cc-76c346b3016b",
+              "decision": "approved",
+              "approvedCents": 8900,
+              "reason": "Historical refund"
+            }
+          ],
+          "executions": [
+            {
+              "id": "362126b8-8985-48d0-8f19-a6a1abd8a438",
+              "at": "2026-12-28T16:46:43.807Z",
+              "actor": {
+                "id": "demo-admin-001",
+                "name": "Alex (Demo Admin)",
+                "role": "admin"
+              },
+              "orderId": "373edae6-8a92-457e-a1f3-81fb81113d3b",
+              "requestId": "09366e48-2beb-497e-8f01-d53ce4f3f3d0",
+              "approvalVersion": 1,
+              "operationId": "ebd644bc-c756-4890-8678-f56a7b2e5828",
+              "cents": 8900,
+              "channel": "Card (Demo)",
+              "result": "unknown",
+              "note": "Historical result"
+            }
+          ]
+        }
+      ],
+      "lock": {
+        "id": "5bdabd38-a40b-4195-a603-89348322b6f6",
+        "at": "2026-12-28T16:46:43.804Z",
+        "actor": {
+          "id": "demo-support-002",
+          "name": "Maya (Demo Support)",
+          "role": "support"
+        },
+        "version": 0,
+        "via": "receipt",
+        "receiptId": "d3c22ab9-092e-406e-aad7-50ff797a145d"
+      }
+    },
+    {
+      "orderId": "a7c0f473-cbd6-4887-82d0-4ca6c907021e",
+      "source": "checkout",
+      "originalStatus": "pending",
+      "fulfillment": "pending",
+      "paymentEvidence": "verified",
+      "quotes": [],
+      "payments": [
+        {
+          "id": "9020d556-212d-4105-873f-d5e527260c71",
+          "at": "2026-12-28T16:46:43.798Z",
+          "actor": {
+            "id": "demo-support-002",
+            "name": "Maya (Demo Support)",
+            "role": "support"
+          },
+          "kind": "receipt",
+          "orderId": "a7c0f473-cbd6-4887-82d0-4ca6c907021e",
+          "quoteVersion": 0,
+          "operationId": "pay-op-e95adf46-125d-4f9b-8e4e-93e92c2eb663",
+          "cents": 8900,
+          "channel": "Stripe (Demo)",
+          "receivedAt": "2026-12-28T16:46:43.798Z"
+        }
+      ],
+      "paymentCorrections": [],
+      "cancellations": [],
+      "refunds": [
+        {
+          "id": "a0342460-2679-4dae-a8f0-d56b6ddcb33c",
+          "at": "2026-12-28T16:46:43.798Z",
+          "actor": {
+            "id": "demo-support-002",
+            "name": "Maya (Demo Support)",
+            "role": "support"
+          },
+          "orderId": "a7c0f473-cbd6-4887-82d0-4ca6c907021e",
+          "operationId": "9e442021-eee3-4781-893d-dfd30097f204",
+          "type": "Full Cancellation Refund",
+          "requestedCents": 8900,
+          "reason": "Historical refund",
+          "agreement": "Agreed with customer",
+          "status": "approved",
+          "decisions": [
+            {
+              "id": "6448fc75-9ce0-4077-9813-378156358ecd",
+              "at": "2026-12-28T16:46:43.800Z",
+              "actor": {
+                "id": "demo-admin-001",
+                "name": "Alex (Demo Admin)",
+                "role": "admin"
+              },
+              "version": 1,
+              "operationId": "9b68f7b3-b263-4aa9-ae3f-f281462710f9",
+              "decision": "approved",
+              "approvedCents": 8900,
+              "reason": "Historical refund"
+            }
+          ],
+          "executions": []
+        }
+      ],
+      "lock": {
+        "id": "fe72e9f6-a9ee-4f26-bfcf-090a0dc0745a",
+        "at": "2026-12-28T16:46:43.798Z",
+        "actor": {
+          "id": "demo-support-002",
+          "name": "Maya (Demo Support)",
+          "role": "support"
+        },
+        "version": 0,
+        "via": "receipt",
+        "receiptId": "9020d556-212d-4105-873f-d5e527260c71"
+      }
+    },
+    {
+      "orderId": "73a25997-50dd-47b4-b0e9-ad1aecb94e47",
+      "source": "checkout",
+      "originalStatus": "pending",
+      "fulfillment": "pending",
+      "paymentEvidence": "verified",
+      "quotes": [],
+      "payments": [
+        {
+          "id": "0e0679a5-313e-45d9-ae81-6b651f556f22",
+          "at": "2026-12-28T16:46:43.793Z",
+          "actor": {
+            "id": "demo-support-002",
+            "name": "Maya (Demo Support)",
+            "role": "support"
+          },
+          "kind": "receipt",
+          "orderId": "73a25997-50dd-47b4-b0e9-ad1aecb94e47",
+          "quoteVersion": 0,
+          "operationId": "pay-op-f4dece4e-e43c-499b-b040-81a529f9d3c6",
+          "cents": 8900,
+          "channel": "Stripe (Demo)",
+          "receivedAt": "2026-12-28T16:46:43.793Z"
+        }
+      ],
+      "paymentCorrections": [],
+      "cancellations": [],
+      "refunds": [
+        {
+          "id": "97e87f62-07e5-4fdc-886b-047d50ea01a4",
+          "at": "2026-12-28T16:46:43.794Z",
+          "actor": {
+            "id": "demo-support-002",
+            "name": "Maya (Demo Support)",
+            "role": "support"
+          },
+          "orderId": "73a25997-50dd-47b4-b0e9-ad1aecb94e47",
+          "operationId": "496dc02c-584d-4f6f-8cdb-f466fc88b8f9",
+          "type": "Full Cancellation Refund",
+          "requestedCents": 8900,
+          "reason": "Historical refund",
+          "agreement": "Agreed with customer",
+          "status": "review",
+          "decisions": [],
+          "executions": []
+        }
+      ],
+      "lock": {
+        "id": "696c5cb4-4a54-48a5-8978-6ad1a1b9e358",
+        "at": "2026-12-28T16:46:43.793Z",
+        "actor": {
+          "id": "demo-support-002",
+          "name": "Maya (Demo Support)",
+          "role": "support"
+        },
+        "version": 0,
+        "via": "receipt",
+        "receiptId": "0e0679a5-313e-45d9-ae81-6b651f556f22"
+      }
+    },
+    {
+      "orderId": "49829315-a846-42a0-a4cb-701ed0baf6c2",
+      "source": "checkout",
+      "originalStatus": "pending",
+      "fulfillment": "pending",
+      "paymentEvidence": "verified",
+      "quotes": [],
+      "payments": [
+        {
+          "id": "98cb5610-8daa-4ca3-8b28-30cb10359951",
+          "at": "2026-12-28T16:46:43.786Z",
+          "actor": {
+            "id": "demo-support-002",
+            "name": "Maya (Demo Support)",
+            "role": "support"
+          },
+          "kind": "receipt",
+          "orderId": "49829315-a846-42a0-a4cb-701ed0baf6c2",
+          "quoteVersion": 0,
+          "operationId": "pay-op-2b0fc52d-379b-41f8-ad45-9fd5bfbbbb89",
+          "cents": 8900,
+          "channel": "Stripe (Demo)",
+          "receivedAt": "2026-12-28T16:46:43.786Z"
+        }
+      ],
+      "paymentCorrections": [],
+      "cancellations": [],
+      "refunds": [
+        {
+          "id": "42c3ded8-6938-4aa2-8bc3-f147f82b14ec",
+          "at": "2026-12-28T16:46:43.788Z",
+          "actor": {
+            "id": "demo-support-002",
+            "name": "Maya (Demo Support)",
+            "role": "support"
+          },
+          "orderId": "49829315-a846-42a0-a4cb-701ed0baf6c2",
+          "operationId": "2e30a6f0-c2c6-4462-8991-17c7ce4776bc",
+          "type": "Full Cancellation Refund",
+          "requestedCents": 8900,
+          "reason": "Historical refund",
+          "agreement": "Agreed with customer",
+          "status": "rejected",
+          "decisions": [
+            {
+              "id": "830402e2-a05e-4b1e-a8a6-44a37dcc79a1",
+              "at": "2026-12-28T16:46:43.790Z",
+              "actor": {
+                "id": "demo-admin-001",
+                "name": "Alex (Demo Admin)",
+                "role": "admin"
+              },
+              "version": 1,
+              "operationId": "8cea1a05-000b-41ac-bef8-163c7f7bc572",
+              "decision": "rejected",
+              "approvedCents": null,
+              "reason": "Historical refund"
+            }
+          ],
+          "executions": []
+        }
+      ],
+      "lock": {
+        "id": "e106e087-1fe1-4590-8ab0-5a130b94e57a",
+        "at": "2026-12-28T16:46:43.786Z",
+        "actor": {
+          "id": "demo-support-002",
+          "name": "Maya (Demo Support)",
+          "role": "support"
+        },
+        "version": 0,
+        "via": "receipt",
+        "receiptId": "98cb5610-8daa-4ca3-8b28-30cb10359951"
+      }
+    },
+    {
+      "orderId": "demo-order-102",
+      "source": "sample",
+      "originalStatus": "pending",
+      "fulfillment": "pending",
+      "paymentEvidence": "verified",
+      "quotes": [],
+      "payments": [],
+      "paymentCorrections": [],
+      "cancellations": [],
+      "refunds": []
+    },
+    {
+      "orderId": "demo-order-408",
+      "source": "sample",
+      "originalStatus": "in_progress",
+      "fulfillment": "in_progress",
+      "paymentEvidence": "unverified",
+      "quotes": [],
+      "payments": [],
+      "paymentCorrections": [],
+      "cancellations": [],
+      "refunds": []
+    },
+    {
+      "orderId": "demo-order-915",
+      "source": "sample",
+      "originalStatus": "completed",
+      "fulfillment": "completed",
+      "paymentEvidence": "unverified",
+      "quotes": [],
+      "payments": [],
+      "paymentCorrections": [],
+      "cancellations": [],
+      "refunds": []
+    }
+  ],
+  "audit": [
+    {
+      "action": "order.created",
+      "orderId": "49829315-a846-42a0-a4cb-701ed0baf6c2",
+      "subjectId": "SP-20261229-B45E",
+      "before": null,
+      "after": {
+        "status": "pending",
+        "lines": [
+          {
+            "id": "a848e0e8-3fec-4618-b858-1abf12b9acf1",
+            "order_id": "49829315-a846-42a0-a4cb-701ed0baf6c2",
+            "product_id": 1,
+            "product_name": "Crown of Eclipse (Apex)",
+            "product_image": "/images/cards/card-1.svg",
+            "tier_name": "Clear Coaching",
+            "addon_name": "",
+            "zone_name": "",
+            "is_quote": false,
+            "price_confirmed": true,
+            "quantity": 1,
+            "created_at": "2026-12-28T16:46:43.785Z",
+            "cents": 8900
+          }
+        ]
+      },
+      "reason": "",
+      "internalNote": "",
+      "id": "42c1fce5-f616-4b0a-8788-4d2e78d4a9ac",
+      "at": "2026-12-28T16:46:43.785Z",
+      "actor": {
+        "id": "demo-customer-003",
+        "name": "Sam (Demo Customer)",
+        "role": "customer"
+      }
+    },
+    {
+      "action": "payment.recorded",
+      "orderId": "49829315-a846-42a0-a4cb-701ed0baf6c2",
+      "subjectId": "98cb5610-8daa-4ca3-8b28-30cb10359951",
+      "before": {
+        "status": "pending",
+        "payment": "unpaid",
+        "paidCents": 0,
+        "locked": false
+      },
+      "after": {
+        "status": "paid",
+        "payment": "paid",
+        "paidCents": 8900,
+        "remainingCents": 0,
+        "quoteVersion": 0,
+        "operationId": "pay-op-2b0fc52d-379b-41f8-ad45-9fd5bfbbbb89",
+        "cents": 8900,
+        "channel": "Stripe (Demo)",
+        "reference": "",
+        "lock": {
+          "id": "e106e087-1fe1-4590-8ab0-5a130b94e57a",
+          "at": "2026-12-28T16:46:43.786Z",
+          "actor": {
+            "id": "demo-support-002",
+            "name": "Maya (Demo Support)",
+            "role": "support"
+          },
+          "version": 0,
+          "via": "receipt",
+          "receiptId": "98cb5610-8daa-4ca3-8b28-30cb10359951"
+        }
+      },
+      "reason": "",
+      "internalNote": "",
+      "id": "494ccc4b-1efa-457e-b8c8-683ab8bf9448",
+      "at": "2026-12-28T16:46:43.786Z",
+      "actor": {
+        "id": "demo-support-002",
+        "name": "Maya (Demo Support)",
+        "role": "support"
+      }
+    },
+    {
+      "action": "refund.requested",
+      "orderId": "49829315-a846-42a0-a4cb-701ed0baf6c2",
+      "subjectId": "42c3ded8-6938-4aa2-8bc3-f147f82b14ec",
+      "before": {
+        "paidCents": 8900,
+        "refundedCents": 0
+      },
+      "after": {
+        "operationId": "2e30a6f0-c2c6-4462-8991-17c7ce4776bc",
+        "type": "Full Cancellation Refund",
+        "requestedCents": 8900,
+        "status": "review"
+      },
+      "reason": "Historical refund",
+      "internalNote": "Agreed with customer",
+      "id": "a9f04525-2c56-4e24-8a8d-c2ac0b058485",
+      "at": "2026-12-28T16:46:43.789Z",
+      "actor": {
+        "id": "demo-support-002",
+        "name": "Maya (Demo Support)",
+        "role": "support"
+      }
+    },
+    {
+      "action": "refund.rejected",
+      "orderId": "49829315-a846-42a0-a4cb-701ed0baf6c2",
+      "subjectId": "42c3ded8-6938-4aa2-8bc3-f147f82b14ec",
+      "before": {
+        "status": "review",
+        "requestedCents": 8900
+      },
+      "after": {
+        "operationId": "8cea1a05-000b-41ac-bef8-163c7f7bc572",
+        "decisionVersion": 1,
+        "status": "rejected"
+      },
+      "reason": "Historical refund",
+      "internalNote": "",
+      "id": "b10d7e84-cde7-4fc6-be05-12fe929b5b53",
+      "at": "2026-12-28T16:46:43.790Z",
+      "actor": {
+        "id": "demo-admin-001",
+        "name": "Alex (Demo Admin)",
+        "role": "admin"
+      }
+    },
+    {
+      "action": "order.created",
+      "orderId": "73a25997-50dd-47b4-b0e9-ad1aecb94e47",
+      "subjectId": "SP-20261229-0EF2",
+      "before": null,
+      "after": {
+        "status": "pending",
+        "lines": [
+          {
+            "id": "8b3d2747-b786-4a08-a928-f5d248f512f1",
+            "order_id": "73a25997-50dd-47b4-b0e9-ad1aecb94e47",
+            "product_id": 1,
+            "product_name": "Crown of Eclipse (Apex)",
+            "product_image": "/images/cards/card-1.svg",
+            "tier_name": "Clear Coaching",
+            "addon_name": "",
+            "zone_name": "",
+            "is_quote": false,
+            "price_confirmed": true,
+            "quantity": 1,
+            "created_at": "2026-12-28T16:46:43.793Z",
+            "cents": 8900
+          }
+        ]
+      },
+      "reason": "",
+      "internalNote": "",
+      "id": "2f3f2b90-6b4d-4959-b3e3-78f80ea4afd5",
+      "at": "2026-12-28T16:46:43.793Z",
+      "actor": {
+        "id": "demo-customer-003",
+        "name": "Sam (Demo Customer)",
+        "role": "customer"
+      }
+    },
+    {
+      "action": "payment.recorded",
+      "orderId": "73a25997-50dd-47b4-b0e9-ad1aecb94e47",
+      "subjectId": "0e0679a5-313e-45d9-ae81-6b651f556f22",
+      "before": {
+        "status": "pending",
+        "payment": "unpaid",
+        "paidCents": 0,
+        "locked": false
+      },
+      "after": {
+        "status": "paid",
+        "payment": "paid",
+        "paidCents": 8900,
+        "remainingCents": 0,
+        "quoteVersion": 0,
+        "operationId": "pay-op-f4dece4e-e43c-499b-b040-81a529f9d3c6",
+        "cents": 8900,
+        "channel": "Stripe (Demo)",
+        "reference": "",
+        "lock": {
+          "id": "696c5cb4-4a54-48a5-8978-6ad1a1b9e358",
+          "at": "2026-12-28T16:46:43.793Z",
+          "actor": {
+            "id": "demo-support-002",
+            "name": "Maya (Demo Support)",
+            "role": "support"
+          },
+          "version": 0,
+          "via": "receipt",
+          "receiptId": "0e0679a5-313e-45d9-ae81-6b651f556f22"
+        }
+      },
+      "reason": "",
+      "internalNote": "",
+      "id": "ce4e5892-e619-4c5c-a83e-79801fc27737",
+      "at": "2026-12-28T16:46:43.793Z",
+      "actor": {
+        "id": "demo-support-002",
+        "name": "Maya (Demo Support)",
+        "role": "support"
+      }
+    },
+    {
+      "action": "refund.requested",
+      "orderId": "73a25997-50dd-47b4-b0e9-ad1aecb94e47",
+      "subjectId": "97e87f62-07e5-4fdc-886b-047d50ea01a4",
+      "before": {
+        "paidCents": 8900,
+        "refundedCents": 0
+      },
+      "after": {
+        "operationId": "496dc02c-584d-4f6f-8cdb-f466fc88b8f9",
+        "type": "Full Cancellation Refund",
+        "requestedCents": 8900,
+        "status": "review"
+      },
+      "reason": "Historical refund",
+      "internalNote": "Agreed with customer",
+      "id": "e42cf6a5-900f-4211-b514-4473205a60c4",
+      "at": "2026-12-28T16:46:43.794Z",
+      "actor": {
+        "id": "demo-support-002",
+        "name": "Maya (Demo Support)",
+        "role": "support"
+      }
+    },
+    {
+      "action": "order.created",
+      "orderId": "a7c0f473-cbd6-4887-82d0-4ca6c907021e",
+      "subjectId": "SP-20261229-FD18",
+      "before": null,
+      "after": {
+        "status": "pending",
+        "lines": [
+          {
+            "id": "13b511de-82fc-4262-a142-79bb0f4f429d",
+            "order_id": "a7c0f473-cbd6-4887-82d0-4ca6c907021e",
+            "product_id": 1,
+            "product_name": "Crown of Eclipse (Apex)",
+            "product_image": "/images/cards/card-1.svg",
+            "tier_name": "Clear Coaching",
+            "addon_name": "",
+            "zone_name": "",
+            "is_quote": false,
+            "price_confirmed": true,
+            "quantity": 1,
+            "created_at": "2026-12-28T16:46:43.797Z",
+            "cents": 8900
+          }
+        ]
+      },
+      "reason": "",
+      "internalNote": "",
+      "id": "ac197fad-b23f-40e0-bc42-9ab6658c3121",
+      "at": "2026-12-28T16:46:43.797Z",
+      "actor": {
+        "id": "demo-customer-003",
+        "name": "Sam (Demo Customer)",
+        "role": "customer"
+      }
+    },
+    {
+      "action": "payment.recorded",
+      "orderId": "a7c0f473-cbd6-4887-82d0-4ca6c907021e",
+      "subjectId": "9020d556-212d-4105-873f-d5e527260c71",
+      "before": {
+        "status": "pending",
+        "payment": "unpaid",
+        "paidCents": 0,
+        "locked": false
+      },
+      "after": {
+        "status": "paid",
+        "payment": "paid",
+        "paidCents": 8900,
+        "remainingCents": 0,
+        "quoteVersion": 0,
+        "operationId": "pay-op-e95adf46-125d-4f9b-8e4e-93e92c2eb663",
+        "cents": 8900,
+        "channel": "Stripe (Demo)",
+        "reference": "",
+        "lock": {
+          "id": "fe72e9f6-a9ee-4f26-bfcf-090a0dc0745a",
+          "at": "2026-12-28T16:46:43.798Z",
+          "actor": {
+            "id": "demo-support-002",
+            "name": "Maya (Demo Support)",
+            "role": "support"
+          },
+          "version": 0,
+          "via": "receipt",
+          "receiptId": "9020d556-212d-4105-873f-d5e527260c71"
+        }
+      },
+      "reason": "",
+      "internalNote": "",
+      "id": "29da0589-0907-4f5f-9e33-b4e5b6bfaeca",
+      "at": "2026-12-28T16:46:43.798Z",
+      "actor": {
+        "id": "demo-support-002",
+        "name": "Maya (Demo Support)",
+        "role": "support"
+      }
+    },
+    {
+      "action": "refund.requested",
+      "orderId": "a7c0f473-cbd6-4887-82d0-4ca6c907021e",
+      "subjectId": "a0342460-2679-4dae-a8f0-d56b6ddcb33c",
+      "before": {
+        "paidCents": 8900,
+        "refundedCents": 0
+      },
+      "after": {
+        "operationId": "9e442021-eee3-4781-893d-dfd30097f204",
+        "type": "Full Cancellation Refund",
+        "requestedCents": 8900,
+        "status": "review"
+      },
+      "reason": "Historical refund",
+      "internalNote": "Agreed with customer",
+      "id": "4399bb1f-bc34-487e-acc1-10b2746888f1",
+      "at": "2026-12-28T16:46:43.798Z",
+      "actor": {
+        "id": "demo-support-002",
+        "name": "Maya (Demo Support)",
+        "role": "support"
+      }
+    },
+    {
+      "action": "refund.approved",
+      "orderId": "a7c0f473-cbd6-4887-82d0-4ca6c907021e",
+      "subjectId": "a0342460-2679-4dae-a8f0-d56b6ddcb33c",
+      "before": {
+        "status": "review",
+        "requestedCents": 8900
+      },
+      "after": {
+        "operationId": "9b68f7b3-b263-4aa9-ae3f-f281462710f9",
+        "decisionVersion": 1,
+        "requestedCents": 8900,
+        "approvedCents": 8900,
+        "adjusted": false,
+        "status": "approved"
+      },
+      "reason": "Historical refund",
+      "internalNote": "",
+      "id": "3e770e1c-da24-4ab5-9e80-499b6b30cccf",
+      "at": "2026-12-28T16:46:43.800Z",
+      "actor": {
+        "id": "demo-admin-001",
+        "name": "Alex (Demo Admin)",
+        "role": "admin"
+      }
+    },
+    {
+      "action": "order.created",
+      "orderId": "373edae6-8a92-457e-a1f3-81fb81113d3b",
+      "subjectId": "SP-20261229-9877",
+      "before": null,
+      "after": {
+        "status": "pending",
+        "lines": [
+          {
+            "id": "7b42def2-63c4-4e10-a3b9-a0730e513a51",
+            "order_id": "373edae6-8a92-457e-a1f3-81fb81113d3b",
+            "product_id": 1,
+            "product_name": "Crown of Eclipse (Apex)",
+            "product_image": "/images/cards/card-1.svg",
+            "tier_name": "Clear Coaching",
+            "addon_name": "",
+            "zone_name": "",
+            "is_quote": false,
+            "price_confirmed": true,
+            "quantity": 1,
+            "created_at": "2026-12-28T16:46:43.803Z",
+            "cents": 8900
+          }
+        ]
+      },
+      "reason": "",
+      "internalNote": "",
+      "id": "98e12d2b-824f-4392-b8c7-222550824497",
+      "at": "2026-12-28T16:46:43.803Z",
+      "actor": {
+        "id": "demo-customer-003",
+        "name": "Sam (Demo Customer)",
+        "role": "customer"
+      }
+    },
+    {
+      "action": "payment.recorded",
+      "orderId": "373edae6-8a92-457e-a1f3-81fb81113d3b",
+      "subjectId": "d3c22ab9-092e-406e-aad7-50ff797a145d",
+      "before": {
+        "status": "pending",
+        "payment": "unpaid",
+        "paidCents": 0,
+        "locked": false
+      },
+      "after": {
+        "status": "paid",
+        "payment": "paid",
+        "paidCents": 8900,
+        "remainingCents": 0,
+        "quoteVersion": 0,
+        "operationId": "pay-op-e476a29c-8531-4771-9bac-753bd41621d5",
+        "cents": 8900,
+        "channel": "Stripe (Demo)",
+        "reference": "",
+        "lock": {
+          "id": "5bdabd38-a40b-4195-a603-89348322b6f6",
+          "at": "2026-12-28T16:46:43.804Z",
+          "actor": {
+            "id": "demo-support-002",
+            "name": "Maya (Demo Support)",
+            "role": "support"
+          },
+          "version": 0,
+          "via": "receipt",
+          "receiptId": "d3c22ab9-092e-406e-aad7-50ff797a145d"
+        }
+      },
+      "reason": "",
+      "internalNote": "",
+      "id": "e4d10e9d-dc4b-4448-8fe2-f514942fd82e",
+      "at": "2026-12-28T16:46:43.804Z",
+      "actor": {
+        "id": "demo-support-002",
+        "name": "Maya (Demo Support)",
+        "role": "support"
+      }
+    },
+    {
+      "action": "refund.requested",
+      "orderId": "373edae6-8a92-457e-a1f3-81fb81113d3b",
+      "subjectId": "09366e48-2beb-497e-8f01-d53ce4f3f3d0",
+      "before": {
+        "paidCents": 8900,
+        "refundedCents": 0
+      },
+      "after": {
+        "operationId": "7df9e9a3-d88f-4fd5-955a-a133d5756318",
+        "type": "Other",
+        "requestedCents": 8900,
+        "status": "review"
+      },
+      "reason": "Historical refund",
+      "internalNote": "Agreed with customer",
+      "id": "f067034e-5c66-4e6e-91e4-48fa22498dcb",
+      "at": "2026-12-28T16:46:43.805Z",
+      "actor": {
+        "id": "demo-support-002",
+        "name": "Maya (Demo Support)",
+        "role": "support"
+      }
+    },
+    {
+      "action": "refund.approved",
+      "orderId": "373edae6-8a92-457e-a1f3-81fb81113d3b",
+      "subjectId": "09366e48-2beb-497e-8f01-d53ce4f3f3d0",
+      "before": {
+        "status": "review",
+        "requestedCents": 8900
+      },
+      "after": {
+        "operationId": "0675502d-b857-4988-82cc-76c346b3016b",
+        "decisionVersion": 1,
+        "requestedCents": 8900,
+        "approvedCents": 8900,
+        "adjusted": false,
+        "status": "approved"
+      },
+      "reason": "Historical refund",
+      "internalNote": "",
+      "id": "2ae5728c-3abb-4014-95ce-48212792771f",
+      "at": "2026-12-28T16:46:43.807Z",
+      "actor": {
+        "id": "demo-admin-001",
+        "name": "Alex (Demo Admin)",
+        "role": "admin"
+      }
+    },
+    {
+      "action": "refund.executed",
+      "orderId": "373edae6-8a92-457e-a1f3-81fb81113d3b",
+      "subjectId": "362126b8-8985-48d0-8f19-a6a1abd8a438",
+      "before": {
+        "status": "approved",
+        "refundedCents": 0
+      },
+      "after": {
+        "operationId": "ebd644bc-c756-4890-8678-f56a7b2e5828",
+        "requestId": "09366e48-2beb-497e-8f01-d53ce4f3f3d0",
+        "approvalVersion": 1,
+        "cents": 8900,
+        "channel": "Card (Demo)",
+        "result": "unknown",
+        "status": "verification",
+        "refundedCents": 0
+      },
+      "reason": "",
+      "internalNote": "Historical result",
+      "id": "3e2c880d-02c6-42dc-98f1-2ee5eee8555a",
+      "at": "2026-12-28T16:46:43.807Z",
+      "actor": {
+        "id": "demo-admin-001",
+        "name": "Alex (Demo Admin)",
+        "role": "admin"
+      }
+    },
+    {
+      "action": "order.created",
+      "orderId": "bde32123-2c1e-4d2d-82a0-4dfc541577f1",
+      "subjectId": "SP-20261229-F28F",
+      "before": null,
+      "after": {
+        "status": "pending",
+        "lines": [
+          {
+            "id": "21764644-36e9-43c0-a134-6b2fa175bc47",
+            "order_id": "bde32123-2c1e-4d2d-82a0-4dfc541577f1",
+            "product_id": 1,
+            "product_name": "Crown of Eclipse (Apex)",
+            "product_image": "/images/cards/card-1.svg",
+            "tier_name": "Clear Coaching",
+            "addon_name": "",
+            "zone_name": "",
+            "is_quote": false,
+            "price_confirmed": true,
+            "quantity": 1,
+            "created_at": "2026-12-28T16:46:43.810Z",
+            "cents": 8900
+          }
+        ]
+      },
+      "reason": "",
+      "internalNote": "",
+      "id": "08c2b087-113b-4dfb-86b7-0bba3deb2ead",
+      "at": "2026-12-28T16:46:43.810Z",
+      "actor": {
+        "id": "demo-customer-003",
+        "name": "Sam (Demo Customer)",
+        "role": "customer"
+      }
+    },
+    {
+      "action": "payment.recorded",
+      "orderId": "bde32123-2c1e-4d2d-82a0-4dfc541577f1",
+      "subjectId": "aa1c81b0-5726-4a82-8caf-28ee84a25058",
+      "before": {
+        "status": "pending",
+        "payment": "unpaid",
+        "paidCents": 0,
+        "locked": false
+      },
+      "after": {
+        "status": "paid",
+        "payment": "paid",
+        "paidCents": 8900,
+        "remainingCents": 0,
+        "quoteVersion": 0,
+        "operationId": "pay-op-f830a5d7-5804-48c7-85aa-490ffefb1b32",
+        "cents": 8900,
+        "channel": "Stripe (Demo)",
+        "reference": "",
+        "lock": {
+          "id": "8ce34173-8f55-4183-ae53-1bedc4e2a6d4",
+          "at": "2026-12-28T16:46:43.811Z",
+          "actor": {
+            "id": "demo-support-002",
+            "name": "Maya (Demo Support)",
+            "role": "support"
+          },
+          "version": 0,
+          "via": "receipt",
+          "receiptId": "aa1c81b0-5726-4a82-8caf-28ee84a25058"
+        }
+      },
+      "reason": "",
+      "internalNote": "",
+      "id": "004019f7-3c89-40a6-9fee-18b10bb8f4bf",
+      "at": "2026-12-28T16:46:43.811Z",
+      "actor": {
+        "id": "demo-support-002",
+        "name": "Maya (Demo Support)",
+        "role": "support"
+      }
+    },
+    {
+      "action": "refund.requested",
+      "orderId": "bde32123-2c1e-4d2d-82a0-4dfc541577f1",
+      "subjectId": "0fd18a8c-826f-4b20-b3a0-779b6d509a4d",
+      "before": {
+        "paidCents": 8900,
+        "refundedCents": 0
+      },
+      "after": {
+        "operationId": "3190301a-575c-458f-9c59-3d01751eb49d",
+        "type": "Full Cancellation Refund",
+        "requestedCents": 8900,
+        "status": "review"
+      },
+      "reason": "Historical refund",
+      "internalNote": "Agreed with customer",
+      "id": "8110c629-3d21-4885-b64f-65907f131bb7",
+      "at": "2026-12-28T16:46:43.811Z",
+      "actor": {
+        "id": "demo-support-002",
+        "name": "Maya (Demo Support)",
+        "role": "support"
+      }
+    },
+    {
+      "action": "refund.approved",
+      "orderId": "bde32123-2c1e-4d2d-82a0-4dfc541577f1",
+      "subjectId": "0fd18a8c-826f-4b20-b3a0-779b6d509a4d",
+      "before": {
+        "status": "review",
+        "requestedCents": 8900
+      },
+      "after": {
+        "operationId": "554d208f-782b-4a84-858e-b4fb92267061",
+        "decisionVersion": 1,
+        "requestedCents": 8900,
+        "approvedCents": 8900,
+        "adjusted": false,
+        "status": "approved"
+      },
+      "reason": "Historical refund",
+      "internalNote": "",
+      "id": "dd4c38f3-069e-41db-aff6-ca9724542b5b",
+      "at": "2026-12-28T16:46:43.813Z",
+      "actor": {
+        "id": "demo-admin-001",
+        "name": "Alex (Demo Admin)",
+        "role": "admin"
+      }
+    },
+    {
+      "action": "refund.executed",
+      "orderId": "bde32123-2c1e-4d2d-82a0-4dfc541577f1",
+      "subjectId": "270d6bdf-49d9-485f-8088-58f1c74e4cd2",
+      "before": {
+        "status": "approved",
+        "refundedCents": 0
+      },
+      "after": {
+        "operationId": "7162bf4e-3c13-47e3-b2ab-06f1d6da8b2a",
+        "requestId": "0fd18a8c-826f-4b20-b3a0-779b6d509a4d",
+        "approvalVersion": 1,
+        "cents": 8900,
+        "channel": "Card (Demo)",
+        "result": "success",
+        "status": "completed",
+        "refundedCents": 8900
+      },
+      "reason": "",
+      "internalNote": "Historical result",
+      "id": "114ab2e3-b215-4674-a17e-a315c749fc0c",
+      "at": "2026-12-28T16:46:43.813Z",
+      "actor": {
+        "id": "demo-admin-001",
+        "name": "Alex (Demo Admin)",
+        "role": "admin"
+      }
+    }
+  ]
+}

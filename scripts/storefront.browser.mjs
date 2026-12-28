@@ -2063,3 +2063,276 @@ test("8E UI renders Time not recorded without Invalid Date, avoids duplicate com
   );
   assert.equal(overflowAfter, false, "No horizontal overflow on completed B408 at 390px");
 });
+
+test("9C03 old v4 refunds retain review, revocation and verification actions after reload", async (t) => {
+  const { default: db } = await import("./tests/refunds-v4-fddcae8.json", {
+    with: { type: "json" },
+  });
+  const { p } = await session(t, 1280, 900);
+  await p.addInitScript((data) => {
+    if (!localStorage.getItem("septem_demo_db_v1"))
+      localStorage.setItem("septem_demo_db_v1", JSON.stringify(data));
+  }, db);
+  await p.goto("/staff/orders");
+  for (const status of ["review", "approved", "verification"]) {
+    const trade = db.trades.find((row) => row.refunds[0]?.status === status);
+    const number = db.orders.find((o) => o.id === trade.orderId).order_no;
+    await p.locator("summary").filter({ hasText: number }).click();
+    const region = p.getByRole("region", { name: `Refunds for ${number}` });
+    const button = (name) => region.getByRole("button", { name, exact: true });
+    if (status === "verification") {
+      await region.getByLabel("Verification note (required)").fill("Confirmed historical refund");
+      await button("Confirm Refund Succeeded").click();
+      await region
+        .getByText(/Net paid:/)
+        .filter({ hasText: "$0.00" })
+        .waitFor();
+      await p.reload();
+      assert.equal(
+        await p.evaluate(
+          (id) =>
+            JSON.parse(localStorage.getItem("septem_demo_db_v1")).trades.find(
+              (row) => row.orderId === id,
+            ).refunds[0].status,
+          trade.orderId,
+        ),
+        "completed",
+      );
+    } else {
+      await region.getByText(/This request no longer matches/).waitFor();
+      assert.ok(
+        await button(
+          status === "review" ? "Approve Refund" : "Record Refund Execution",
+        ).isDisabled(),
+      );
+      assert.ok(
+        await button(status === "review" ? "Reject Request" : "Revoke Approval").isEnabled(),
+      );
+    }
+  }
+});
+
+test("9C04-05 UI blocks completion and cancellation close during active scope reduction refund while allowing halt, verify, revoke, and reject", async (t) => {
+  const { p, role } = await session(t, 1280, 900);
+  await p.goto("/checkout");
+  await p.fill("#character-name", "N02 Tester");
+  await p.fill("#discord-username", "n02.demo");
+  await p.getByRole("button", { name: "Place Order" }).click();
+  await p.waitForURL(/\/orders\/detail\?id=/);
+  const orderNo = await p.evaluate(
+    () => JSON.parse(localStorage.getItem("septem_demo_db_v1")).orders[0].order_no,
+  );
+  assert.ok(orderNo);
+
+  // Support records full payment ($89), starts service, and creates an active $20 Item / Scope Reduction refund
+  await role("Support");
+  await p.goto("/staff/orders");
+  await p.locator("summary").filter({ hasText: orderNo }).click();
+  const card = p.locator("details").filter({ hasText: orderNo });
+  const payRegion = p.getByRole("region", { name: `Simulated payments for ${orderNo}` });
+  await payRegion.getByRole("button", { name: /Fill remaining/ }).click();
+  await payRegion.getByRole("button", { name: /Record/i }).click();
+  await payRegion.getByText(/Paid in Full/).waitFor();
+
+  await card.getByLabel(`Status for ${orderNo}`).selectOption("in_progress");
+  await card.getByRole("button", { name: "Update Order" }).click();
+  await card.getByText("Saved").waitFor();
+
+  const refundRegion = p.getByRole("region", { name: `Refunds for ${orderNo}` });
+  await refundRegion.getByLabel("Requested amount (USD)").fill("20");
+  await refundRegion.getByLabel("Refund reason").fill("Dropped bonus coaching stage");
+  await refundRegion
+    .getByLabel("Negotiated agreement (internal basis)")
+    .fill("Agreed $20 reduction");
+  await refundRegion.getByRole("button", { name: "Submit Refund Request" }).click();
+  await refundRegion.getByText("Active Refund · Pending Admin Review").waitFor();
+
+  // Admin approves the $20 scope reduction; verify Completed option is disabled and hint is shown
+  await role("Admin");
+  await p.reload();
+  await p.locator("summary").filter({ hasText: orderNo }).click();
+  const adminCard = p.locator("details").filter({ hasText: orderNo });
+  const adminRefund = p.getByRole("region", { name: `Refunds for ${orderNo}` });
+  await adminRefund.getByRole("button", { name: "Approve Refund", exact: true }).click();
+  await adminRefund.getByText("Active Refund · Approved · Ready to Execute").waitFor();
+
+  const statusSelect = adminCard.getByLabel(`Status for ${orderNo}`);
+  assert.equal(
+    await statusSelect.locator('option[value="completed"]').isDisabled(),
+    true,
+    "Completed status must be disabled while active Item / Scope Reduction refund exists",
+  );
+  await adminCard.getByText(/In Progress · Resolve Active Refund/).waitFor();
+  await adminCard
+    .getByText(
+      /Complete execution, or revoke and reject, the active Item \/ Scope Reduction refund before completing this order/,
+    )
+    .waitFor();
+
+  // Request cancellation and halt service (both MUST remain allowed)
+  const cancelRegion = p.getByRole("region", { name: `Cancellation workflow for ${orderNo}` });
+  await cancelRegion.getByRole("button", { name: "Request Cancellation" }).click();
+  const dlg = p.getByRole("dialog");
+  await dlg.getByRole("textbox").fill("Customer decided to cancel remaining sessions");
+  await dlg.getByRole("button", { name: "Submit request" }).click();
+  await cancelRegion.getByRole("heading", { name: /Cancellation Requested/ }).waitFor();
+
+  await cancelRegion.getByLabel("Halt reason").fill("Stopped remaining sessions");
+  await cancelRegion.getByLabel("Fulfilled progress record").fill("Completed 1 of 3 sessions");
+  await cancelRegion.getByRole("button", { name: "Halt Service" }).click();
+  await adminCard.getByText(/Halted · Resolve Active Refund/).waitFor();
+  assert.equal(
+    await cancelRegion.getByRole("button", { name: "Confirm Cancellation Complete" }).count(),
+    0,
+    "Confirm Cancellation Complete must be hidden while active scope reduction refund blocks close",
+  );
+  await cancelRegion.getByText(/before completing cancellation/).waitFor();
+
+  // Record Unknown execution -> enters Pending Verification; verify button stays accessible and close stays blocked
+  await adminRefund.getByLabel("Simulated outcome").selectOption("unknown");
+  await adminRefund.getByRole("button", { name: "Record Refund Execution" }).click();
+  await adminRefund.getByText("Active Refund · Pending Verification").waitFor();
+  await cancelRegion
+    .getByText(
+      /Verify the pending Item \/ Scope Reduction refund execution before completing cancellation/,
+    )
+    .waitFor();
+  assert.equal(
+    await cancelRegion.getByRole("button", { name: "Confirm Cancellation Complete" }).count(),
+    0,
+  );
+
+  // Confirm Failed -> STILL blocked; Revoke Approval -> back to Review, STILL blocked; Reject -> unblocks!
+  await adminRefund.getByLabel("Verification note (required)").fill("Gateway confirmed no debit");
+  await adminRefund.getByRole("button", { name: "Confirm Refund Failed", exact: true }).click();
+  await adminRefund.getByText("Active Refund · Execution Failed · Retryable").waitFor();
+  assert.equal(
+    await cancelRegion.getByRole("button", { name: "Confirm Cancellation Complete" }).count(),
+    0,
+  );
+
+  await adminRefund.getByRole("button", { name: "Revoke Approval", exact: true }).click();
+  const revokeDlg = p.getByRole("dialog");
+  await revokeDlg.getByRole("textbox").fill("Revoking failed scope reduction");
+  await revokeDlg.getByRole("button", { name: "Revoke Approval", exact: true }).click();
+  await adminRefund.getByText("Active Refund · Pending Admin Review").waitFor();
+  assert.equal(
+    await cancelRegion.getByRole("button", { name: "Confirm Cancellation Complete" }).count(),
+    0,
+    "Revoking back to review must keep cancellation close blocked",
+  );
+
+  await adminRefund.getByRole("button", { name: "Reject Request", exact: true }).click();
+  const rejectDlg = p.getByRole("dialog");
+  await rejectDlg.getByRole("textbox").fill("Superseded by formal cancellation");
+  await rejectDlg.getByRole("button", { name: "Reject Refund", exact: true }).click();
+  await adminCard.getByText(/Halted · Ready to Close/).waitFor();
+
+  await cancelRegion.getByRole("button", { name: "Confirm Cancellation Complete" }).click();
+  const closeDlg = p.getByRole("dialog");
+  await closeDlg.getByRole("textbox").fill("Confirmed cancellation after refund rejected");
+  await closeDlg.getByRole("button", { name: "Confirm Cancellation" }).click();
+  await cancelRegion.getByRole("heading", { name: /Cancellation Completed/ }).waitFor();
+
+  await p.reload();
+  await p.locator("summary").filter({ hasText: orderNo }).waitFor();
+  assert.equal(
+    await p.evaluate(
+      (no) =>
+        JSON.parse(localStorage.getItem("septem_demo_db_v1")).orders.find((o) => o.order_no === no)
+          ?.status,
+      orderNo,
+    ),
+    "cancelled",
+  );
+});
+
+test("9C06-08 checkout enforces authoritative product snapshot, rejects misbound checkoutRequests on reload, and blocks stale tab checkout", async (t) => {
+  const { p } = await session(t, 1280, 900);
+
+  // 1) N05: Even if stored cart row carries tampered name & image, placed order uses authoritative catalog metadata
+  await p.goto("/checkout");
+  await p.locator("#character-name").waitFor();
+  await p.evaluate(() => {
+    const db = JSON.parse(localStorage.getItem("septem_demo_db_v1"));
+    const row = db.carts[db.activeUserId][0];
+    row.product_name = "wrong-browser-name";
+    row.product_image = "/images/cards/wrong-browser.svg";
+    localStorage.setItem("septem_demo_db_v1", JSON.stringify(db));
+  });
+  await p.reload();
+  await p.fill("#character-name", "TrustedSnapHero");
+  await p.fill("#discord-username", "snap.demo");
+  await p.getByRole("button", { name: "Place Order" }).click();
+  await p.waitForURL(/\/orders\/detail\?id=/);
+  await p.getByText("Crown of Eclipse (Apex)").first().waitFor();
+  const savedOrder = await p.evaluate(() => {
+    const db = JSON.parse(localStorage.getItem("septem_demo_db_v1"));
+    return db.orders[0];
+  });
+  assert.equal(savedOrder.order_items[0].product_name, "Crown of Eclipse (Apex)");
+  assert.equal(savedOrder.order_items[0].product_image, "/images/cards/card-1.svg");
+  assert.equal(JSON.stringify(savedOrder).includes("wrong-browser"), false);
+
+  // 2) N04: Misbinding checkoutRequest A to another order of the same customer enters read-only protection on reload
+  const secondPage = await p.context().newPage();
+  await secondPage.setViewportSize({ width: 1280, height: 900 });
+  await secondPage.goto("/products/1");
+  await secondPage.getByRole("button", { name: "Add to Cart" }).click();
+  await secondPage.getByText("Added ✓").waitFor();
+  await secondPage.goto("/checkout");
+  await secondPage.fill("#character-name", "SecondHero");
+  await secondPage.fill("#discord-username", "second.demo");
+  await secondPage.getByRole("button", { name: "Place Order" }).click();
+  await secondPage.waitForURL(/\/orders\/detail\?id=/);
+
+  const tamperedRaw = await secondPage.evaluate(() => {
+    const db = JSON.parse(localStorage.getItem("septem_demo_db_v1"));
+    const [reqA, reqB] = db.checkoutRequests;
+    db.checkoutRequests = [{ ...reqA, orderId: reqB.orderId }];
+    const raw = JSON.stringify(db);
+    localStorage.setItem("septem_demo_db_v1", raw);
+    return raw;
+  });
+  await secondPage.goto("/orders");
+  await secondPage.getByText(/Invalid demo data\. Original preserved\./).waitFor();
+  assert.equal(
+    await secondPage.evaluate(() => localStorage.getItem("septem_demo_db_v1")),
+    tamperedRaw,
+    "Misbound checkoutRequest snapshot must be preserved verbatim in read-only mode",
+  );
+
+  // 3) N03: Reset from tab B invalidates tab A's stale checkout submission without overwriting tab B's reset state
+  const secondDemo = secondPage.getByRole("button", { name: /^DEMO ·/ });
+  if ((await secondDemo.getAttribute("aria-expanded")) !== "true") await secondDemo.click();
+  secondPage.once("dialog", (dialog) => dialog.accept());
+  await Promise.all([
+    secondPage.waitForEvent("load"),
+    secondPage.getByRole("button", { name: "Reset Demo Data" }).click(),
+  ]);
+  await secondPage.getByText("SP-20261224-A102").waitFor();
+
+  await p.goto("/checkout");
+  await p.fill("#character-name", "StaleTabHero");
+  await p.fill("#discord-username", "stale.demo");
+  const resetByTabB = await secondPage.evaluate(() => {
+    const db = JSON.parse(localStorage.getItem("septem_demo_db_v1"));
+    db.orders = db.orders.slice(0, 3);
+    db.simulatePriceChange = !db.simulatePriceChange;
+    const raw = JSON.stringify(db);
+    localStorage.setItem("septem_demo_db_v1", raw);
+    return raw;
+  });
+  await p.getByRole("button", { name: "Place Order" }).click();
+  await p
+    .locator("form")
+    .getByRole("alert")
+    .filter({ hasText: /Demo data changed in another tab/ })
+    .waitFor();
+  assert.equal(
+    await p.evaluate(() => localStorage.getItem("septem_demo_db_v1")),
+    resetByTabB,
+    "Stale checkout must not overwrite the newer snapshot written by another tab",
+  );
+  await secondPage.close();
+});
