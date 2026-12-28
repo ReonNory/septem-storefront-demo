@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import {
   approveRefundRequest,
   createRefundOperationId,
@@ -79,7 +79,9 @@ export default function StaffRefundPanel({ order, role, saved }: StaffRefundPane
   const [createOpId, setCreateOpId] = useState(() => createRefundOperationId());
 
   // Admin approval form state
-  const [approvedAmountInput, setApprovedAmountInput] = useState("");
+  const [approvedAmountInput, setApprovedAmountInput] = useState(() =>
+    active?.status === "review" ? (active.requestedCents / 100).toFixed(2) : "",
+  );
   const [approveReason, setApproveReason] = useState("");
   const [customerReconfirmed, setCustomerReconfirmed] = useState(false);
   const [approveOpId, setApproveOpId] = useState(() => createRefundOperationId());
@@ -101,23 +103,23 @@ export default function StaffRefundPanel({ order, role, saved }: StaffRefundPane
 
   const defaultAllowedType = allowedTypes[0];
   const currentTypeAllowed = allowedTypes.includes(refundType);
-  useEffect(() => {
-    if (!currentTypeAllowed) {
-      setRefundType(defaultAllowedType);
-      setCreateOpId(createRefundOperationId());
+  if (!currentTypeAllowed) {
+    setRefundType(defaultAllowedType);
+    setCreateOpId(createRefundOperationId());
+  }
+
+  const activeReviewKey =
+    active?.status === "review" ? `${active.id}:${active.requestedCents}` : "";
+  const [syncedReviewKey, setSyncedReviewKey] = useState(activeReviewKey);
+  if (activeReviewKey !== syncedReviewKey) {
+    setSyncedReviewKey(activeReviewKey);
+    if (active?.status === "review") {
+      setApprovedAmountInput((active.requestedCents / 100).toFixed(2));
+      setApproveReason("");
+      setCustomerReconfirmed(false);
+      setApproveOpId(createRefundOperationId());
     }
-  }, [currentTypeAllowed, defaultAllowedType]);
-
-  const activeReviewId = active?.status === "review" ? active.id : "";
-  const activeRequestedCents = active?.status === "review" ? active.requestedCents : 0;
-
-  useEffect(() => {
-    if (!activeReviewId) return;
-    setApprovedAmountInput((activeRequestedCents / 100).toFixed(2));
-    setApproveReason("");
-    setCustomerReconfirmed(false);
-    setApproveOpId(createRefundOperationId());
-  }, [activeReviewId, activeRequestedCents]);
+  }
 
   const hasCreateDraft = Boolean(
     requestAmountInput.trim() || requestReason.trim() || agreement.trim(),
