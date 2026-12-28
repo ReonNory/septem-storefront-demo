@@ -1,128 +1,122 @@
-# Septem — Tactical Coaching & Service Storefront (Portfolio Demo)
+# Septem · Coaching storefront & order lifecycle demo
 
-**Live Demo:** https://septem-storefront-demo.reonnory.workers.dev
+**What price did the customer actually agree to — and what happens if they pay part of it, pause mid-service, or request a partial refund?** Start with seeded booking **A102** ($89 + TBD) from a staff draft to a customer-locked $120 total, then load three audited exception orders to test deposits, reversals, service halts, Admin refund adjustments and the customer public timeline.
 
-A sanitized, fully interactive portfolio demo showcasing a full-stack service ordering architecture built with **Astro 5 SSG**, **React 19 islands**, **nanostores**, and **Tailwind CSS v4** — originally backed by **Supabase (PostgreSQL + Auth + RLS + RPC)** and adapted here to a zero-backend `localStorage` mock engine so reviewers can explore every role right in the browser.
+[Hosted demo](https://septem-storefront-demo.reonnory.workers.dev) · [中文案例](#中文案例) · [Local setup](#local-setup) · [Interview notes / 面试问答](docs/portfolio.md)
 
-> **Disclaimer:** All brand names, products, prices, accounts, orders, and SVG artwork in this repository are fictional sample data. No real payments, accounts, or third-party game services are offered.
+The walkthrough and screenshots cover the local build. The hosted version may differ. All services, orders, receipts and accounts shown here are fictional. Use sample details only. No payment gateway is connected and no real money changes hands.
 
----
+![Septem desktop catalog with category navigation, search and featured coaching services](docs/screenshots/septem-catalog.jpg)
 
-## Try It Live (Zero Setup)
+## Three minutes with A102
 
-Click the floating **`DEMO`** pill in the bottom-left corner on any page to switch roles instantaneously:
+Use a fresh browser profile for the seeded order **SP-20261224-A102**. Open **DEMO** at the lower left on desktop or in the mobile header. Reopen it after changing roles. **Reset Demo Data** replaces local demo edits and restores the 3 base orders.
 
-| Role | What you can test |
-|---|---|
-| **Guest** | Browse 24 fictional services, filter by category, `Ctrl+K` quick search, add items to guest cart |
-| **Customer** | Auto-merge guest cart into account cart, submit orders, track status timeline, favorite items |
-| **Support** | Access `/staff/orders`, filter/search orders, update status & staff notes, **confirm `TBD` quote prices** (triggers automatic subtotal recalculation!) |
-| **Admin** | Everything Support can do + `/staff/users` role assignment (blocked for Support & Customer) |
+| Time | Action | What to check |
+| --- | --- | --- |
+| 0:00–0:40 | Customer → My Orders → A102 | Crown of Eclipse costs $89. Team Scrim Strategy Lab is TBD. The total is still open. |
+| 0:40–1:25 | Support → Staff Orders → expand A102 | Type **31** into the empty unit price. Check the $120 draft, then select **Publish quote** (still unlocked). |
+| 1:25–2:15 | Customer → My Orders → A102 | Review both items. Choose **Confirm Final Price** and reload. The price stays locked, amount paid remains $0.00, and the public **Order Timeline** records the acceptance. |
+| 2:15–3:00 | Support → Staff Orders → A102 → Order history | Filter or inspect the quote and customer confirmation. Admin can also open **All activity** across orders and role changes. |
 
-**Bonus demo toggle:** Inside the `DEMO` pill, enable **"Simulate price change on checkout"** to trigger the explicit price-diff review & re-confirmation gate before an order can be placed.
+| Support prepares the offer | Customer confirms it |
+| --- | --- |
+| ![Staff editor showing a $31 addition to the $89 price](docs/screenshots/septem-draft.jpg) | ![A102 awaiting customer confirmation](docs/screenshots/septem-confirm.jpg) |
 
----
+[See the locked order](docs/screenshots/septem-locked.jpg) · [Inspect the audit trail](docs/screenshots/septem-history.jpg) · [See the mobile purchase bar](docs/screenshots/septem-mobile.jpg)
 
-## Case Study / 工程案例说明 (EN / 中文)
+## Optional exception & operations tour
 
-### English
+Open **DEMO → Load Exception Scenarios** to load three audited exception orders alongside the 3 base examples (click **Reset Demo Data** anytime to restore the clean 3-order baseline):
 
-- **Project Background:** Took over an early Astro starter repository containing only 3 page routes, 7 flat placeholder categories, 6 sample product rows (3 duplicates, 3 distinct items), ~3,000 lines of code/config, and no working backend, authentication, or order system. Starting from **a single-sentence business brief—with no PRD, no design specs, and no product list**—independently took the product from 0 to 1 for an overseas gaming service business *(sanitized for portfolio display; brand, domain, assets, and pricing replaced with original sample data)*.
-- **Role & Scope:** **Solo Product Owner, Brand/UI Designer & Full-Stack Builder** — defined the service lineup, category taxonomy, and multi-tier option architecture from scratch; designed the original brand logo and desktop/mobile UI; researched market benchmarks to propose pricing for **~30% of unpriced items** and audited/corrected pricing math inconsistencies across baseline quotes; led full-stack architecture, database security hardening (PostgreSQL / Supabase RLS & RPC), AI-assisted sprint engineering with rigorous multi-round review, automated verification scripts, and this interactive static demo.
-- **Delivery Timeline:** ~2 months (bulk of timeline spent independently on brand logo, UI/UX sign-off, catalog/SKU planning, and pricing research; closing high-intensity sprint leveraged AI-assisted engineering for backend RLS/RPC hardening, atomic checkout flows, 5 rounds of UX & mobile reviews, and sanitized portfolio adaptation).
-- **Engineering Outcomes (Production Metrics vs. Interactive Demo):**
-  - *Original Production Project (sanitized metrics):* **18 route files** (**199** generated static pages), **62 categories**, **122 product records** (119 visible), **425 orderable option combinations**, ~**22,000+ lines** across code/config/SQL/scripts, **215+ commits**, full RLS & atomic checkout RPCs, rolling order rate limiting (5 orders / 10 min / account), and encrypted backup workflow templates.
-  - *This Interactive Demo (`Septem`):* Streamlined to **23 categories**, **25 fictional services** (24 visible / 22 orderable), **87 option combinations** (66 fixed, 21 quote), **100% original SVG artwork**, and a client-side `localStorage` mock engine so every role works with zero backend setup.
-- **Key Technical Challenges Solved:**
-  1. **Eliminating `SECURITY DEFINER` privilege escalation:** Discovered `current_user` inside a `SECURITY DEFINER` trigger evaluated to the function owner rather than the caller. Switched the role guard to `SECURITY INVOKER`, enforced column-level `GRANT`s, moved authoritative prices into a private schema (`shop_private.prices`), and revoked direct execution on internal trigger functions.
-  2. **Preventing silent stale-price orders & duplicate submissions:** Built an atomic `checkout_cart` transaction that validates cart-row ownership, option integrity, and expected vs. authoritative prices—returning structured `changes` diffs for explicit customer re-confirmation and supporting idempotent replay without leaving duplicate or empty orders.
-  3. **Dynamic session reliability on a static SSG storefront:** Solved cross-page toast loss during guest→account cart merging via `sessionStorage` notices, isolated password-recovery sessions in memory (`persistSession: false`) so recovery links never overwrite active logins, and introduced root-category disambiguation (`categoryMatches`) to eliminate cross-group leaks from duplicate subcategory names.
-- **Contribution Boundaries:**
-  - *Independently built:* 0→1 catalog & SKU planning (categories, services, `tiers`, `tierGroups`, `zones`, cumulative upgrade calculator), pricing research (~30% of items) & baseline price-math audit, original production brand logo & full responsive UI/UX, full-stack architecture & acceptance ownership (auth/cart/favorites/orders/staff consoles), Supabase RLS/RPC & backup scripts, automated verification tooling, and all `Septem` SVG demo assets.
-  - *Provided by starter / business stakeholder:* Initial 3-route Astro template skeleton, one-sentence business direction, baseline pricing confirmation for ~70% of items (prior to final math review), and final domain/deployment/operational credentials (outside this demo repo).
+- **SP-20261226-D204 (Deposit & Correction):** $50 / $149 paid with a pending payment correction request. As Admin, reverse or reject the correction, test **Exception Start** on partial payment (still requiring full balance before completion), and collect the remaining $99.
+- **SP-20261227-E519 (In-Progress Halt):** Paid $175 and underway with an active cancellation request that freezes fulfillment advancement and payment edits. Record service halt details first, then finalize cancellation.
+- **SP-20261228-F831 (Bundle Refund Adjustment & Timeline):** Negotiated bundle ($150 + $0), halted and cancelled, with Support's $90 refund request awaiting Admin review. Adjust approval to $70 (preserving the $90 original request), test revocation or **Unknown** payout verification, then switch to Customer to verify the default-expanded **Order Timeline** and zero internal leaks.
 
-### 中文
+| Operations Queue & four-dimension overview | Customer public timeline & net balance |
+| --- | --- |
+| ![Staff Orders Console showing Operations Queue counts and F831 lifecycle dimensions](docs/screenshots/septem-queue.jpg) | ![Customer view of F831 with cancelled status, $70 partial refund, $80 net paid and public Order Timeline](docs/screenshots/septem-timeline.jpg) |
 
-- **项目背景：** 在**无 PRD、无设计稿、无商品清单**的前提下接手一个早期 Astro 毛坯模板（仅 **3 个路由文件**、**7 个平级占位分类**、**6 条示例数据**且含 3 条重复，实际仅 3 个商品、约 **3,000 行**代码与配置，无真实后端、账户或订单系统）。仅凭**一句话业务方向**，从 0 到 1 独立落地为面向海外用户的商业服务订购平台 *（作品集版已彻底脱敏：原品牌、域名、素材与商业定价均已替换为原创示例数据）*。
-- **个人职责：** **独立负责人（产品策划 / 品牌与 UI 设计 / 全栈工程）**——从零调研并定义产品线、分类层级与多规格定价结构；独立设计原项目品牌 Logo 与桌面/移动端界面；对约 **30% 未定项**调研市价输出定价参考，并核校修正基础报价中的算术与逻辑偏差；主导全栈架构、数据库表结构与权限安全加固（PostgreSQL / Supabase RLS & RPC）、AI 辅助冲刺开发与多轮严苛验收、自动化校验与回归脚本，以及当前可在线体验的脱敏演示站。
-- **交付周期：** 约 **2 个月**（前期独立完成品牌 Logo、UI/UX 探索定稿、服务品类策划、目录建模与定价调研；收尾冲刺阶段借助 AI 辅助工程高强度完成后端 RLS/RPC 权限攻坚、原子结算链路、5 轮移动端/交互走查，以及最终脱敏作品集改造）。
-- **工程成果（区分「原项目脱敏指标」与「当前演示版规模」）：**
-  - *原商业项目（已脱敏指标）：* **18 个路由文件**（构建 **199 个**静态页面）、**62 个分级分类**、**122 条商品数据**（119 条前台可见）、**425 种可订购组合**、约 **2.2 万行**代码/配置/SQL/脚本、**215+ 次提交**，并完成 RLS 隔离、原子防重单结算、单账号 10 分钟 5 单限流与加密备份归档模板。
-  - *当前交互演示站（`Septem`）：* 精简为 **23 个分类**、**25 个虚构服务**（24 个可见 / 22 个可下单）、**87 种组合**（66 固定 + 21 面议）、**100% 原创 SVG 素材**，并以 `localStorage` 模拟数据库实现零后端全角色体验。
-- **核心技术挑战与解法：**
-  1. **修复 `SECURITY DEFINER` 触发器提权隐患：** 识别出触发器内 `current_user` 指向函数所有者而非调用者，将角色保护触发器改为 `SECURITY INVOKER`，收窄列级 `GRANT`，把权威价目表迁入私有 schema（`shop_private.prices`），并收回内部触发器函数的直接执行权。
-  2. **防止静默旧价落单与并发重复下单：** 设计原子事务 `checkout_cart` RPC，按购物车行校验归属、选项与预期单价；发生变价时返回结构化 `changes` 供客户显式二次确认，并支持幂等重放，避免产生空单或重复订单。
-  3. **静态 SSG 架构下的动态会话一致性：** 通过 `sessionStorage` 跨页摘要解决游客→登录购物车合并提示丢失问题；找回密码页采用独立内存 Auth 客户端（`persistSession: false`）防止覆盖主站会话；设计根分类消歧匹配（`categoryMatches`），彻底解决同名子分类串页问题。
-- **个人贡献与外部边界：**
-  - *独立完成：* 0→1 商品与目录策划（分类、SKU、`tiers` / `tierGroups` / `zones` / 累计升级计算器）、约 30% 待定项市价调研参考与基础报价算术核校、原项目品牌 Logo 与全站响应式 UI/UX、全栈架构设计与多轮验收（账户/收藏/购物车/订单/客服与管理员后台）、Supabase RLS/RPC 与备份脚本、自动化校验脚本，以及本仓库全部 `Septem` 原创 SVG 素材。
-  - *外部/原有提供：* 初始 3 路由 Astro 毛坯骨架、一句话业务方向、约 70% 条目的基础定价初拟（上线前经核校），以及正式上线所需的域名、服务器、发信与 OAuth 凭据（不包含在本演示仓库中）。
+## My contribution
 
----
+The original brief was a short request for a gaming services storefront. I started with an Astro storefront template, existing UI components, sample products and an inquiry link. I defined the service categories, options and customer journey, designed the brand direction and mobile interactions, and turned pricing questions into a worksheet with Chinese translations for stakeholder review. The stakeholder supplied part of the pricing input.
 
-## Key Engineering Highlights
+I led product decisions and acceptance testing. I worked with AI coding assistants on implementation, database design, refactoring and regression tests. For Septem I independently designed and extended the transaction lifecycle across versioned quotes, zero-price approvals, simulated split payments and reversals, halt-before-cancel workflows, role-separated refund approvals/execution, staff operations queues and a whitelisted customer timeline. These rules came from multi-role walkthroughs and have not been validated in live customer support operations.
 
-- **Astro 5 SSG + Selective React 19 Islands** — Fast static catalog/category/product pages paired with shared cross-island state (`nanostores`) for auth, cart, and favorites.
-- **Flexible Pricing & Catalog Modeling (`src/content.config.ts`)**:
-  - Standard `tiers`, `wide` & `quote: true` (`TBD`) items, and `stackSize` quantity multipliers
-  - `tierGroups` independent two-level configurators (e.g. **Role → Mastery**, **Hall Size → Design Scope**)
-  - `zones` multi-zone stacked service pages with per-zone achievements
-  - Cumulative multi-stage upgrade calculator (`src/lib/weaponUpgrades.mjs`) with automatic full-path savings
-  - `guide: true` non-purchasable reference pages, `externalUrl` direct links, and `hidden: true` soft-retired `noindex` items excluded from search & sitemap
-- **Disambiguated Category Matching (`src/lib/categoryMatch.ts`)** — Prevents cross-group leaks when subcategories share identical names across different top-level groups (e.g. `Coaching & Guides` under both *Raid Coaching* and *Studio & Custom*).
-- **Production Database Design (`supabase/schema.sql`)** — Sanitized showcase of:
-  - Strict **Row-Level Security (RLS)** + column-level `GRANT`s (`admin > support > customer`)
-  - Private, client-inaccessible pricing table (`shop_private.prices`)
-  - `SECURITY INVOKER` role-protection trigger (avoiding the classic `SECURITY DEFINER` `current_user` pitfall)
-  - Automatic order subtotal recalculation trigger when staff confirms `TBD` quote items
-  - Rolling rate limit (max 5 new orders per 10 minutes per account)
-  - Atomic checkout flow verifying option validity, price parity, and selective cart-row consumption
-- **Static Full-Text Search (`/search-index.json` + `Ctrl+K`)** — Zero-backend instant search supporting service abbreviations (`COE`, `SP`, `VOD`, `SR`, `GHB`) with retry UI.
-- **Accessibility & Responsive Craft** — Mobile-first layouts (320px+), `:focus-visible` gold focus rings, `prefers-reduced-motion`, semantic `<h3>` lazy `<img>` cards, native `<details>` FAQ accordion, and dark-theme scrollbars.
+## Decisions you can reproduce
 
----
+- **A lower offer can still be a price increase.** A customer ordered at $150. Staff proposed $180, then $175. The [pricing rules](src/lib/trade.ts) compare against the original $150 baseline, so $175 still requires consent. [Submitting the whole draft](src/lib/quoteWorkflow.ts) prevents customers from seeing intermediate edits.
+- **A free order still needs consent.** A $0 gift can sit beside paid items. Waiving the whole order needs a reason, a separate Admin approval and customer confirmation of that version. Self-approval requires an explanation. Work can then start without a simulated payment. Repricing invalidates the previous approval.
+- **Payments, halts and refunds are separate facts.** [Simulated receipts and reversals](src/lib/paymentWorkflow.ts) use integer cents, lock the deal on first receipt, block post-start reversals and require Admin reasons for partial-payment exception starts (still requiring full balance before completion). [In-progress cancellations](src/lib/cancellationWorkflow.ts) freeze funds and transitions until halted. [Refund execution](src/lib/refundWorkflow.ts) separates Support requests from Admin approval/adjustment (preserving the original requested amount), locks execution to the active approved version and blocks retries while an external outcome is pending verification.
+- **Customer visibility uses a strict whitelist.** Both [order view shaping](src/lib/orderView.ts) and the [public timeline builder](src/lib/publicTimeline.ts) strip staff identities, internal notes, `Other` quote notes, payment references, correction requests, exception-start reasons, internal halt/progress notes, original requested refund amounts, negotiation notes, approval adjustment/revocation reasons and verification notes.
+- **Checkout and storage fail safely.** Enable **Simulate +$15** in DEMO and submit the seeded cart to review $89 → $104 before confirming. [Browser storage](src/lib/demoDb.ts) checks the displayed snapshot before saving so a stale tab must reload (two simultaneous writes can still race). The [PostgreSQL example](supabase/schema.sql) tests rollback separately by injecting a failure after cart removal.
 
-## Project Structure
+## Two ways to verify the work
 
-```text
-src/
-├── components/
-│   ├── shop/              # Interactive islands (Cart, Checkout, Orders, Staff consoles, Search, DemoSwitcher)
-│   ├── ui/                # Reusable Radix/shadcn-style primitives
-│   └── *.astro            # Header, Sidenav, MobileNav, ProductCard, WeaponGrid, FaqAccordion, Footer
-├── data/
-│   ├── categories.json    # 23 fictional categories across 6 domains (with intentional duplicate child name test)
-│   └── products.json      # 25 fictional services (24 visible + 1 hidden #99)
-├── layouts/               # BaseHtml, Layout (mounts global DemoSwitcher), ImageBox
-├── lib/
-│   ├── demoDb.ts          # localStorage mock database, seed orders, price-table validator
-│   ├── authStore.ts       # Role switching & auth state (nanostores)
-│   ├── cartStore.ts       # Guest + account cart persistence & merge notice
-│   ├── favoritesStore.ts  # Favorites state
-│   ├── ordersApi.ts       # Checkout validation, price-diff simulation, staff CRUD
-│   ├── catalogSelections.mjs / weaponUpgrades.mjs / productPricing.ts / categoryMatch.ts
-└── pages/                 # Storefront, search index, auth, orders, and staff routes
-public/                    # 100% original geometric SVG artwork + OFL fonts (Orbitron & Rajdhani)
-supabase/
-├── schema.sql             # Sanitized PostgreSQL + RLS + trigger architecture showcase
-└── catalog.mjs            # Catalog selection uniqueness & count checker
-scripts/
-└── check-categories.mjs   # Post-build verification (search index & sitemap leak checks)
+| | Static storefront | Independent PostgreSQL example |
+| --- | --- | --- |
+| Run | Astro 5, React 19 islands, nanostores, Tailwind CSS 4 | PGlite in memory, with simulated auth identities |
+| Scope | Full demo lifecycle: catalog, checkout, versioned quotes, simulated payments/reversals, halts/cancellations, refund approvals/execution, operations queue and public timeline | Core SQL rules: RLS, private prices, atomic checkout, admin role protection, order state guards, versioned quotes, zero-price approvals and append-only audit |
+| Records | Fictional catalog, editable browser `localStorage` (v4 ledger) | Synthetic fixtures created by the test suite |
+| Access | Role switching and local API checks for demonstration | Row policies, column grants and staff-only functions |
+| History | App-level append-only audit with category/search filters; a browser owner can still modify local storage | Triggers store actor snapshots with the transaction; Support reads one order, Admin reads all; application roles cannot edit the log |
+
+The static app never calls the SQL functions, and the SQL example does not duplicate the frontend Phase 3–6 simulated payment/cancellation/refund tables. The single-session PGlite suite uses a test identity provider. A separate local PostgreSQL 17.12 experiment at `READ COMMITTED` verified overlapping checkout retries after commit and rollback, and progress for another customer. Hosted Supabase, concurrent quote edits, real payment processing, resistance to a database owner and production security sign-off remain outside this demo.
+
+## 中文案例
+
+**顾客点了确认，为什么实付仍是 $0？取消后退了一部分钱，为什么还能看见原实付？** 因为成交确认、收款事实、履约中止和退款执行是彼此独立的记录。A102 确认后锁定 $120 成交价但尚未收款；F831 实付 $150、中止取消并由 Admin 改批退回 $70 后，顾客仍可同时看到已付 $150、已退 $70、净实付 $80 与公开进度时间线，且看不到任何内部协商或改批理由。
+
+我从一份游戏服务商城需求和已有的 Astro 展示模板起步。模板提供了技术基础、部分布局、样例商品和咨询入口。我负责调研服务、设计分类和规格、规划品牌与移动端交互，把价格疑问整理成带中文译名的核对表，交由业务方补充确认。业务方提供了部分定价信息。
+
+我主导产品取舍与验收，与 AI 编程助手协作完成工程实现、数据库设计、重构和回归测试。Septem 使用虚构服务，将整单版本化报价、零元审批、部分收款与开工前冲正、Admin 例外开工、进行中中止取消、Support/Admin 分权退款改批与待核实重试、运营待办队列及白名单公开时间线做成可复现案例。这些规则来自多角色推演，尚未经过真实客服运营验证。
+
+### 三分钟体验（A102 主线）
+
+1. **顾客查看订单**　打开 DEMO → Customer → My Orders，找到 A102。$89 是已定价部分，另一项显示 TBD。
+2. **客服补价（尚未锁定）**　切换 Support → Staff Orders，展开 A102，在空白单价框填入 31。核对草稿总额 $120，点击 Publish quote。
+3. **顾客确认并锁单**　切回 Customer，在 A102 详情点击 Confirm Final Price，刷新后仍显示锁定、实付 $0.00，并在公开 **Order Timeline** 看到确认记录。对照[确认后的订单](docs/screenshots/septem-locked.jpg)。
+4. **追溯操作**　切回 Support，展开同一订单的 Order history（支持类别筛选与检索），核对谁报了价、谁确认了这一版。Admin 可查看全站 **All activity**。
+
+![客服可见的 A102 历史，包含顾客确认、客服报价与筛选工具](docs/screenshots/septem-history.jpg)
+
+### 可选异常与运营体验
+
+在 DEMO 面板点击 **Load Exception Scenarios** 可在 3 笔基础样例之外载入 3 笔带完整审计的异常单（随时可点 **Reset Demo Data** 恢复）：
+- **D204**：已收 $50 / $149 且有待审收款更正，可体验 Admin 冲正或驳回更正后批准例外开工并补收 $99 尾款。
+- **E519**：已付 $175 进行中且存在活跃取消申请（冻结推进与收款），可体验先记录中止进度再确认取消完成。
+- **F831**：组合议价 `$150 + $0` 取消后有 $90 退款申请待审，可体验 Admin 改批 $70（保留原 $90）、撤销复批、待核实重试，并切回顾客端核对公开 **Order Timeline** 零内部泄露。
+
+**验证范围**　静态站使用浏览器本地存储，所有角色切换、收款、冲正与退款均为本地虚构演示，不连接真实支付网关。独立 SQL 示例在 PGlite 中验证核心权限、原子结账、版本化报价审批与事务级审计（不含前端 Phase 3–6 收款/取消/退款表），未连接线上站点。另在本地 PostgreSQL 17.12 的 `READ COMMITTED` 下用独立连接验证了结账重试、回滚后接续和不同顾客互不等待的样例。并发报价、真实支付与生产安全验收不在本次演示范围内。
+
+## Local setup
+
+Use Node.js 24 and pnpm 10.34.9. No service credentials are needed.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run check
+pnpm dev
 ```
 
----
+The unified check runs formatting checks, lint, TypeScript, business tests, PostgreSQL tests, catalog validation, build and category checks. Use `pnpm run test:pg` for the SQL suite alone. Run `pnpm run test:browser` after a build with Chrome installed. For the Edge development run, set `BROWSER_CHANNEL=msedge` and `ASTRO_DEV=1` for that process.
 
-## Local Development
+### Local verification · 2026-12-28
 
-```bash
-pnpm install
-pnpm dev          # Start local dev server (http://localhost:4321)
-pnpm build        # Build static site to dist/
-node supabase/catalog.mjs
-node scripts/check-categories.mjs
-```
+| Evidence | Result |
+| --- | --- |
+| [Catalog](supabase/catalog.mjs) and [category checks](scripts/check-categories.mjs) | 23 categories · 25 fictional services · 24 searchable · 22 orderable |
+| [Selection enumeration](src/lib/catalogSelections.mjs) | 87 orderable combinations · 66 fixed-price · 21 quoted |
+| [Business tests](scripts/demo.test.mjs) / [PostgreSQL tests](scripts/postgres.test.mjs) | 55/55 and 27/27 |
+| [Browser tests](scripts/storefront.browser.mjs) | Chrome static build 37/37 · Edge development server 37/37. Both use Chromium. |
+| Static build and lint | 63 generated pages · Biome 104 files: 0 errors, 5 outstanding warnings |
 
-Seeded demo accounts (or just use the floating `DEMO` button):
+## Credits
 
-- **Customer:** `player@septem.example` / `demo1234`
-- **Support:** `support@septem.example` / `demo1234`
-- **Admin:** `admin@septem.example` / `demo1234`
+The starter supplied Astro, React, Tailwind, nanostores and parts of the layout. **agy** wrote the SVG icons for the fictional adaptation. The `public/` directory contains 46 SVG files, including 25 service cards. Screenshots show the local build with fictional accounts.
+
+- [Solar by 480 Design](https://www.figma.com/community/file/1166831539721848736) via Iconify, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), styled for the interface.
+- [Lucide](https://lucide.dev/license) by Lucide contributors, including Feather portions by Cole Bemis.
+- [Orbitron](public/fonts/orbitron-OFL.txt) and [Rajdhani](public/fonts/rajdhani-OFL.txt) include local license files. Rubik is supplied through Fontsource (OFL-1.1).
+
+模板提供了部分界面和技术基础。脱敏时的 SVG 图标由 agy 编写。字体和图标库的来源见上方清单。
