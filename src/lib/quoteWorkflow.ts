@@ -1,12 +1,11 @@
 import {
   isStaffRole,
   recalcOrderTotals,
-  saveDemoDb,
-  storageError,
   type DemoOrder,
   type DemoProfile,
   type DemoState,
 } from "./demoDb";
+import { MAX_MONEY_CENTS } from "./money";
 import {
   appendAudit,
   buildOrderView,
@@ -14,7 +13,7 @@ import {
   loadActiveProfile,
   type OrderRecord,
 } from "./orderView";
-import { MAX_MONEY_CENTS } from "./money";
+import { persistWorkflowState } from "./workflowCore";
 import {
   hasActiveCancellation,
   quoteLines,
@@ -151,7 +150,8 @@ function runQuoteAction(
   if (error) return { ok: false, error };
 
   order.updated_at = new Date().toISOString();
-  if (!saveDemoDb(db)) return { ok: false, error: storageError() };
+  const persistError = persistWorkflowState(db);
+  if (persistError) return { ok: false, error: persistError };
   return { ok: true, order: buildOrderView(db, order, isStaffRole(profile.role)) };
 }
 

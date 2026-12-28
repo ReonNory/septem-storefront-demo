@@ -7,13 +7,12 @@ import {
   lookupCatalogPrice,
   makeOrderNo,
   recalcOrderTotals,
-  saveDemoDb,
-  storageError,
   uuid,
   type DemoCheckoutRequest,
   type DemoOrder,
   type DemoOrderItem,
 } from "./demoDb";
+import { persistWorkflowState } from "./workflowCore";
 import {
   appendAudit,
   buildOrderView,
@@ -391,7 +390,8 @@ export async function createOrderFromCart(
     };
     db.checkoutRequests = [...(db.checkoutRequests ?? []), checkoutRecord];
   }
-  if (!saveDemoDb(db)) return { ok: false, error: storageError() };
+  const persistError = persistWorkflowState(db);
+  if (persistError) return { ok: false, error: persistError };
 
   $cart.set($cart.get().filter((item) => !submittedKeys.has(item.item_key)));
   return { ok: true, replayed: false, order: { id: order.id } };
@@ -484,7 +484,8 @@ export async function updateOrderByStaff(
     internalNote: order.staff_note,
   });
   order.updated_at = new Date().toISOString();
-  if (!saveDemoDb(db)) return { ok: false, error: storageError() };
+  const persistError = persistWorkflowState(db);
+  if (persistError) return { ok: false, error: persistError };
   return { ok: true, order: buildOrderView(db, order, true) };
 }
 
@@ -533,7 +534,8 @@ export async function updateUserRoleByAdmin(
     internalNote: "",
   });
   target.role = role;
-  if (!saveDemoDb(db)) return { ok: false, error: storageError() };
+  const persistError = persistWorkflowState(db);
+  if (persistError) return { ok: false, error: persistError };
   return { ok: true, profile: target };
 }
 

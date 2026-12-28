@@ -1,15 +1,4 @@
-import {
-  $storageNotice,
-  hasExternalChanges,
-  isStaffRole,
-  saveDemoDb,
-  staleNotice,
-  storageError,
-  uuid,
-  type DemoOrder,
-  type DemoState,
-} from "./demoDb";
-import { validLedger } from "./demoValidation";
+import { isStaffRole, uuid, type DemoOrder, type DemoState } from "./demoDb";
 import {
   appendAudit,
   buildOrderView,
@@ -17,6 +6,7 @@ import {
   loadActiveProfile,
   type OrderRecord,
 } from "./orderView";
+import { checkWorkflowStale, findTradeOperation, persistWorkflowState } from "./workflowCore";
 import {
   activeCancellationRequest,
   canDirectCancelOrder,
@@ -100,56 +90,8 @@ export function createCancellationOperationId(): string {
   return `cancel-op-${uuid()}`;
 }
 
-type ExistingOperation =
-  | { kind: "cancel_requested"; entry: CancellationRequest }
-  | { kind: "cancel_halted"; entry: CancellationRequest }
-  | { kind: "cancel_resolved"; entry: CancellationRequest }
-  | { kind: "other" };
-
-function findExistingOperation(db: DemoState, operationId: string): ExistingOperation | null {
-  for (const trade of db.trades) {
-    for (const req of trade.cancellations) {
-      if (req.operationId === operationId) {
-        return { kind: "cancel_requested", entry: req };
-      }
-      if (req.halt?.operationId === operationId) {
-        return { kind: "cancel_halted", entry: req };
-      }
-      if (req.resolution?.operationId === operationId) {
-        return { kind: "cancel_resolved", entry: req };
-      }
-    }
-    for (const entry of trade.payments) {
-      if (entry.operationId === operationId) return { kind: "other" };
-    }
-    for (const req of trade.paymentCorrections ?? []) {
-      if (req.operationId === operationId) return { kind: "other" };
-      if (req.resolution?.operationId === operationId) return { kind: "other" };
-    }
-    if (trade.exceptionStart?.operationId === operationId) return { kind: "other" };
-    for (const req of trade.refunds) {
-      if (req.operationId === operationId) return { kind: "other" };
-      if (req.decisions.some((d) => d.operationId === operationId)) return { kind: "other" };
-      if (
-        req.executions.some(
-          (e) => e.operationId === operationId || e.verification?.operationId === operationId,
-        )
-      ) {
-        return { kind: "other" };
-      }
-    }
-  }
-  return null;
-}
-
-function checkStale(): string | null {
-  if (!hasExternalChanges()) return null;
-  $storageNotice.set(staleNotice);
-  return staleNotice;
-}
-
 export function cancelOrderDirect(input: DirectCancelOrderInput): DirectCancelOrderResult {
-  const stale = checkStale();
+  const stale = checkWorkflowStale();
   if (stale) return { ok: false, error: stale };
 
   const { db, profile } = loadActiveProfile();
@@ -199,16 +141,17 @@ export function cancelOrderDirect(input: DirectCancelOrderInput): DirectCancelOr
     internalNote: staff ? order.staff_note : "",
   });
 
-  if (!validLedger(db)) {
-    return { ok: false, error: "Order ledger validation failed. Cancellation was not saved." };
-  }
-  if (!saveDemoDb(db)) return { ok: false, error: storageError() };
+  const persistError = persistWorkflowState(
+    db,
+    "Order ledger validation failed. Cancellation was not saved.",
+  );
+  if (persistError) return { ok: false, error: persistError };
 
   return { ok: true, order: buildOrderView(db, order, staff) };
 }
 
 export function requestCancellation(input: RequestCancellationInput): CancellationWorkflowResult {
-  const stale = checkStale();
+  const stale = checkWorkflowStale();
   if (stale) return { ok: false, error: stale };
 
   const { db, profile } = loadActiveProfile();
@@ -230,7 +173,7 @@ export function requestCancellation(input: RequestCancellationInput): Cancellati
   const reason = typeof input.reason === "string" ? input.reason.trim() : "";
   if (!reason) return { ok: false, error: "Enter a cancellation reason." };
 
-  const existingOp = findExistingOperation(db, operationId);
+  const existingOp = findTradeOperation(db, operationId);
   if (existingOp) {
     if (
       existingOp.kind === "cancel_requested" &&
@@ -285,10 +228,11 @@ export function requestCancellation(input: RequestCancellationInput): Cancellati
   });
 
   order.updated_at = new Date().toISOString();
-  if (!validLedger(db)) {
-    return { ok: false, error: "Cancellation validation failed. Nothing was saved." };
-  }
-  if (!saveDemoDb(db)) return { ok: false, error: storageError() };
+  const persistError = persistWorkflowState(
+    db,
+    "Cancellation validation failed. Nothing was saved.",
+  );
+  if (persistError) return { ok: false, error: persistError };
 
   return buildCancellationResult(db, order, request, staff, false);
 }
@@ -296,7 +240,7 @@ export function requestCancellation(input: RequestCancellationInput): Cancellati
 export function withdrawCancellationRequest(
   input: WithdrawCancellationInput,
 ): CancellationWorkflowResult {
-  const stale = checkStale();
+  const stale = checkWorkflowStale();
   if (stale) return { ok: false, error: stale };
 
   const { db, profile } = loadActiveProfile();
@@ -317,7 +261,7 @@ export function withdrawCancellationRequest(
   if (!requestId) return { ok: false, error: "Missing cancellation request ID." };
   const reason = typeof input.reason === "string" ? input.reason.trim() : "";
 
-  const existingOp = findExistingOperation(db, operationId);
+  const existingOp = findTradeOperation(db, operationId);
   if (existingOp) {
     if (
       existingOp.kind === "cancel_resolved" &&
@@ -364,10 +308,11 @@ export function withdrawCancellationRequest(
   });
 
   order.updated_at = new Date().toISOString();
-  if (!validLedger(db)) {
-    return { ok: false, error: "Cancellation validation failed. Nothing was saved." };
-  }
-  if (!saveDemoDb(db)) return { ok: false, error: storageError() };
+  const persistError = persistWorkflowState(
+    db,
+    "Cancellation validation failed. Nothing was saved.",
+  );
+  if (persistError) return { ok: false, error: persistError };
 
   return buildCancellationResult(db, order, request, false, false);
 }
@@ -375,7 +320,7 @@ export function withdrawCancellationRequest(
 export function rejectCancellationRequest(
   input: RejectCancellationInput,
 ): CancellationWorkflowResult {
-  const stale = checkStale();
+  const stale = checkWorkflowStale();
   if (stale) return { ok: false, error: stale };
 
   const { db, profile } = loadActiveProfile();
@@ -394,7 +339,7 @@ export function rejectCancellationRequest(
   const reason = typeof input.reason === "string" ? input.reason.trim() : "";
   if (!reason) return { ok: false, error: "Enter a rejection reason." };
 
-  const existingOp = findExistingOperation(db, operationId);
+  const existingOp = findTradeOperation(db, operationId);
   if (existingOp) {
     if (
       existingOp.kind === "cancel_resolved" &&
@@ -441,10 +386,11 @@ export function rejectCancellationRequest(
   });
 
   order.updated_at = new Date().toISOString();
-  if (!validLedger(db)) {
-    return { ok: false, error: "Cancellation validation failed. Nothing was saved." };
-  }
-  if (!saveDemoDb(db)) return { ok: false, error: storageError() };
+  const persistError = persistWorkflowState(
+    db,
+    "Cancellation validation failed. Nothing was saved.",
+  );
+  if (persistError) return { ok: false, error: persistError };
 
   return buildCancellationResult(db, order, request, true, false);
 }
@@ -452,7 +398,7 @@ export function rejectCancellationRequest(
 export function haltOrderForCancellation(
   input: HaltOrderForCancellationInput,
 ): CancellationWorkflowResult {
-  const stale = checkStale();
+  const stale = checkWorkflowStale();
   if (stale) return { ok: false, error: stale };
 
   const { db, profile } = loadActiveProfile();
@@ -475,7 +421,7 @@ export function haltOrderForCancellation(
     return { ok: false, error: "Record the fulfilled progress before halting service." };
   }
 
-  const existingOp = findExistingOperation(db, operationId);
+  const existingOp = findTradeOperation(db, operationId);
   if (existingOp) {
     if (
       existingOp.kind === "cancel_halted" &&
@@ -530,16 +476,17 @@ export function haltOrderForCancellation(
   });
 
   order.updated_at = new Date().toISOString();
-  if (!validLedger(db)) {
-    return { ok: false, error: "Cancellation validation failed. Nothing was saved." };
-  }
-  if (!saveDemoDb(db)) return { ok: false, error: storageError() };
+  const persistError = persistWorkflowState(
+    db,
+    "Cancellation validation failed. Nothing was saved.",
+  );
+  if (persistError) return { ok: false, error: persistError };
 
   return buildCancellationResult(db, order, request, true, false);
 }
 
 export function completeCancellation(input: CompleteCancellationInput): CancellationWorkflowResult {
-  const stale = checkStale();
+  const stale = checkWorkflowStale();
   if (stale) return { ok: false, error: stale };
 
   const { db, profile } = loadActiveProfile();
@@ -558,7 +505,7 @@ export function completeCancellation(input: CompleteCancellationInput): Cancella
   const reason = typeof input.reason === "string" ? input.reason.trim() : "";
   if (!reason) return { ok: false, error: "Enter a confirmation reason for cancellation." };
 
-  const existingOp = findExistingOperation(db, operationId);
+  const existingOp = findTradeOperation(db, operationId);
   if (existingOp) {
     if (
       existingOp.kind === "cancel_resolved" &&
@@ -636,10 +583,11 @@ export function completeCancellation(input: CompleteCancellationInput): Cancella
   });
 
   order.updated_at = new Date().toISOString();
-  if (!validLedger(db)) {
-    return { ok: false, error: "Cancellation validation failed. Nothing was saved." };
-  }
-  if (!saveDemoDb(db)) return { ok: false, error: storageError() };
+  const persistError = persistWorkflowState(
+    db,
+    "Cancellation validation failed. Nothing was saved.",
+  );
+  if (persistError) return { ok: false, error: persistError };
 
   return buildCancellationResult(db, order, request, true, false);
 }

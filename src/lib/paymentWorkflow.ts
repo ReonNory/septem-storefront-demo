@@ -1,15 +1,4 @@
-import {
-  $storageNotice,
-  hasExternalChanges,
-  isAdminRole,
-  isStaffRole,
-  saveDemoDb,
-  staleNotice,
-  storageError,
-  uuid,
-  type DemoState,
-} from "./demoDb";
-import { validLedger } from "./demoValidation";
+import { isAdminRole, isStaffRole, uuid, type DemoState } from "./demoDb";
 import { MAX_MONEY_CENTS, parseUsdToCents } from "./money";
 import {
   appendAudit,
@@ -18,6 +7,7 @@ import {
   loadActiveProfile,
   type OrderRecord,
 } from "./orderView";
+import { checkWorkflowStale, findTradeOperation, persistWorkflowState } from "./workflowCore";
 import {
   completedRefundedCents,
   hasActiveCancellation,
@@ -119,57 +109,6 @@ export function parsePaymentUsdToCents(raw: string): number | null {
   return parseUsdToCents(raw, { allowZero: false, maxCents: MAX_PAYMENT_CENTS });
 }
 
-type ExistingOperation =
-  | { kind: "receipt"; entry: Receipt }
-  | { kind: "reversal"; entry: Reversal }
-  | { kind: "correction_request"; entry: PaymentCorrectionRequest }
-  | { kind: "correction_rejected"; entry: PaymentCorrectionRequest }
-  | { kind: "exception_start"; orderId: string; entry: ExceptionStart }
-  | { kind: "cancellation" }
-  | { kind: "refund" };
-
-function findExistingOperation(db: DemoState, operationId: string): ExistingOperation | null {
-  for (const trade of db.trades) {
-    for (const entry of trade.payments) {
-      if (entry.operationId === operationId) {
-        return entry.kind === "receipt" ? { kind: "receipt", entry } : { kind: "reversal", entry };
-      }
-    }
-    for (const req of trade.paymentCorrections ?? []) {
-      if (req.operationId === operationId) {
-        return { kind: "correction_request", entry: req };
-      }
-      if (req.resolution?.decision === "rejected" && req.resolution.operationId === operationId) {
-        return { kind: "correction_rejected", entry: req };
-      }
-    }
-    if (trade.exceptionStart?.operationId === operationId) {
-      return { kind: "exception_start", orderId: trade.orderId, entry: trade.exceptionStart };
-    }
-    for (const req of trade.cancellations) {
-      if (
-        req.operationId === operationId ||
-        req.halt?.operationId === operationId ||
-        req.resolution?.operationId === operationId
-      ) {
-        return { kind: "cancellation" };
-      }
-    }
-    for (const req of trade.refunds) {
-      if (req.operationId === operationId) return { kind: "refund" };
-      if (req.decisions.some((d) => d.operationId === operationId)) return { kind: "refund" };
-      if (
-        req.executions.some(
-          (e) => e.operationId === operationId || e.verification?.operationId === operationId,
-        )
-      ) {
-        return { kind: "refund" };
-      }
-    }
-  }
-  return null;
-}
-
 function collectReceiptIndex(db: DemoState) {
   const allReceiptsById = new Map<string, Receipt>();
   const allReversedIds = new Set<string>();
@@ -212,10 +151,8 @@ export function recordPayment(input: RecordPaymentInput): RecordPaymentResult {
     return { ok: false, error: "Staff permissions required to record payments." };
   }
 
-  if (hasExternalChanges()) {
-    $storageNotice.set(staleNotice);
-    return { ok: false, error: staleNotice };
-  }
+  const stale = checkWorkflowStale();
+  if (stale) return { ok: false, error: stale };
 
   const operationId = typeof input.operationId === "string" ? input.operationId.trim() : "";
   if (!operationId) {
@@ -273,7 +210,7 @@ export function recordPayment(input: RecordPaymentInput): RecordPaymentResult {
   }
 
   // Idempotency lookup runs before balance checks so retries after full payment still succeed.
-  const existingOp = findExistingOperation(db, operationId);
+  const existingOp = findTradeOperation(db, operationId);
   if (existingOp) {
     if (
       existingOp.kind === "receipt" &&
@@ -446,11 +383,12 @@ export function recordPayment(input: RecordPaymentInput): RecordPaymentResult {
   });
 
   order.updated_at = entry.at;
-  if (!validLedger(db)) {
-    return { ok: false, error: "Invalid payment ledger state. Changes were not saved." };
-  }
-  if (!saveDemoDb(db)) {
-    return { ok: false, error: storageError() };
+  const persistError = persistWorkflowState(
+    db,
+    "Invalid payment ledger state. Changes were not saved.",
+  );
+  if (persistError) {
+    return { ok: false, error: persistError };
   }
 
   return {
@@ -469,10 +407,8 @@ export function requestPaymentCorrection(
     return { ok: false, error: "Staff permissions required to request a payment correction." };
   }
 
-  if (hasExternalChanges()) {
-    $storageNotice.set(staleNotice);
-    return { ok: false, error: staleNotice };
-  }
+  const stale = checkWorkflowStale();
+  if (stale) return { ok: false, error: stale };
 
   const operationId = typeof input.operationId === "string" ? input.operationId.trim() : "";
   const receiptId = typeof input.receiptId === "string" ? input.receiptId.trim() : "";
@@ -487,7 +423,7 @@ export function requestPaymentCorrection(
     return { ok: false, error: "Order not found." };
   }
 
-  const existingOp = findExistingOperation(db, operationId);
+  const existingOp = findTradeOperation(db, operationId);
   if (existingOp) {
     if (
       existingOp.kind === "correction_request" &&
@@ -572,11 +508,12 @@ export function requestPaymentCorrection(
   });
 
   order.updated_at = request.at;
-  if (!validLedger(db)) {
-    return { ok: false, error: "Invalid payment ledger state. Changes were not saved." };
-  }
-  if (!saveDemoDb(db)) {
-    return { ok: false, error: storageError() };
+  const persistError = persistWorkflowState(
+    db,
+    "Invalid payment ledger state. Changes were not saved.",
+  );
+  if (persistError) {
+    return { ok: false, error: persistError };
   }
 
   return {
@@ -595,10 +532,8 @@ export function rejectPaymentCorrection(
     return { ok: false, error: "Admin permissions required to reject a payment correction." };
   }
 
-  if (hasExternalChanges()) {
-    $storageNotice.set(staleNotice);
-    return { ok: false, error: staleNotice };
-  }
+  const stale = checkWorkflowStale();
+  if (stale) return { ok: false, error: stale };
 
   const operationId = typeof input.operationId === "string" ? input.operationId.trim() : "";
   const requestId = typeof input.requestId === "string" ? input.requestId.trim() : "";
@@ -613,7 +548,7 @@ export function rejectPaymentCorrection(
     return { ok: false, error: "Order not found." };
   }
 
-  const existingOp = findExistingOperation(db, operationId);
+  const existingOp = findTradeOperation(db, operationId);
   if (existingOp) {
     if (
       existingOp.kind === "correction_rejected" &&
@@ -663,11 +598,12 @@ export function rejectPaymentCorrection(
   });
 
   order.updated_at = decisionEntry.at;
-  if (!validLedger(db)) {
-    return { ok: false, error: "Invalid payment ledger state. Changes were not saved." };
-  }
-  if (!saveDemoDb(db)) {
-    return { ok: false, error: storageError() };
+  const persistError = persistWorkflowState(
+    db,
+    "Invalid payment ledger state. Changes were not saved.",
+  );
+  if (persistError) {
+    return { ok: false, error: persistError };
   }
 
   return {
@@ -684,10 +620,8 @@ export function reversePayment(input: ReversePaymentInput): ReversePaymentResult
     return { ok: false, error: "Admin permissions required to reverse a payment." };
   }
 
-  if (hasExternalChanges()) {
-    $storageNotice.set(staleNotice);
-    return { ok: false, error: staleNotice };
-  }
+  const stale = checkWorkflowStale();
+  if (stale) return { ok: false, error: stale };
 
   const operationId = typeof input.operationId === "string" ? input.operationId.trim() : "";
   const receiptId = typeof input.receiptId === "string" ? input.receiptId.trim() : "";
@@ -708,7 +642,7 @@ export function reversePayment(input: ReversePaymentInput): ReversePaymentResult
     return { ok: false, error: "Order not found." };
   }
 
-  const existingOp = findExistingOperation(db, operationId);
+  const existingOp = findTradeOperation(db, operationId);
   if (existingOp) {
     if (
       existingOp.kind === "reversal" &&
@@ -841,11 +775,12 @@ export function reversePayment(input: ReversePaymentInput): ReversePaymentResult
   });
 
   order.updated_at = entry.at;
-  if (!validLedger(db)) {
-    return { ok: false, error: "Invalid payment ledger state. Changes were not saved." };
-  }
-  if (!saveDemoDb(db)) {
-    return { ok: false, error: storageError() };
+  const persistError = persistWorkflowState(
+    db,
+    "Invalid payment ledger state. Changes were not saved.",
+  );
+  if (persistError) {
+    return { ok: false, error: persistError };
   }
 
   return {
@@ -864,10 +799,8 @@ export function startOrderWithException(
     return { ok: false, error: "Admin permissions required to approve an exception start." };
   }
 
-  if (hasExternalChanges()) {
-    $storageNotice.set(staleNotice);
-    return { ok: false, error: staleNotice };
-  }
+  const stale = checkWorkflowStale();
+  if (stale) return { ok: false, error: stale };
 
   const operationId = typeof input.operationId === "string" ? input.operationId.trim() : "";
   const reason = typeof input.reason === "string" ? input.reason.trim() : "";
@@ -884,7 +817,7 @@ export function startOrderWithException(
     return { ok: false, error: "Order not found." };
   }
 
-  const existingOp = findExistingOperation(db, operationId);
+  const existingOp = findTradeOperation(db, operationId);
   if (existingOp) {
     if (
       existingOp.kind === "exception_start" &&
@@ -989,11 +922,12 @@ export function startOrderWithException(
   });
 
   order.updated_at = entry.at;
-  if (!validLedger(db)) {
-    return { ok: false, error: "Invalid payment ledger state. Changes were not saved." };
-  }
-  if (!saveDemoDb(db)) {
-    return { ok: false, error: storageError() };
+  const persistError = persistWorkflowState(
+    db,
+    "Invalid payment ledger state. Changes were not saved.",
+  );
+  if (persistError) {
+    return { ok: false, error: persistError };
   }
 
   return {

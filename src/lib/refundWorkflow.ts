@@ -1,15 +1,4 @@
-import {
-  $storageNotice,
-  hasExternalChanges,
-  isAdminRole,
-  isStaffRole,
-  saveDemoDb,
-  staleNotice,
-  storageError,
-  uuid,
-  type DemoState,
-} from "./demoDb";
-import { validLedger } from "./demoValidation";
+import { isAdminRole, isStaffRole, uuid, type DemoState } from "./demoDb";
 import { MAX_MONEY_CENTS } from "./money";
 import {
   appendAudit,
@@ -18,6 +7,7 @@ import {
   loadActiveProfile,
   type OrderRecord,
 } from "./orderView";
+import { checkWorkflowStale, findTradeOperation, persistWorkflowState } from "./workflowCore";
 import {
   activeRefundApproval,
   activeRefundRequest,
@@ -110,60 +100,6 @@ export function createRefundOperationId(): string {
   return `refund-op-${uuid()}`;
 }
 
-type ExistingOperation =
-  | { kind: "refund_requested"; request: RefundRequest }
-  | { kind: "refund_decision"; request: RefundRequest; decision: RefundDecision }
-  | { kind: "refund_execution"; request: RefundRequest; execution: RefundExecution }
-  | { kind: "refund_verification"; request: RefundRequest; execution: RefundExecution }
-  | { kind: "other" };
-
-function findExistingOperation(db: DemoState, operationId: string): ExistingOperation | null {
-  for (const trade of db.trades) {
-    for (const req of trade.refunds) {
-      if (req.operationId === operationId) {
-        return { kind: "refund_requested", request: req };
-      }
-      for (const decision of req.decisions) {
-        if (decision.operationId === operationId) {
-          return { kind: "refund_decision", request: req, decision };
-        }
-      }
-      for (const execution of req.executions) {
-        if (execution.operationId === operationId) {
-          return { kind: "refund_execution", request: req, execution };
-        }
-        if (execution.verification?.operationId === operationId) {
-          return { kind: "refund_verification", request: req, execution };
-        }
-      }
-    }
-    for (const entry of trade.payments) {
-      if (entry.operationId === operationId) return { kind: "other" };
-    }
-    for (const req of trade.paymentCorrections ?? []) {
-      if (req.operationId === operationId) return { kind: "other" };
-      if (req.resolution?.operationId === operationId) return { kind: "other" };
-    }
-    if (trade.exceptionStart?.operationId === operationId) return { kind: "other" };
-    for (const req of trade.cancellations) {
-      if (
-        req.operationId === operationId ||
-        req.halt?.operationId === operationId ||
-        req.resolution?.operationId === operationId
-      ) {
-        return { kind: "other" };
-      }
-    }
-  }
-  return null;
-}
-
-function checkStale(): string | null {
-  if (!hasExternalChanges()) return null;
-  $storageNotice.set(staleNotice);
-  return staleNotice;
-}
-
 function refundTypeDisallowedError(type: RefundType): string {
   if (type === "Full Cancellation Refund" || type === "Partial Cancellation Refund") {
     return "Cancellation refunds require the order to be formally cancelled first.";
@@ -199,7 +135,7 @@ function checkRefundPolicyForOrder(
 }
 
 export function createRefundRequest(input: CreateRefundRequestInput): RefundWorkflowResult {
-  const stale = checkStale();
+  const stale = checkWorkflowStale();
   if (stale) return { ok: false, error: stale };
 
   const { db, profile } = loadActiveProfile();
@@ -239,7 +175,7 @@ export function createRefundRequest(input: CreateRefundRequestInput): RefundWork
   const trade = db.trades.find((entry) => entry.orderId === input.orderId);
   if (!order || !trade) return { ok: false, error: "Order not found." };
 
-  const existingOp = findExistingOperation(db, operationId);
+  const existingOp = findTradeOperation(db, operationId);
   if (existingOp) {
     if (
       existingOp.kind === "refund_requested" &&
@@ -329,10 +265,8 @@ export function createRefundRequest(input: CreateRefundRequestInput): RefundWork
   });
 
   order.updated_at = request.at;
-  if (!validLedger(db)) {
-    return { ok: false, error: "Refund validation failed. Nothing was saved." };
-  }
-  if (!saveDemoDb(db)) return { ok: false, error: storageError() };
+  const persistError = persistWorkflowState(db, "Refund validation failed. Nothing was saved.");
+  if (persistError) return { ok: false, error: persistError };
 
   return {
     ok: true,
@@ -343,7 +277,7 @@ export function createRefundRequest(input: CreateRefundRequestInput): RefundWork
 }
 
 export function approveRefundRequest(input: ApproveRefundRequestInput): RefundWorkflowResult {
-  const stale = checkStale();
+  const stale = checkWorkflowStale();
   if (stale) return { ok: false, error: stale };
 
   const { db, profile } = loadActiveProfile();
@@ -378,7 +312,7 @@ export function approveRefundRequest(input: ApproveRefundRequestInput): RefundWo
   const trade = db.trades.find((entry) => entry.orderId === input.orderId);
   if (!order || !trade) return { ok: false, error: "Order not found." };
 
-  const existingOp = findExistingOperation(db, operationId);
+  const existingOp = findTradeOperation(db, operationId);
   if (existingOp) {
     if (
       existingOp.kind === "refund_decision" &&
@@ -462,10 +396,8 @@ export function approveRefundRequest(input: ApproveRefundRequestInput): RefundWo
   });
 
   order.updated_at = decision.at;
-  if (!validLedger(db)) {
-    return { ok: false, error: "Refund validation failed. Nothing was saved." };
-  }
-  if (!saveDemoDb(db)) return { ok: false, error: storageError() };
+  const persistError = persistWorkflowState(db, "Refund validation failed. Nothing was saved.");
+  if (persistError) return { ok: false, error: persistError };
 
   return {
     ok: true,
@@ -477,7 +409,7 @@ export function approveRefundRequest(input: ApproveRefundRequestInput): RefundWo
 }
 
 export function rejectRefundRequest(input: RejectRefundRequestInput): RefundWorkflowResult {
-  const stale = checkStale();
+  const stale = checkWorkflowStale();
   if (stale) return { ok: false, error: stale };
 
   const { db, profile } = loadActiveProfile();
@@ -497,7 +429,7 @@ export function rejectRefundRequest(input: RejectRefundRequestInput): RefundWork
   const trade = db.trades.find((entry) => entry.orderId === input.orderId);
   if (!order || !trade) return { ok: false, error: "Order not found." };
 
-  const existingOp = findExistingOperation(db, operationId);
+  const existingOp = findTradeOperation(db, operationId);
   if (existingOp) {
     if (
       existingOp.kind === "refund_decision" &&
@@ -550,10 +482,8 @@ export function rejectRefundRequest(input: RejectRefundRequestInput): RefundWork
   });
 
   order.updated_at = decision.at;
-  if (!validLedger(db)) {
-    return { ok: false, error: "Refund validation failed. Nothing was saved." };
-  }
-  if (!saveDemoDb(db)) return { ok: false, error: storageError() };
+  const persistError = persistWorkflowState(db, "Refund validation failed. Nothing was saved.");
+  if (persistError) return { ok: false, error: persistError };
 
   return {
     ok: true,
@@ -565,7 +495,7 @@ export function rejectRefundRequest(input: RejectRefundRequestInput): RefundWork
 }
 
 export function revokeRefundApproval(input: RevokeRefundApprovalInput): RefundWorkflowResult {
-  const stale = checkStale();
+  const stale = checkWorkflowStale();
   if (stale) return { ok: false, error: stale };
 
   const { db, profile } = loadActiveProfile();
@@ -585,7 +515,7 @@ export function revokeRefundApproval(input: RevokeRefundApprovalInput): RefundWo
   const trade = db.trades.find((entry) => entry.orderId === input.orderId);
   if (!order || !trade) return { ok: false, error: "Order not found." };
 
-  const existingOp = findExistingOperation(db, operationId);
+  const existingOp = findTradeOperation(db, operationId);
   if (existingOp) {
     if (
       existingOp.kind === "refund_decision" &&
@@ -661,10 +591,8 @@ export function revokeRefundApproval(input: RevokeRefundApprovalInput): RefundWo
   });
 
   order.updated_at = decision.at;
-  if (!validLedger(db)) {
-    return { ok: false, error: "Refund validation failed. Nothing was saved." };
-  }
-  if (!saveDemoDb(db)) return { ok: false, error: storageError() };
+  const persistError = persistWorkflowState(db, "Refund validation failed. Nothing was saved.");
+  if (persistError) return { ok: false, error: persistError };
 
   return {
     ok: true,
@@ -676,7 +604,7 @@ export function revokeRefundApproval(input: RevokeRefundApprovalInput): RefundWo
 }
 
 export function executeRefund(input: ExecuteRefundInput): RefundWorkflowResult {
-  const stale = checkStale();
+  const stale = checkWorkflowStale();
   if (stale) return { ok: false, error: stale };
 
   const { db, profile } = loadActiveProfile();
@@ -711,7 +639,7 @@ export function executeRefund(input: ExecuteRefundInput): RefundWorkflowResult {
   const trade = db.trades.find((entry) => entry.orderId === input.orderId);
   if (!order || !trade) return { ok: false, error: "Order not found." };
 
-  const existingOp = findExistingOperation(db, operationId);
+  const existingOp = findTradeOperation(db, operationId);
   if (existingOp) {
     if (
       existingOp.kind === "refund_execution" &&
@@ -848,10 +776,8 @@ export function executeRefund(input: ExecuteRefundInput): RefundWorkflowResult {
   });
 
   order.updated_at = execution.at;
-  if (!validLedger(db)) {
-    return { ok: false, error: "Refund validation failed. Nothing was saved." };
-  }
-  if (!saveDemoDb(db)) return { ok: false, error: storageError() };
+  const persistError = persistWorkflowState(db, "Refund validation failed. Nothing was saved.");
+  if (persistError) return { ok: false, error: persistError };
 
   return {
     ok: true,
@@ -863,7 +789,7 @@ export function executeRefund(input: ExecuteRefundInput): RefundWorkflowResult {
 }
 
 export function verifyRefundExecution(input: VerifyRefundExecutionInput): RefundWorkflowResult {
-  const stale = checkStale();
+  const stale = checkWorkflowStale();
   if (stale) return { ok: false, error: stale };
 
   const { db, profile } = loadActiveProfile();
@@ -892,7 +818,7 @@ export function verifyRefundExecution(input: VerifyRefundExecutionInput): Refund
   const trade = db.trades.find((entry) => entry.orderId === input.orderId);
   if (!order || !trade) return { ok: false, error: "Order not found." };
 
-  const existingOp = findExistingOperation(db, operationId);
+  const existingOp = findTradeOperation(db, operationId);
   if (existingOp) {
     if (
       existingOp.kind === "refund_verification" &&
@@ -955,10 +881,8 @@ export function verifyRefundExecution(input: VerifyRefundExecutionInput): Refund
   });
 
   order.updated_at = verification.at;
-  if (!validLedger(db)) {
-    return { ok: false, error: "Refund validation failed. Nothing was saved." };
-  }
-  if (!saveDemoDb(db)) return { ok: false, error: storageError() };
+  const persistError = persistWorkflowState(db, "Refund validation failed. Nothing was saved.");
+  if (persistError) return { ok: false, error: persistError };
 
   return {
     ok: true,
