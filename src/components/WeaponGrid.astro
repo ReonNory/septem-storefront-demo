@@ -11,7 +11,7 @@ interface Props {
 	subtitle?: string;
 }
 
-const { weapons, note, subtitle = "Exclusive ultimate weapon for every job" } = Astro.props;
+const { weapons, note, subtitle = "Exclusive showcase weapon skin for every class" } = Astro.props;
 const previewLimit = 6;
 const hasMore = weapons.length > previewLimit;
 ---
@@ -24,7 +24,7 @@ const hasMore = weapons.length > previewLimit;
 				{subtitle}
 			</p>
 		</div>
-		{note && <p class="text-[11px] text-slate-500">{note}</p>}
+		{note && <p class="text-[11px] text-slate-400">{note}</p>}
 	</div>
 
 	<div
@@ -36,7 +36,7 @@ const hasMore = weapons.length > previewLimit;
 					{w.image ? (
 						<img
 							src={w.image}
-							alt={`${w.name} ultimate weapon`}
+							alt={`${w.name} weapon skin`}
 							loading="lazy"
 							decoding="async"
 							class="aspect-[13/17] w-full rounded-[6px] border border-white/10 bg-[#141b2e] object-contain transition-transform duration-200 group-hover:scale-[1.02]"

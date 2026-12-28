@@ -30,11 +30,3 @@
   .card:hover::after {
     border-color: rgba(240, 199, 94, 0.55);
   }
-
-  .tab-trigger &[data-state="active"] {
-    background-color: #FFFFFF !important;
-    color: #000000 !important; /* important */
-  }
-  .tab-trigger &[data-state="inactive"] {
-    color: #FFFFFF;
-  }

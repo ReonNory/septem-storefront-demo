@@ -1,0 +1,272 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { Icon } from "astro-icon/components";
+import { DISCORD_INVITE_URL as DISCORD, QUOTE_NOTE_EN, QUOTE_PLACEHOLDER } from "@/lib/config";
+
+import { weaponUpgrades } from "@/lib/weaponUpgrades.mjs";
+interface Props {
+  product: CollectionEntry<"products">;
+  defaultTierIndex: number;
+  requirements?: string[];
+}
+const { product, defaultTierIndex, requirements } = Astro.props;
+const upgrades = product.data.fullUpgradePrice ? weaponUpgrades(product.data) : null;
+const defaultTier = product.data.tiers?.[defaultTierIndex];
+const initialIsQuote = Boolean(
+	product.data.tierGroups?.[0]?.options?.[0]?.quote ??
+		defaultTier?.quote ??
+		false,
+);
+const minAddon = product.data.addons?.length ? Math.min(...product.data.addons.map(a => a.price)) : 0;
+const initialPrice =
+	product.data.tierGroups?.[0]?.options?.[0]?.price ??
+	defaultTier?.price ??
+	product.data.price;
+---
+<aside
+	id="product-order-panel"
+	class="scroll-mt-20 w-full lg:w-[330px] lg:flex-none"
+	data-product-id={product.data.id}
+	data-product-name={product.data.name}
+	data-product-image={product.data.image}
+	data-base-price={product.data.price}
+	data-min-addon={minAddon}
+>
+	<div
+		class:list={["rounded-[8px] border border-white/10 bg-[#111827]/70 p-[22px] lg:sticky lg:top-[80px]", { hidden: product.data.zones?.length }]}
+	>
+		{requirements?.length ? (
+			<section class="mb-4 border-b border-white/10 pb-4">
+				<h2 class="flex items-center gap-2 text-sm font-bold text-white">
+					<Icon name="solar:shield-warning-bold" class="text-[#F0C75E]" />
+					Requirements
+				</h2>
+				<ul class="mt-2 list-disc space-y-1 pl-4 text-[13px] leading-relaxed text-slate-300 marker:text-[#D9A33A]">
+					{requirements.map(line => <li>{line}</li>)}
+				</ul>
+			</section>
+		) : null}
+		{
+			product.data.tierGroups?.length ? (
+				<div>
+					<select
+						id="role-select"
+						class="w-full rounded-[6px] border border-white/15 bg-[#0f1422] px-[12px] py-[10px] text-[16px] font-semibold text-slate-200 outline-none focus:border-[#F0C75E]/60 sm:text-[13px]"
+					>
+						{product.data.tierGroups.map((g, i) => (
+							<option value={i}>{g.name}</option>
+						))}
+					</select>
+					<div
+						id="level-buttons"
+						class:list={[
+							"mt-[8px] grid gap-[6px]",
+							product.data.tierGroups[0].options.length === 1
+								? "grid-cols-1"
+								: product.data.tierGroups[0].options.length === 2
+									? "grid-cols-2"
+									: product.data.tierGroups[0].options.length === 3
+										? "grid-cols-3"
+										: "grid-cols-2 sm:grid-cols-4",
+						]}
+					>
+						{product.data.tierGroups[0].options.map((o, i) => (
+							<button
+								type="button"
+								class:list={[
+									"tier-btn level-btn w-full rounded-[6px] border border-white/15 px-[6px] py-[8px] text-center text-[12px] font-semibold text-slate-200 transition-colors",
+									{ "is-active": i === 0 },
+								]}
+								data-price={o.price}
+								data-name={o.name}
+								data-quote={o.quote ? "1" : ""}
+								data-desc={o.desc ?? ""}
+							>
+								{o.name}
+							</button>
+						))}
+					</div>
+					<div id="tier-config" class="hidden" data-groups={JSON.stringify(product.data.tierGroups)}></div>
+				</div>
+			) : product.data.tiers?.length ? (
+				product.data.tiers.length > 8 && !product.data.tiers.every((t) => t.wide) ? (
+					<select
+						id="tier-select"
+						class="w-full rounded-[6px] border border-white/15 bg-[#0f1422] px-[12px] py-[10px] text-[16px] font-semibold text-slate-200 outline-none focus:border-[#F0C75E]/60 sm:text-[13px]"
+					>
+						{product.data.tiers.map((t, i) => (
+							<option value={i} selected={i === defaultTierIndex} data-price={t.price} data-name={t.name} data-quote={t.quote ? "1" : ""} data-desc={t.desc ?? ""}>
+								{t.name} — {t.quote ? "Quote" : `$${t.price}`}
+							</option>
+						))}
+					</select>
+				) : (
+				<div class="grid grid-cols-1 gap-[8px] min-[420px]:grid-cols-2">
+					{upgrades && <div class="col-span-full min-w-0 text-[13px] font-semibold text-slate-200">
+						<label for="weapon-start">Current weapon</label>
+						<select id="weapon-start" class="my-2 w-full rounded-md border border-white/15 bg-[#0f1422] p-3 text-base">
+							<option value="0">Starting from scratch</option>
+							{product.data.tiers.filter(t => !t.quote).slice(0, -1).map((t, i) =>
+								<option value={i + 1}>{t.name}</option>)}
+						</select>
+						<p>Choose your target stage</p>
+					</div>}
+					{(upgrades ?? product.data.tiers).map((t, i) => (
+						<button
+							type="button"
+							data-upgrade-start={upgrades?.[i].start}
+							style={upgrades && upgrades[i].start > 0 ? "display:none" : undefined}
+							class:list={[
+								"tier-btn",
+								"flex w-full items-center justify-between gap-[10px] rounded-[6px] border border-white/15 px-[12px] py-[10px] text-left transition-colors sm:py-[9px]",
+								{ "is-active": i === defaultTierIndex, "min-[420px]:col-span-2": t.wide },
+							]}
+							data-price={t.price}
+							data-name={t.name}
+							data-desc={t.desc ?? ""}
+							data-quote={t.quote ? "1" : ""}
+							data-stack-size={product.data.tiers?.[i]?.stackSize}
+							data-tier-index={upgrades?.[i].end ?? i}
+						>
+							<span class="min-w-0 text-[13px] font-semibold text-slate-200">
+								{upgrades?.[i].label ?? t.name}
+							</span>
+							<span class="shrink-0 text-[13px] font-bold text-[#F0C75E]">
+								{t.quote ? "Quote" : `$${t.price}`}
+							</span>
+						</button>
+					))}
+				</div>
+				)
+			) : (
+				<div class="flex items-baseline gap-[6px] text-white">
+					<span class="text-[13px] font-medium text-slate-400">From</span>
+					<span class="text-[40px] font-extrabold leading-none tracking-tight">
+						${product.data.price}
+					</span>
+				</div>
+			)
+		}
+
+		{product.data.addons?.length ? (
+			<div class="mt-[14px] flex flex-col gap-[6px]">
+				<p class="text-[10px] font-semibold uppercase tracking-[0.1em] text-slate-500">Add-ons</p>
+				{product.data.addons.map((a) => (
+					<label class="addon-row flex cursor-pointer items-center justify-between gap-[10px] rounded-[6px] border border-white/10 bg-white/[0.02] px-[10px] py-[7px] transition-colors">
+						<span class="flex items-center gap-[8px]">
+							<input type="checkbox" class="addon-box" data-price={a.price} data-name={a.name} />
+							<span class="text-[12px] font-semibold text-slate-200">{a.name}</span>
+						</span>
+						<span class="text-[12px] font-bold text-[#F0C75E]">+${a.price}</span>
+					</label>
+				))}
+			</div>
+		) : null}
+
+		{product.data.tiers?.some(t => t.stackSize) && (
+			<div id="stack-controls" hidden={!defaultTier?.stackSize} class="mt-4 border-y border-white/10 py-3">
+				<div class="flex flex-wrap items-center justify-between gap-2">
+					<label for="stack-count" class="text-sm font-semibold text-white">Stacks</label>
+					<div class="flex rounded-lg border border-white/20 bg-[#0f1422] text-white">
+						<button type="button" id="stack-minus" aria-label="One less stack" class="size-11 text-xl disabled:opacity-30">−</button>
+						<select id="stack-count" class="h-11 w-14 bg-[#0f1422] text-center text-base font-bold">
+							{Array.from({ length: 99 }, (_, i) => <option value={i + 1}>{i + 1}</option>)}
+						</select>
+						<button type="button" id="stack-plus" aria-label="One more stack" class="size-11 text-xl disabled:opacity-30">+</button>
+					</div>
+				</div>
+				<p id="stack-summary" class="mt-2 text-xs text-slate-300" aria-live="polite"></p>
+			</div>
+		)}
+
+		<div class="mt-[16px] flex items-baseline gap-[6px] text-white">
+			<span class="text-[13px] font-medium text-slate-400">Total</span>
+			<span
+				id="tier-price"
+				class="text-[34px] font-extrabold leading-none tracking-tight"
+			>
+				{initialIsQuote ? QUOTE_PLACEHOLDER : minAddon ? `From $${(initialPrice + minAddon).toFixed(2)}` : `$${initialPrice.toFixed(2)}`}
+			</span>
+		</div>
+		<p
+			id="quote-note"
+			class:list={[
+				"mt-[8px] rounded-[6px] border border-[#F0C75E]/30 bg-[#F0C75E]/10 px-[10px] py-[6px] text-[11px] font-semibold leading-relaxed text-[#F0C75E]",
+				{ hidden: !initialIsQuote },
+			]}
+		>
+			{QUOTE_NOTE_EN}
+		</p>
+		<p id="tier-desc" class="mt-[8px] min-h-[18px] text-[12px] leading-relaxed text-slate-400">
+			{product.data.tierGroups?.[0]?.options?.[0]?.desc ?? defaultTier?.desc ?? ""}
+		</p>
+		{upgrades ? (
+			<p class="mt-[4px] text-[11px] leading-relaxed text-[#F0C75E]">
+				Prices cover only the stages after your current weapon through your target. Timing is flexible.
+			</p>
+		) : null}
+
+		<div class="mt-[10px] space-y-[4px] text-[12px] text-slate-400">
+			<div class="flex items-center gap-[6px]">
+				<Icon name="solar:global-linear" class="flex-none text-[#F0C75E]/80" />
+				<span>Regions: <strong class="font-semibold text-slate-200">NA · EU · OCE · JP</strong> · Choose your region and enter your home world (optional) at checkout.</span>
+			</div>
+			<div class="flex items-center gap-[6px]">
+				<Icon name="solar:clock-circle-linear" class="flex-none" />
+				<span>Scheduling simulated in Staff Orders</span>
+			</div>
+		</div>
+
+		<button
+			id="btn-buy-now"
+			type="button"
+			data-cta
+			class="mt-[16px] flex w-full cursor-pointer items-center justify-center gap-[8px] rounded-full bg-[#D9A33A] py-[12px] text-[14px] font-bold text-[#181104] transition-colors hover:bg-[#F0C35A]"
+		>
+			<Icon name="solar:bag-check-bold" class="flex-none text-[16px]" />
+			Order Now
+		</button>
+
+		<button
+			id="btn-add-to-cart"
+			type="button"
+			data-cta
+			class="mt-[10px] flex w-full cursor-pointer items-center justify-center gap-[8px] rounded-full border border-[#D9A33A]/50 bg-transparent py-[11px] text-[14px] font-semibold text-slate-100 transition-colors hover:border-[#F0C35A] hover:bg-[#D9A33A]/10 hover:text-white"
+		>
+			<Icon name="solar:cart-large-2-bold" class="flex-none text-[16px]" />
+			Add to Cart
+		</button>
+
+		<p class="mt-[12px] text-center text-[13px] text-[#9CA3AF]">
+			{product.data.customInquiry ? "Need something custom? " : "Prefer to ask first? "}
+			<a
+				href={DISCORD}
+				target="_blank"
+				rel="noopener noreferrer"
+				class="font-semibold text-slate-300 underline decoration-white/20 underline-offset-4 transition-colors hover:text-[#F0C35A] hover:decoration-[#F0C35A]"
+			>
+				Demo guide →
+			</a>
+		</p>
+
+		<p id="addon-warning" class="mt-[10px] hidden text-center text-[12px] font-semibold text-[#FF7A7A]">
+			Pick one add-on to continue.
+		</p>
+
+		<p class="mt-[14px] text-center text-[11px] leading-relaxed text-slate-400">
+			This booking stays in your browser. No payment is required.
+		</p>
+	</div>
+</aside>
+<style>
+	[data-cta]:disabled { cursor: wait; opacity: 0.75; }
+	.tier-btn:hover {
+		border-color: rgba(240, 199, 94, 0.5);
+		background: rgba(255, 255, 255, 0.04);
+	}
+
+	.tier-btn.is-active {
+		border-color: #f0c75e;
+		background: rgba(240, 199, 94, 0.1);
+	}
+</style>

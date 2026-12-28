@@ -1,18 +1,36 @@
-import { useEffect, useState } from "react";
+import { confirmDiscard, useDraftGuard } from "./useDraftGuard";
+import AuditHistory from "./AuditHistory";
+import ReasonDialog from "./ReasonDialog";
+import QuotePanel from "./QuotePanel";
+import StaffCancellationPanel from "./StaffCancellationPanel";
+import StaffPaymentPanel from "./StaffPaymentPanel";
+import StaffRefundPanel from "./StaffRefundPanel";
+import { formatCents } from "./quoteDraft";
+import {
+  countStaffQueues,
+  matchesStaffQueue,
+  quoteTaskForOrder,
+  STAFF_QUEUE_ITEMS,
+  summarizeLifecycleDimensions,
+  type StaffQueueKey,
+} from "@/lib/staffQueue";
+import { useCallback, useEffect, useState } from "react";
 import { useStore } from "@nanostores/react";
 import {
+  ChevronRight,
   ShieldCheck,
   RefreshCw,
   Search,
   Check,
   Users,
-  DollarSign,
+
 } from "lucide-react";
 import { $auth, isAdminRole, isStaffRole } from "@/lib/authStore";
 import {
+  canSetStatus,
   fetchAllOrdersForStaff,
   updateOrderByStaff,
-  updateOrderItemPriceByStaff,
+
   type OrderRecord,
 } from "@/lib/ordersApi";
 import {
@@ -27,62 +45,60 @@ import { useHydrated } from "./useHydrated";
 export default function StaffOrdersView() {
   const hydrated = useHydrated();
   const auth = useStore($auth);
+  const viewerId = auth.user?.id;
+  const [loadVersion, setLoadVersion] = useState(0);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [queueFilter, setQueueFilter] = useState<StaffQueueKey>("all");
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all");
+  const [taskFilter, setTaskFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  const [reasonId, setReasonId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [draftStatus, setDraftStatus] = useState<Record<string, OrderStatus>>({});
   const [draftNote, setDraftNote] = useState<Record<string, string>>({});
+  const [quoteNotice, setQuoteNotice] = useState<Record<string, string>>({});
   const [savingOrderId, setSavingOrderId] = useState<string | null>(null);
   const [savedOrderId, setSavedOrderId] = useState<string | null>(null);
-
-  const [draftPrice, setDraftPrice] = useState<Record<string, string>>({});
-  const [savingItemId, setSavingItemId] = useState<string | null>(null);
 
   const role = auth.profile?.role;
   const staff = isStaffRole(role);
   const admin = isAdminRole(role);
 
-  const syncDrafts = (list: OrderRecord[]) => {
-    const stMap: Record<string, OrderStatus> = {};
-    const noteMap: Record<string, string> = {};
-    const priceMap: Record<string, string> = {};
-    for (const o of list) {
-      stMap[o.id] = o.status;
-      noteMap[o.id] = o.staff_note || "";
-      for (const it of o.order_items) {
-        priceMap[it.id] =
-          it.is_quote && !it.price_confirmed ? "" : String(it.unit_price);
-      }
-    }
-    setDraftStatus(stMap);
-    setDraftNote(noteMap);
-    setDraftPrice(priceMap);
-  };
+  const dirtyOrder = (order: OrderRecord) =>
+    draftStatus[order.id] !== order.status || draftNote[order.id] !== (order.staff_note ?? "");
+  useDraftGuard("orders", staff && orders.some(dirtyOrder));
 
-  const loadOrders = async (filter: OrderStatus | "all" = statusFilter) => {
+  const loadOrders = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const res = await fetchAllOrdersForStaff(filter);
+    const res = await fetchAllOrdersForStaff("all");
     setLoading(false);
     if (!res.ok) {
       setError(res.error || "Failed to load orders.");
       return;
     }
+    setLoadVersion(version => version + 1);
     setOrders(res.orders);
-    syncDrafts(res.orders);
-  };
+    const statuses: Record<string, OrderStatus> = {};
+    const notes: Record<string, string> = {};
+    for (const order of res.orders) {
+      statuses[order.id] = order.status;
+      notes[order.id] = order.staff_note ?? "";
+    }
+    setDraftStatus(statuses);
+    setDraftNote(notes);
+  }, []);
 
   useEffect(() => {
     if (!hydrated || !auth.initialized) return;
-    if (!auth.user || !staff) {
+    if (!viewerId || !staff) {
       setLoading(false);
       return;
     }
-    void loadOrders(statusFilter);
-  }, [hydrated, auth.initialized, auth.user?.id, staff, statusFilter]);
+    void loadOrders();
+  }, [hydrated, auth.initialized, viewerId, staff, loadOrders]);
 
   if (!hydrated || !auth.initialized) {
     return (
@@ -101,7 +117,7 @@ export default function StaffOrdersView() {
             Staff Sign-In Required
           </h1>
           <p className="mt-[6px] text-[14px] text-slate-400">
-            Switch to Support or Admin via the DEMO pill at bottom-left to manage orders.
+            Switch to Support or Admin via the DEMO button to manage orders.
           </p>
           <a
             href="/login?next=/staff/orders"
@@ -122,24 +138,49 @@ export default function StaffOrdersView() {
             Access Denied
           </h1>
           <p className="mt-[8px] text-[14px] text-rose-200">
-            This console is restricted to Support and Admin accounts. Use the DEMO pill at bottom-left to switch roles.
+            This console is restricted to Support and Admin accounts. Use the DEMO button to switch roles.
           </p>
-          <a
-            href="/account"
-            className="mt-[18px] inline-block rounded-full border border-white/20 px-[20px] py-[8px] text-[13px] font-bold text-white hover:border-[#F0C75E]"
-          >
-            Back to My Account
-          </a>
+          <div className="mt-[18px] flex flex-wrap justify-center gap-[10px]">
+            <a
+              href="/orders"
+              className="inline-block rounded-full bg-[#D9A33A] px-[20px] py-[8px] text-[13px] font-bold text-[#181104] hover:bg-[#F0C75E]"
+            >
+              Go to My Orders
+            </a>
+            <a
+              href="/account"
+              className="inline-block rounded-full border border-white/20 px-[20px] py-[8px] text-[13px] font-bold text-white hover:border-[#F0C75E]"
+            >
+              Back to My Account
+            </a>
+          </div>
         </div>
       </div>
     );
   }
 
-  const handleSaveOrder = async (orderId: string) => {
+  const handleSaveOrder = async (orderId: string, reason = "") => {
+    setError(null);
+    const currentStatus = orders.find((o) => o.id === orderId)?.status;
+    const nextStatus = draftStatus[orderId];
+    if (!reason && nextStatus === "cancelled" && currentStatus !== "cancelled") {
+      setReasonId(orderId);
+      return;
+    }
+    if (
+      nextStatus !== currentStatus &&
+      (!confirmDiscard(`quote:${orderId}`) ||
+        !confirmDiscard(`payment:${orderId}`) ||
+        !confirmDiscard(`cancel:${orderId}`) ||
+        !confirmDiscard(`refund:${orderId}`))
+    ) {
+      return;
+    }
     setSavingOrderId(orderId);
     setSavedOrderId(null);
     const res = await updateOrderByStaff(orderId, {
-      status: draftStatus[orderId],
+      status: nextStatus,
+      reason,
       staff_note: draftNote[orderId] ?? "",
     });
     setSavingOrderId(null);
@@ -147,34 +188,48 @@ export default function StaffOrdersView() {
       setError(res.error || "Failed to update order.");
       return;
     }
-    setOrders((prev) => prev.map((o) => (o.id === orderId ? res.order! : o)));
+    const updated = res.order;
+    setOrders(prev => prev.map(o => o.id === orderId ? updated : o));
+    setDraftStatus((prev) => ({ ...prev, [orderId]: updated.status }));
     setSavedOrderId(orderId);
     setTimeout(() => {
       setSavedOrderId((curr) => (curr === orderId ? null : curr));
     }, 2000);
   };
 
-  const handleConfirmQuotePrice = async (orderId: string, itemId: string) => {
-    const raw = (draftPrice[itemId] || "").trim();
-    const parsed = Number(raw);
-    if (!raw || Number.isNaN(parsed) || parsed < 0) {
-      setError("Please enter a valid non-negative price before confirming.");
-      return;
-    }
-
-    setSavingItemId(itemId);
-    setError(null);
-    const res = await updateOrderItemPriceByStaff(itemId, orderId, parsed, true);
-    setSavingItemId(null);
-    if (!res.ok || !res.order) {
-      setError(res.error || "Failed to update quote price.");
-      return;
-    }
-    setOrders((prev) => prev.map((o) => (o.id === orderId ? res.order! : o)));
+  const syncOrder = (next: OrderRecord) => {
+    setOrders((prev) => prev.map((o) => (o.id === next.id ? next : o)));
+    setDraftStatus((prev) => ({ ...prev, [next.id]: next.status }));
   };
 
+  const syncQuoteOrder = (next: OrderRecord) => {
+    const prev = orders.find((o) => o.id === next.id);
+    syncOrder(next);
+    const label =
+      prev && next.quote.version > prev.quote.version
+        ? `Quote v${next.quote.version} published.`
+        : next.quote.exempt && !prev?.quote.exempt
+          ? `Zero-price quote v${next.quote.version} approved.`
+          : "Quote updated.";
+    setQuoteNotice((curr) => ({ ...curr, [next.id]: label }));
+    setTimeout(() => {
+      setQuoteNotice((curr) => {
+        if (curr[next.id] !== label) return curr;
+        const copy = { ...curr };
+        delete copy[next.id];
+        return copy;
+      });
+    }, 3500);
+  };
+
+  const queueCounts = countStaffQueues(orders);
+  const matchesTask = (order: OrderRecord) =>
+    taskFilter === "all" || quoteTaskForOrder(order) === taskFilter;
   const query = search.trim().toLowerCase();
-  const filteredOrders = orders.filter((o) => {
+  const matchesFilters = (o: OrderRecord) => {
+    if (!matchesStaffQueue(o, queueFilter)) return false;
+    if (statusFilter !== "all" && o.status !== statusFilter) return false;
+    if (!matchesTask(o)) return false;
     if (!query) return true;
     return (
       o.order_no.toLowerCase().includes(query) ||
@@ -183,7 +238,7 @@ export default function StaffOrdersView() {
       o.customer_email.toLowerCase().includes(query) ||
       o.server_region.toLowerCase().includes(query)
     );
-  });
+  };
 
   return (
     <div className="mx-auto max-w-[1180px] px-[16px] py-[26px] sm:px-[24px] sm:py-[34px]">
@@ -205,12 +260,12 @@ export default function StaffOrdersView() {
               className="inline-flex items-center gap-[6px] rounded-full border border-indigo-400/40 bg-indigo-500/15 px-[15px] py-[8px] text-[12px] font-bold text-indigo-200 hover:bg-indigo-500/25"
             >
               <Users className="h-[14px] w-[14px]" />
-              Account Roles
+              Staff Users
             </a>
           )}
           <button
             type="button"
-            onClick={() => void loadOrders(statusFilter)}
+            onClick={() => { if (confirmDiscard()) void loadOrders(); }}
             className="inline-flex cursor-pointer items-center gap-[6px] rounded-full border border-white/15 bg-white/[0.04] px-[14px] py-[8px] text-[12px] font-bold text-slate-200 hover:border-[#F0C75E]/50 hover:text-[#F0C75E]"
           >
             <RefreshCw className={`h-[14px] w-[14px] ${loading ? "animate-spin" : ""}`} />
@@ -219,7 +274,61 @@ export default function StaffOrdersView() {
         </div>
       </div>
 
-      <div className="mt-[22px] flex flex-wrap items-center justify-between gap-[12px]">
+      {admin && <AuditHistory key={auth.user.id} source={orders} />}
+
+      <section
+        aria-label="Operations queue"
+        className="mt-[18px] rounded-[12px] border border-white/10 bg-[#111827]/75 p-[14px]"
+      >
+        <div className="mb-[10px] flex flex-wrap items-center justify-between gap-[8px]">
+          <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#F0C75E]">
+            Operations Queue
+          </span>
+          <span className="text-[12px] text-slate-400">
+            Filter actionable orders without losing unsaved drafts
+          </span>
+        </div>
+        <fieldset
+          aria-label="Operations queue filters"
+          className="flex flex-wrap gap-[8px] border-0 p-0"
+        >
+          {STAFF_QUEUE_ITEMS.map((item) => {
+            const count = queueCounts[item.key];
+            const active = queueFilter === item.key;
+            const highlight = !active && count > 0 && (item.key !== "all") && (!item.adminPriority || admin);
+            return (
+              <button
+                key={item.key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setQueueFilter(item.key)}
+                className={`inline-flex cursor-pointer items-center gap-[6px] rounded-full border px-[12px] py-[6px] text-[12px] font-bold transition-colors ${
+                  active
+                    ? "border-[#F0C75E] bg-[#F0C75E]/18 text-[#F0C75E]"
+                    : highlight
+                      ? "border-amber-400/40 bg-amber-500/10 text-amber-100 hover:border-amber-300/70"
+                      : "border-white/15 bg-white/[0.03] text-slate-300 hover:border-white/30"
+                }`}
+              >
+                <span>{item.label}</span>
+                <span
+                  className={`rounded-full px-[6px] py-[1px] text-[11px] ${
+                    active
+                      ? "bg-[#F0C75E]/25 text-[#FFF3C4]"
+                      : count > 0
+                        ? "bg-white/10 text-white"
+                        : "bg-white/5 text-slate-400"
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </fieldset>
+      </section>
+
+      <div className="mt-[16px] flex flex-wrap items-center justify-between gap-[12px]">
         <div className="flex flex-wrap gap-[6px]">
           <button
             type="button"
@@ -252,10 +361,25 @@ export default function StaffOrdersView() {
           })}
         </div>
 
+        <label className="flex items-center gap-2 text-[13px] font-bold text-slate-300">
+          Quote task
+          <select
+            value={taskFilter}
+            onChange={(event) => setTaskFilter(event.target.value)}
+            className="cursor-pointer rounded-full border border-white/15 bg-[#111827] px-3 py-2 text-white focus-visible:outline-[#F0C75E]"
+          >
+            <option value="all">All tasks</option>
+            <option value="quote">Awaiting quote</option>
+            <option value="approval">Awaiting approval</option>
+            <option value="confirm">Awaiting confirmation</option>
+          </select>
+        </label>
+
         <div className="relative w-full sm:w-[280px]">
           <Search className="pointer-events-none absolute left-[11px] top-1/2 h-[15px] w-[15px] -translate-y-1/2 text-slate-500" />
           <input
             type="text"
+            aria-label="Search orders by ID, player handle, contact, email, or region"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search Order ID, Handle, Region..."
@@ -272,21 +396,27 @@ export default function StaffOrdersView() {
 
       {loading ? (
         <p className="mt-[26px] text-[14px] text-slate-400">Loading orders...</p>
-      ) : filteredOrders.length === 0 ? (
+      ) : !orders.some(matchesFilters) ? (
         <div className="mt-[26px] rounded-[10px] border border-white/10 bg-[#111827]/70 p-[34px] text-center text-[14px] text-slate-400">
           No matching orders found.
         </div>
-      ) : (
+      ) : null}
+
+      {/* Keep quote drafts mounted when switching tasks. */}
+      {!loading && (
         <div className="mt-[20px] space-y-[16px]">
-          {filteredOrders.map((order) => {
+          {orders.map((order) => {
             const stMeta = ORDER_STATUS_META[order.status];
+            const dimensions = summarizeLifecycleDimensions(order);
             return (
-              <div
+              <details
                 key={order.id}
-                className="rounded-[12px] border border-white/10 bg-[#111827]/85 p-[16px] sm:p-[20px]"
+                hidden={!matchesFilters(order)}
+                className="group/order rounded-[12px] border border-white/10 bg-[#111827]/85 px-[16px] sm:px-[20px]"
               >
-                <div className="flex flex-wrap items-center justify-between gap-[10px] border-b border-white/10 pb-[12px]">
-                  <div className="flex flex-wrap items-center gap-[10px]">
+                <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-[10px] rounded-[8px] py-[16px] hover:bg-white/[0.03] focus-visible:outline-2 focus-visible:outline-[#F0C75E] [&::-webkit-details-marker]:hidden">
+                  <span className="flex flex-wrap items-center gap-[10px]">
+                    <ChevronRight aria-hidden="true" className="size-4 text-[#F0C75E] group-open/order:rotate-90" />
                     <span className="font-mono text-[16px] font-extrabold text-[#F0C75E]">
                       {order.order_no}
                     </span>
@@ -295,18 +425,109 @@ export default function StaffOrdersView() {
                     >
                       {stMeta.label}
                     </span>
+                    {dirtyOrder(order) && <span className="text-xs text-amber-200">Unsaved changes</span>}
                     {order.has_quote_items && (
                       <span className="rounded-full border border-[#F0C75E]/40 bg-[#F0C75E]/15 px-[9px] py-[2px] text-[11px] font-bold text-[#F0C75E]">
                         Pending Quote
                       </span>
                     )}
-                  </div>
-                  <span className="text-[12px] text-slate-400">
-                    {new Date(order.created_at).toLocaleString()}
+                    {order.quote.exempt && (
+                      <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-[9px] py-[2px] text-[11px] font-bold text-emerald-300">
+                        No Payment Required
+                      </span>
+                    )}
+                    {order.payment === "partial" && order.paidCents !== null && (
+                      <span className="rounded-full border border-sky-400/40 bg-sky-500/15 px-[9px] py-[2px] text-[11px] font-bold text-sky-200">
+                        Partial · {formatCents(order.paidCents)} paid
+                      </span>
+                    )}
+                    {order.hasPendingCorrection && (
+                      <span className="rounded-full border border-amber-400/45 bg-amber-500/15 px-[9px] py-[2px] text-[11px] font-bold text-amber-200">
+                        Correction Pending
+                      </span>
+                    )}
+                    {order.fulfillment === "halted" ? (
+                      <span className="rounded-full border border-rose-400/45 bg-rose-500/15 px-[9px] py-[2px] text-[11px] font-bold text-rose-200">
+                        Service Halted
+                      </span>
+                    ) : order.hasActiveCancellation ? (
+                      <span className="rounded-full border border-amber-400/45 bg-amber-500/15 px-[9px] py-[2px] text-[11px] font-bold text-amber-200">
+                        Cancellation Requested
+                      </span>
+                    ) : null}
+                    {order.refundState === "refunded" ? (
+                      <span className="rounded-full border border-purple-400/45 bg-purple-500/15 px-[9px] py-[2px] text-[11px] font-bold text-purple-200">
+                        Refunded
+                      </span>
+                    ) : order.refundState === "partial" ? (
+                      <span className="rounded-full border border-purple-400/45 bg-purple-500/15 px-[9px] py-[2px] text-[11px] font-bold text-purple-200">
+                        Partially Refunded · {formatCents(order.refundedCents)}
+                      </span>
+                    ) : null}
+                    {order.hasActiveRefund && (
+                      <span className="rounded-full border border-amber-400/45 bg-amber-500/15 px-[9px] py-[2px] text-[11px] font-bold text-amber-200">
+                        Refund Active
+                      </span>
+                    )}
                   </span>
-                </div>
+                  <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <span className="text-[12px] text-slate-400">{new Date(order.created_at).toLocaleString()}</span>
+                    <span className="font-extrabold text-[#F0C75E]">
+                      {order.subtotal > 0 ? formatMoney(order.subtotal) : ""}
+                      {order.subtotal > 0 && order.has_quote_items ? " + " : ""}
+                      {order.has_quote_items
+                        ? QUOTE_PLACEHOLDER
+                        : order.subtotal === 0
+                          ? "$0.00"
+                          : ""}
+                    </span>
+                  </span>
+                </summary>
+                <AuditHistory key={auth.user?.id} source={order} />
+                {reasonId === order.id && (
+                  <ReasonDialog
+                    title={`Cancel order ${order.order_no}?`}
+                    action="Confirm cancellation"
+                    missingReason="Enter a cancellation reason."
+                    onDismiss={() => setReasonId(null)}
+                    onConfirm={(reason) => {
+                      setReasonId(null);
+                      void handleSaveOrder(order.id, reason);
+                    }}
+                  />
+                )}
 
-                <div className="mt-[12px] grid gap-[10px] rounded-[8px] bg-black/25 p-[12px] text-[13px] sm:grid-cols-2 lg:grid-cols-4">
+                <section
+                  aria-label={`Lifecycle overview for ${order.order_no}`}
+                  className="mb-[10px] grid grid-cols-2 gap-[8px] rounded-[8px] border border-white/10 bg-[#0b1220] p-[10px] text-[12px] sm:grid-cols-4"
+                >
+                  <div>
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      Fulfillment
+                    </span>
+                    <span className="font-semibold text-white">{dimensions.fulfillment}</span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      Payment
+                    </span>
+                    <span className="font-semibold text-sky-200">{dimensions.payment}</span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      Cancellation
+                    </span>
+                    <span className="font-semibold text-amber-200">{dimensions.cancellation}</span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      Refund
+                    </span>
+                    <span className="font-semibold text-purple-200">{dimensions.refund}</span>
+                  </div>
+                </section>
+
+                <div className="grid gap-[10px] rounded-[8px] bg-black/25 p-[12px] text-[13px] sm:grid-cols-2 lg:grid-cols-4">
                   <div>
                     <span className="block text-[11px] text-slate-400">Player Handle</span>
                     <span className="font-bold text-white">{order.character_name}</span>
@@ -320,18 +541,9 @@ export default function StaffOrdersView() {
                     <span className="font-bold text-[#9BA5FF]">{order.discord_username}</span>
                   </div>
                   <div>
-                    <span className="block text-[11px] text-slate-400">Email / Total</span>
+                    <span className="block text-[11px] text-slate-400">Email</span>
                     <span className="block truncate text-[12px] text-slate-300">
                       {order.customer_email}
-                    </span>
-                    <span className="font-extrabold text-[#F0C75E]">
-                      {order.subtotal > 0 ? formatMoney(order.subtotal) : ""}
-                      {order.subtotal > 0 && order.has_quote_items ? " + " : ""}
-                      {order.has_quote_items
-                        ? QUOTE_PLACEHOLDER
-                        : order.subtotal === 0
-                          ? "$0.00"
-                          : ""}
                     </span>
                   </div>
                 </div>
@@ -373,55 +585,59 @@ export default function StaffOrdersView() {
                                   : "bg-[#4EB80D]/20 text-[#7AE835]"
                               }`}
                             >
-                              {awaitingQuote ? `${QUOTE_PLACEHOLDER} · Awaiting Quote` : "Quote Confirmed"}
+                              {awaitingQuote ? `${QUOTE_PLACEHOLDER} · Awaiting Quote` : "Staff priced"}
                             </span>
                           )}
                         </div>
 
-                        {it.is_quote ? (
-                          <div className="flex w-full items-center gap-[6px] sm:w-auto">
-                            <div className="relative flex-1 sm:flex-none">
-                              <DollarSign className="pointer-events-none absolute left-[7px] top-1/2 h-[13px] w-[13px] -translate-y-1/2 text-slate-400" />
-                              <input
-                                type="number"
-                                step="0.01"
-                                min="0"
-                                value={draftPrice[it.id] ?? ""}
-                                onChange={(e) =>
-                                  setDraftPrice((prev) => ({
-                                    ...prev,
-                                    [it.id]: e.target.value,
-                                  }))
-                                }
-                                placeholder="Unit price"
-                                className="w-full rounded-[6px] border border-[#F0C75E]/40 bg-[#111827] py-[6px] pl-[22px] pr-[8px] text-[16px] font-bold text-white outline-none focus:border-[#F0C75E] sm:w-[112px] sm:py-[5px] sm:text-[12px]"
-                              />
-                            </div>
-                            <button
-                              type="button"
-                              disabled={savingItemId === it.id}
-                              onClick={() => void handleConfirmQuotePrice(order.id, it.id)}
-                              className="shrink-0 cursor-pointer rounded-[6px] bg-[#D9A33A] px-[12px] py-[7px] text-[12px] font-extrabold text-[#181104] hover:bg-[#F0C75E] disabled:opacity-50 sm:px-[10px] sm:py-[5px] sm:text-[11px]"
-                            >
-                              {savingItemId === it.id ? "..." : "Confirm Price"}
-                            </button>
-                          </div>
-                        ) : (
                           <span className="font-bold text-slate-200">
-                            {formatMoney(it.unit_price * it.quantity)}
+                            {awaitingQuote ? QUOTE_PLACEHOLDER : formatMoney(it.unit_price * it.quantity)}
                           </span>
-                        )}
                       </div>
                     );
                   })}
                 </div>
 
-                <div className="mt-[14px] flex flex-col gap-[10px] border-t border-white/10 pt-[14px] lg:flex-row lg:items-center">
+                {quoteNotice[order.id] && (
+                  <p
+                    role="status"
+                    className="mt-[12px] rounded-[8px] border border-emerald-400/40 bg-emerald-500/12 px-[12px] py-[8px] text-[12px] font-semibold text-emerald-200"
+                  >
+                    {quoteNotice[order.id]}
+                  </p>
+                )}
+
+                <QuotePanel key={loadVersion+":"+order.id+":"+order.quote.version+":"+order.quote.exempt+":"+auth.user?.id} order={order} staff role={role} userId={auth.user?.id}
+                  saved={syncQuoteOrder}/>
+
+                <StaffPaymentPanel
+                  key={`pay:${loadVersion}:${order.id}:${auth.user?.id}`}
+                  order={order}
+                  role={role}
+                  saved={syncOrder}
+                />
+
+                <StaffCancellationPanel
+                  key={`cancel:${loadVersion}:${order.id}:${auth.user?.id}`}
+                  order={order}
+                  saved={syncOrder}
+                />
+
+                <StaffRefundPanel
+                  key={`refund:${loadVersion}:${order.id}:${auth.user?.id}`}
+                  order={order}
+                  role={role}
+                  saved={syncOrder}
+                />
+
+                <div className="mt-[14px] pb-[16px] flex flex-col gap-[10px] border-t border-white/10 pt-[14px] lg:flex-row lg:items-center">
                   <div className="flex min-w-0 items-center gap-[8px]">
-                    <label className="shrink-0 text-[12px] font-bold text-slate-400">
+                    <label htmlFor={`status-${order.id}`} className="shrink-0 text-[12px] font-bold text-slate-400">
                       Status:
                     </label>
                     <select
+                      id={`status-${order.id}`}
+                      aria-label={`Status for ${order.order_no}`}
                       value={draftStatus[order.id] ?? order.status}
                       onChange={(e) =>
                         setDraftStatus((prev) => ({
@@ -432,31 +648,37 @@ export default function StaffOrdersView() {
                       className="min-w-0 flex-1 rounded-[7px] border border-white/15 bg-[#0f1422] px-[10px] py-[8px] text-[16px] font-semibold text-white outline-none focus:border-[#F0C75E] sm:py-[7px] sm:text-[13px] lg:flex-none"
                     >
                       {ORDER_STATUS_LIST.map((st) => (
-                        <option key={st} value={st}>
+                        <option key={st} value={st} disabled={!canSetStatus(order, st)}>
                           {ORDER_STATUS_META[st].label}
                         </option>
                       ))}
                     </select>
                   </div>
 
-                  <input
-                    type="text"
-                    value={draftNote[order.id] ?? ""}
-                    onChange={(e) =>
-                      setDraftNote((prev) => ({
-                        ...prev,
-                        [order.id]: e.target.value,
-                      }))
-                    }
-                    placeholder="Staff note shown to customer..."
-                    className="min-w-0 flex-1 rounded-[7px] border border-white/15 bg-[#0f1422] px-[12px] py-[8px] text-[16px] text-white outline-none focus:border-[#F0C75E] sm:py-[7px] sm:text-[13px]"
-                  />
+                  <label className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="text-[12px] font-semibold text-amber-200">
+                      Internal staff note · Hidden from customers
+                    </span>
+                    <input
+                      type="text"
+                      aria-label={`Internal staff note for ${order.order_no} (hidden from customers)`}
+                      value={draftNote[order.id] ?? ""}
+                      onChange={(e) =>
+                        setDraftNote((prev) => ({
+                          ...prev,
+                          [order.id]: e.target.value,
+                        }))
+                      }
+                      placeholder="Internal staff note (staff only, hidden from customers)..."
+                      className="block w-full min-w-0 rounded-[7px] border border-white/15 bg-[#0f1422] px-[12px] py-[8px] text-[16px] text-white outline-none focus:border-[#F0C75E] sm:py-[7px] sm:text-[13px]"
+                    />
+                  </label>
 
                   <button
                     type="button"
                     disabled={savingOrderId === order.id}
                     onClick={() => void handleSaveOrder(order.id)}
-                    className="inline-flex w-full shrink-0 cursor-pointer items-center justify-center gap-[6px] rounded-full bg-[#4EB80D] px-[18px] py-[10px] text-[13px] font-bold text-white transition-colors hover:bg-[#5ACB12] disabled:opacity-50 lg:w-auto lg:py-[8px]"
+                    className="inline-flex w-full shrink-0 cursor-pointer items-center justify-center gap-[6px] rounded-full bg-[#4EB80D] px-[18px] py-[10px] text-[13px] font-bold text-[#071403] transition-colors hover:bg-[#5ACB12] disabled:opacity-50 lg:w-auto lg:py-[8px]"
                   >
                     {savedOrderId === order.id ? (
                       <>
@@ -470,7 +692,7 @@ export default function StaffOrdersView() {
                     )}
                   </button>
                 </div>
-              </div>
+              </details>
             );
           })}
         </div>

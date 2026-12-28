@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { confirmDiscard, useDraftGuard } from "./useDraftGuard";
+import ReasonDialog from "./ReasonDialog";
+import { useCallback, useEffect, useState } from "react";
 import { useStore } from "@nanostores/react";
 import { Users, ShieldAlert, ArrowLeft, RefreshCw, Check } from "lucide-react";
-import { $auth, isAdminRole, type UserProfile } from "@/lib/authStore";
+import { $auth, isAdminRole, isStaffRole, type UserProfile } from "@/lib/authStore";
 import {
   fetchAllProfilesForAdmin,
   updateUserRoleByAdmin,
@@ -14,16 +16,21 @@ const ALL_ROLES: UserRole[] = ["customer", "support", "admin", "booster"];
 export default function StaffUsersView() {
   const hydrated = useHydrated();
   const auth = useStore($auth);
+  const viewerId = auth.user?.id;
   const [profiles, setProfiles] = useState<UserProfile[]>([]);
   const [draftRoles, setDraftRoles] = useState<Record<string, UserRole>>({});
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [reasonId, setReasonId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const admin = isAdminRole(auth.profile?.role);
 
-  const loadProfiles = async () => {
+  const dirty = admin && profiles.some(p => draftRoles[p.id] !== p.role);
+  useDraftGuard("roles", dirty);
+
+  const loadProfiles = useCallback(async () => {
     setLoading(true);
     setError(null);
     const res = await fetchAllProfilesForAdmin();
@@ -36,16 +43,16 @@ export default function StaffUsersView() {
     const map: Record<string, UserRole> = {};
     for (const p of res.profiles) map[p.id] = p.role;
     setDraftRoles(map);
-  };
+  }, []);
 
   useEffect(() => {
     if (!hydrated || !auth.initialized) return;
-    if (!auth.user || !admin) {
+    if (!viewerId || !admin) {
       setLoading(false);
       return;
     }
     void loadProfiles();
-  }, [hydrated, auth.initialized, auth.user?.id, admin]);
+  }, [hydrated, auth.initialized, viewerId, admin, loadProfiles]);
 
   if (!hydrated || !auth.initialized) {
     return (
@@ -63,7 +70,7 @@ export default function StaffUsersView() {
             Admin Sign-In Required
           </h1>
           <p className="mt-[6px] text-[14px] text-slate-400">
-            Switch to Admin via the DEMO pill at bottom-left to manage roles.
+            Switch to Admin via the DEMO button to manage roles.
           </p>
           <a
             href="/login?next=/staff/users"
@@ -87,13 +94,22 @@ export default function StaffUsersView() {
           <p className="mt-[8px] text-[14px] text-rose-200">
             Account &amp; role management is restricted to Admins. Support accounts can manage orders but cannot access user accounts or assign roles.
           </p>
-          <div className="mt-[20px] flex justify-center gap-[10px]">
-            <a
-              href="/staff/orders"
-              className="rounded-full bg-[#D9A33A] px-[20px] py-[8px] text-[13px] font-bold text-[#181104] hover:bg-[#F0C75E]"
-            >
-              Go to Staff Orders
-            </a>
+          <div className="mt-[20px] flex flex-wrap justify-center gap-[10px]">
+            {isStaffRole(auth.profile?.role) ? (
+              <a
+                href="/staff/orders"
+                className="rounded-full bg-[#D9A33A] px-[20px] py-[8px] text-[13px] font-bold text-[#181104] hover:bg-[#F0C75E]"
+              >
+                Go to Staff Orders
+              </a>
+            ) : (
+              <a
+                href="/orders"
+                className="rounded-full bg-[#D9A33A] px-[20px] py-[8px] text-[13px] font-bold text-[#181104] hover:bg-[#F0C75E]"
+              >
+                Go to My Orders
+              </a>
+            )}
             <a
               href="/account"
               className="rounded-full border border-white/20 px-[20px] py-[8px] text-[13px] font-bold text-white"
@@ -106,24 +122,30 @@ export default function StaffUsersView() {
     );
   }
 
-  const handleSaveRole = async (userId: string) => {
+  const handleSaveRole = async (userId: string, reason = "") => {
     const nextRole = draftRoles[userId];
     if (userId === auth.user?.id && nextRole !== "admin") {
       setError("You cannot demote your own admin account from this page.");
       return;
     }
 
+    if (!reason) {
+      setError(null);
+      setReasonId(userId);
+      return;
+    }
     setSavingId(userId);
     setSavedId(null);
     setError(null);
-    const res = await updateUserRoleByAdmin(userId, nextRole);
+    const res = await updateUserRoleByAdmin(userId, nextRole, reason);
     setSavingId(null);
     if (!res.ok || !res.profile) {
       setError(res.error || "Failed to update role.");
       return;
     }
+    const updatedProfile = res.profile;
     setProfiles((prev) =>
-      prev.map((p) => (p.id === userId ? res.profile! : p)),
+      prev.map((p) => (p.id === userId ? updatedProfile : p)),
     );
     setSavedId(userId);
     setTimeout(() => {
@@ -147,13 +169,14 @@ export default function StaffUsersView() {
             Account Roles
           </h1>
           <p className="mt-[4px] text-[13px] text-slate-400">
-            Assign Admin, Support, Customer, or Coach roles (enforced via RLS in production).
+            Assign Admin, Support, Customer, or Coach roles in this browser.
           </p>
+          {dirty && <p className="text-sm text-amber-200">Unsaved role changes</p>}
         </div>
 
         <button
           type="button"
-          onClick={() => void loadProfiles()}
+          onClick={() => { if (confirmDiscard()) void loadProfiles(); }}
           className="inline-flex cursor-pointer items-center gap-[6px] rounded-full border border-white/15 bg-white/[0.04] px-[14px] py-[8px] text-[12px] font-bold text-slate-200 hover:border-[#F0C75E]/50 hover:text-[#F0C75E]"
         >
           <RefreshCw className={`h-[14px] w-[14px] ${loading ? "animate-spin" : ""}`} />
@@ -203,7 +226,20 @@ export default function StaffUsersView() {
                 </div>
 
                 <div className="flex items-center gap-[8px]">
+                  {reasonId === p.id && (
+                    <ReasonDialog
+                      title={`Change ${p.display_name || p.email} from ${roleMeta.label} to ${USER_ROLE_META[draftRoles[p.id]].label}?`}
+                      action="Change role"
+                      missingReason="Enter a reason for the role change."
+                      onDismiss={() => setReasonId(null)}
+                      onConfirm={(reason) => {
+                        setReasonId(null);
+                        void handleSaveRole(p.id, reason);
+                      }}
+                    />
+                  )}
                   <select
+                    aria-label={`Role for ${p.display_name}`}
                     value={draftRoles[p.id] ?? p.role}
                     disabled={isSelf}
                     onChange={(e) =>
@@ -223,7 +259,7 @@ export default function StaffUsersView() {
 
                   <button
                     type="button"
-                    disabled={isSelf || savingId === p.id}
+                    disabled={isSelf || savingId === p.id || draftRoles[p.id] === p.role}
                     onClick={() => void handleSaveRole(p.id)}
                     className="inline-flex cursor-pointer items-center gap-[5px] rounded-full bg-[#D9A33A] px-[14px] py-[7px] text-[12px] font-bold text-[#181104] hover:bg-[#F0C75E] disabled:cursor-not-allowed disabled:opacity-45"
                   >

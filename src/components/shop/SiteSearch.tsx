@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Search, X, ArrowUpRight, FolderOpen } from "lucide-react";
 import { formatMoney } from "@/lib/config";
 
@@ -65,12 +65,12 @@ async function loadSearchIndex(): Promise<SearchIndex> {
 
 export default function SiteSearch() {
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
+  const [query, setQueryText] = useState("");
   const [index, setIndex] = useState<SearchIndex | null>(cachedIndex);
   const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
   const [loading, setLoading] = useState(false);
   const [activeIdx, setActiveIdx] = useState(0);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -86,25 +86,40 @@ export default function SiteSearch() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  function setQuery(value: string) {
+    setQueryText(value);
+    setActiveIdx(0);
+  }
+
+  const fetchIndex = useCallback(() => {
+    setFailed(false);
+    setLoading(true);
+    loadSearchIndex()
+      .then(setIndex)
+      .catch(() => setFailed(true))
+      .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    if (open && !index) fetchIndex();
+  }, [open, index, fetchIndex]);
+
   useEffect(() => {
     if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    const previousFocus = document.activeElement;
+    setActiveIdx(0);
     document.body.style.overflow = "hidden";
-    const timer = setTimeout(() => inputRef.current?.focus(), 20);
-
-    if (!index) {
-      setFailed(false);
-      setLoading(true);
-      loadSearchIndex()
-        .then((data) => setIndex(data))
-        .catch(() => setFailed(true))
-        .finally(() => setLoading(false));
-    }
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    inputRef.current?.focus();
 
     return () => {
-      clearTimeout(timer);
-      document.body.style.overflow = "";
+      dialog?.close();
+      document.body.style.overflow = previousOverflow;
+      if (previousFocus instanceof HTMLElement) previousFocus.focus();
     };
-  }, [open, attempt]);
+  }, [open]);
 
   const { matchedCategories, matchedProducts } = useMemo(() => {
     if (!index) return { matchedCategories: [], matchedProducts: [] };
@@ -154,10 +169,6 @@ export default function SiteSearch() {
     return { matchedCategories: cats, matchedProducts: scored };
   }, [index, query]);
 
-  useEffect(() => {
-    setActiveIdx(0);
-  }, [query, open]);
-
   const flatLinks = useMemo(
     () => [
       ...matchedCategories.map((c) => ({ href: c.href, external: c.external })),
@@ -204,23 +215,28 @@ export default function SiteSearch() {
       </button>
 
       {open && createPortal(
-        <div
-          className="fixed inset-0 z-[260] flex items-start justify-center bg-black/75 px-[14px] pt-[48px] backdrop-blur-sm sm:pt-[96px]"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setOpen(false);
-          }}
+        <dialog
+          ref={dialogRef}
+          onCancel={() => setOpen(false)}
+          aria-label="Search services"
+          className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none border-0 text-inherit backdrop:bg-transparent open:flex items-start justify-center bg-black/75 px-[14px] pt-[48px] backdrop-blur-sm sm:pt-[96px]"
         >
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label="Dismiss search"
+            className="absolute inset-0"
+            onClick={() => setOpen(false)}
+          />
           <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Search services"
-            className="w-full max-w-[620px] overflow-hidden rounded-[14px] border border-white/15 bg-[#0f1422] shadow-[0_24px_70px_rgba(0,0,0,0.75)]"
+            className="relative w-full max-w-[620px] overflow-hidden rounded-[14px] border border-white/15 bg-[#0f1422] shadow-[0_24px_70px_rgba(0,0,0,0.75)]"
           >
             {/* 搜索输入栏 */}
             <div className="flex items-center gap-[10px] border-b border-white/10 px-[16px] py-[12px]">
               <Search className="h-[18px] w-[18px] shrink-0 text-[#F0C75E]" />
               <input
                 ref={inputRef}
+                aria-label="Search services"
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -285,7 +301,7 @@ export default function SiteSearch() {
               ) : failed ? (
                 <p role="alert" className="p-4 text-sm text-slate-200">
                   Couldn’t load the catalog.{" "}
-                  <button type="button" className="text-[#F0C75E] underline" onClick={() => setAttempt(n => n + 1)}>Try again</button>
+                  <button type="button" className="text-[#F0C75E] underline" onClick={() => { inputRef.current?.focus(); fetchIndex(); }}>Try again</button>
                 </p>
               ) : (
                 <>
@@ -406,7 +422,7 @@ export default function SiteSearch() {
               )}
             </div>
           </div>
-        </div>,
+        </dialog>,
         document.body,
       )}
     </>

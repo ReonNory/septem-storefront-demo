@@ -1,6 +1,6 @@
 import { selectionKey } from "@/lib/catalogSelections.mjs";
 import { useStore } from "@nanostores/react";
-import { useEffect, useState } from "react";
+import { useHydrated } from "./useHydrated";
 import { ShoppingCart, Trash2, Plus, Minus, ArrowRight, Info, X } from "lucide-react";
 import { $auth } from "@/lib/authStore";
 import {
@@ -26,9 +26,8 @@ export default function CartView({ selections }: { selections: Set<string> }) {
   const mergeNotice = useStore($cartMergeNotice);
   const { totalCount, subtotal, hasQuoteItems } = getCartSummary(items);
   // HeaderActions can restore the guest cart before this island hydrates.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  const isBusy = !mounted || !auth.initialized || loading;
+  const hydrated = useHydrated();
+  const isBusy = !hydrated || !auth.initialized || loading;
 
   return (
     <div className="mx-auto max-w-[1120px] px-[16px] py-[26px] sm:px-[24px] sm:py-[34px]">
@@ -285,8 +284,7 @@ export default function CartView({ selections }: { selections: Set<string> }) {
             )}
 
             <p className="mt-[12px] text-center text-[11px] leading-relaxed text-slate-400">
-              No online payment is charged here. After placing your order, you&apos;ll
-              get an Order ID to confirm details &amp; pay via demo contact.
+              This is a simulated booking. Track it in My Orders without making a payment.
             </p>
           </aside>
         </div>

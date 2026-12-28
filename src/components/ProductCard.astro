@@ -32,13 +32,13 @@ const tag = allTags.filter((v) =>
   <a
     class="relative z-[1] flex h-full w-full min-w-0 flex-col justify-end"
     href={product.data.externalUrl ?? `/products/${product.data.id}`}
-    aria-label={product.data.externalUrl ? product.data.name + " — Request a quote via demo contact (opens in a new tab)" : undefined}
+    aria-label={product.data.externalUrl ? product.data.name + " — Open demo guide (opens in a new tab)" : undefined}
     target={product.data.externalUrl ? "_blank" : undefined}
     rel={product.data.externalUrl ? "noopener noreferrer" : undefined}
   >
     {
         tag === "hot" && (
-          <div class="flex items-center absolute top-[20px] left-[16px] rounded font-semibold bg-[#FF9548] text-[10pt] px-2 py-1">
+          <div class="flex items-center absolute top-[20px] left-[16px] rounded font-semibold bg-[#FF9548] text-[#181104] text-[10pt] px-2 py-1">
             <Icon name="solar:fire-bold" />
             <span class="px-1">{product.data.tag}</span>
           </div>
@@ -46,7 +46,7 @@ const tag = allTags.filter((v) =>
       }
       {
         tag === "new" && (
-          <div class="flex items-center absolute top-[20px] left-[20px] rounded font-semibold bg-[#FFD748] text-[10pt] px-2 py-1">
+          <div class="flex items-center absolute top-[20px] left-[20px] rounded font-semibold bg-[#FFD748] text-[#181104] text-[10pt] px-2 py-1">
             <Icon name="solar:star-shine-bold" />
             <span class="px-1">{product.data.tag}</span>
           </div>
@@ -54,14 +54,14 @@ const tag = allTags.filter((v) =>
       }
       {
         tag === "off" && (
-          <div class="flex items-center absolute top-[20px] left-[20px] rounded font-semibold bg-[#96D473] text-[10pt] px-2 py-1">
+          <div class="flex items-center absolute top-[20px] left-[20px] rounded font-semibold bg-[#96D473] text-[#181104] text-[10pt] px-2 py-1">
             <Icon name="solar:tag-price-bold" />
             <span class="px-1">{product.data.tag}</span>
           </div>
         )
     }
     <div class="card-copy min-w-0 px-[18px] pt-[18px] pb-[20px] text-white md:px-[20px] md:pt-[30px] md:pb-[20px]">
-      <h3 class="text-[15px] font-bold leading-tight tracking-wider md:text-[18pt] md:leading-normal">{product.data.name.replace(/\s*Savage Raid$/, "")}</h3>
+      <h3 class="text-[15px] font-bold leading-tight tracking-wider md:text-[18pt] md:leading-normal">{product.data.name}</h3>
       <div class="card-highlights hidden md:block">
         {
           product.data.highlights.map((highlight) => (
@@ -74,7 +74,7 @@ const tag = allTags.filter((v) =>
       </div>
       <span class="card-price flex flex-wrap items-baseline mt-[10px] gap-x-1.5">
         {fromPrice === null ? (
-            <span class="text-[12pt] font-semibold text-[#F0C75E]">{product.data.guide ? "Compare tiers" : product.data.externalUrl ? "Discord ↗" : "Request a quote"}</span>
+            <span class="text-[12pt] font-semibold text-[#F0C75E]">{product.data.guide ? "Compare tiers" : product.data.externalUrl ? "Demo guide ↗" : "Request a quote"}</span>
           ) : (
             <>
               <span class="text-[12pt] text-slate-300 font-medium">From</span>

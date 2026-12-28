@@ -1,3 +1,4 @@
+import { useHydrated } from "./useHydrated";
 import { useState, useEffect, type FormEvent } from "react";
 import { useStore } from "@nanostores/react";
 import {
@@ -22,6 +23,7 @@ import { USER_ROLE_META } from "@/lib/config";
 import SetupBanner from "./SetupBanner";
 
 export default function AccountView() {
+  const hydrated = useHydrated();
   const auth = useStore($auth);
   const cart = useStore($cart);
   const favorites = useStore($favorites);
@@ -39,7 +41,7 @@ export default function AccountView() {
     }
   }, [auth.profile]);
 
-  if (!auth.initialized) {
+  if (!hydrated || !auth.initialized) {
     return (
       <div className="mx-auto max-w-[960px] px-[24px] py-[40px] text-slate-400">
         Loading account...
@@ -213,10 +215,10 @@ export default function AccountView() {
 
         <div className="mt-[18px] grid gap-[16px] sm:grid-cols-2">
           <div>
-            <label className="mb-[5px] block text-[12px] font-semibold text-slate-300">
+            <label htmlFor="account-name" className="mb-[5px] block text-[12px] font-semibold text-slate-300">
               Display Name
             </label>
-            <input
+            <input id="account-name"
               type="text"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
@@ -225,14 +227,14 @@ export default function AccountView() {
           </div>
 
           <div>
-            <label className="mb-[5px] block text-[12px] font-semibold text-slate-300">
+            <label htmlFor="account-contact" className="mb-[5px] block text-[12px] font-semibold text-slate-300">
               Contact Handle
             </label>
-            <input
+            <input id="account-contact"
               type="text"
               value={discordUsername}
               onChange={(e) => setDiscordUsername(e.target.value)}
-              placeholder="e.g. chocobo_fan"
+              placeholder="e.g. sable.plays"
               className="w-full rounded-[7px] border border-white/15 bg-[#0f1422] px-[13px] py-[10px] text-[14px] text-white outline-none focus:border-[#F0C75E]/70"
             />
           </div>

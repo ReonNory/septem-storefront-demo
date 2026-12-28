@@ -6,7 +6,7 @@ import HeaderActions from "@/components/shop/HeaderActions";
 
 <header class="header h-[120px] flex flex-row flex-end item-center w-full flex-wrap">
   <div class="flex w-full items-center justify-between gap-[4px] min-[380px]:gap-[8px]">
-    <div class="flex min-w-0 items-center gap-[2px] pl-[4px] min-[380px]:gap-[6px] min-[380px]:pl-[12px] md:gap-2 md:pl-[20px]">
+    <div class="@container flex min-w-0 flex-1 items-center gap-[2px] pl-[4px] min-[380px]:gap-[6px] min-[380px]:pl-[12px] md:gap-2 md:pl-[20px]">
       <button
         id="menu-toggle"
         type="button"
@@ -20,9 +20,9 @@ import HeaderActions from "@/components/shop/HeaderActions";
         </svg>
       </button>
 
-      <a href="/" class="flex min-w-0 items-center gap-2.5">
+      <a href="/" class="flex min-w-0 items-center gap-[10px]">
         <img src="/logo.svg" alt="Septem" class="h-[28px] w-[28px] shrink-0 object-contain min-[380px]:h-[30px] min-[380px]:w-[30px] md:h-[34px] md:w-[34px]" />
-        <span class="hidden min-[380px]:inline font-['Orbitron',sans-serif] text-[15px] font-extrabold tracking-[0.2em] text-[#F0C75E] sm:text-[17px]">
+        <span class="hidden @[170px]:inline md:@[130px]:inline font-['Orbitron',sans-serif] text-[15px] font-extrabold tracking-[0.2em] text-[#F0C75E] sm:text-[17px]">
           SEPTEM
         </span>
       </a>
@@ -43,7 +43,6 @@ import HeaderActions from "@/components/shop/HeaderActions";
     z-index: 95;
     padding: 0;
     background-color: #0f1422;
-    backdrop-filter: blur(8px);
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   }
 </style>

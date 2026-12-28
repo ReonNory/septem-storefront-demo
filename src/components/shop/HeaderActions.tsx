@@ -1,3 +1,5 @@
+import { $storageNotice, staleNotice, checkForExternalChanges } from "@/lib/demoDb";
+import DemoSwitcher from "./DemoSwitcher";
 import { useEffect } from "react";
 import { useHydrated } from "./useHydrated";
 import { useStore } from "@nanostores/react";
@@ -16,10 +18,17 @@ export default function HeaderActions({ discordLogoSrc }: Props) {
   const auth = useStore($auth);
   const cart = useStore($cart);
   const favorites = useStore($favorites);
+  const warning = useStore($storageNotice);
   const toast = useStore($cartToast);
 
   useEffect(() => {
     void initAuth();
+    window.addEventListener("storage", checkForExternalChanges);
+    window.addEventListener("pageshow", checkForExternalChanges);
+    return () => {
+      window.removeEventListener("storage", checkForExternalChanges);
+      window.removeEventListener("pageshow", checkForExternalChanges);
+    };
   }, []);
 
   const { totalCount } = getCartSummary(cart);
@@ -30,7 +39,8 @@ export default function HeaderActions({ discordLogoSrc }: Props) {
 
   return (
     <>
-      <div className="mr-[8px] flex shrink-0 items-center gap-[8px] sm:gap-[10px] md:mr-[24px]">
+      <div className="mr-[8px] flex shrink-0 items-center gap-[4px] min-[370px]:gap-[8px] sm:gap-[10px] md:mr-[24px]">
+        <DemoSwitcher />
         <SiteSearch />
 
         {isStaff && (
@@ -67,7 +77,7 @@ export default function HeaderActions({ discordLogoSrc }: Props) {
         >
           <ShoppingCart className="h-[17px] w-[17px]" />
           {hydrated && totalCount > 0 && (
-            <span className="absolute -right-[4px] -top-[4px] flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#4EB80D] px-[4px] text-[10px] font-extrabold text-white">
+            <span className="absolute -right-[4px] -top-[4px] flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#4EB80D] px-[4px] text-[10px] font-extrabold text-[#071403]">
               {totalCount > 99 ? "99+" : totalCount}
             </span>
           )}
@@ -120,10 +130,18 @@ export default function HeaderActions({ discordLogoSrc }: Props) {
         </a>
       </div>
 
-      {hydrated && toast && (
+      {hydrated && warning && (
+        <div role="alert" className="fixed inset-x-3 top-[68px] flex items-center gap-3 rounded-lg border border-amber-400/40 bg-slate-900 p-3 text-sm text-amber-100 sm:left-auto sm:max-w-sm">
+          {warning}
+          {warning === staleNotice
+            ? <button type="button" onClick={() => window.location.reload()} className="p-2 underline">Reload</button>
+            : <button type="button" onClick={() => $storageNotice.set("")} className="p-2 underline">Dismiss</button>}
+        </div>
+      )}
+      {hydrated && !warning && toast && (
         <div
           role="status"
-          className="fixed bottom-[16px] left-[16px] right-[16px] z-[300] flex items-center justify-between gap-[10px] rounded-[8px] border border-[#F0C75E]/40 bg-[#111827]/95 px-[14px] py-[11px] text-[13px] font-semibold text-white shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-md sm:bottom-[22px] sm:left-auto sm:right-[22px] sm:justify-start sm:px-[16px]"
+          className="fixed top-[68px] left-[16px] right-[16px] z-[300] flex items-center justify-between gap-[10px] rounded-[8px] border border-[#F0C75E]/40 bg-[#111827]/95 px-[14px] py-[11px] text-[13px] font-semibold text-white shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-md sm:left-auto sm:right-[22px] sm:justify-start sm:px-[16px]"
         >
           <div className="flex min-w-0 items-center gap-[8px]">
             <span className="h-[8px] w-[8px] shrink-0 rounded-full bg-[#4EB80D]" />

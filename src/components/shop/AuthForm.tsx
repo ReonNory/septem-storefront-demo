@@ -105,7 +105,7 @@ export default function AuthForm({ mode, discordLogoSrc }: Props) {
     }
 
     registering.current = true;
-    let res;
+    let res: Awaited<ReturnType<typeof signUpWithEmail>>;
     try {
       res = await signUpWithEmail(email, password, displayName);
     } catch {
@@ -147,7 +147,7 @@ export default function AuthForm({ mode, discordLogoSrc }: Props) {
   return (
     <div className="mx-auto w-full max-w-[460px] px-[20px] py-[44px]">
       <div className="mb-[20px]">
-        <SetupBanner compact />
+        <SetupBanner />
       </div>
 
       <div className="rounded-[12px] border border-white/10 bg-[#111827]/80 p-[28px] shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
@@ -161,7 +161,7 @@ export default function AuthForm({ mode, discordLogoSrc }: Props) {
         <p className="mt-[6px] text-[13px] text-slate-400">
           {mode === "login"
             ? "Sign in to sync your cart, save favorites, and track your service orders."
-            : "Create an account to place orders and track your progress in real time."}
+            : "Use a fictional email and a throwaway password. Both are stored as plain text in this browser."}
         </p>
 
         {/* Discord OAuth 启用时显示在顶部；未启用时降级为表单底部轻量提示 */}
@@ -321,7 +321,7 @@ export default function AuthForm({ mode, discordLogoSrc }: Props) {
         </p>
         {!isDiscordOAuthEnabled && (
           <p className="mt-[14px] text-center text-[12px] text-slate-400">
-            Static demo: try <code className="text-[#F0C75E]">player@septem.example</code> / <code className="text-[#F0C75E]">demo1234</code>, or click the <strong className="text-[#F0C75E]">DEMO</strong> pill at bottom-left to switch roles.
+            Static demo: try <code className="text-[#F0C75E]">player@septem.example</code> / <code className="text-[#F0C75E]">demo1234</code>, or click the <strong className="text-[#F0C75E]">DEMO</strong> button to switch roles.
           </p>
         )}
       </div>

@@ -16,6 +16,6 @@ const catalog: CatalogSummaryItem[] = allProducts.filter((p) => !p.data.hidden).
 }));
 ---
 
-<Layout title="Favorites" description="Your saved Septem serviceing services.">
+<Layout title="Favorites" description="Your saved Septem coaching services.">
   <FavoritesView client:load catalog={catalog} />
 </Layout>

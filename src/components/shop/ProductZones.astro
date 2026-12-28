@@ -1,0 +1,159 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { Icon } from "astro-icon/components";
+import { DISCORD_INVITE_URL as DISCORD, QUOTE_NOTE_EN, QUOTE_PLACEHOLDER } from "@/lib/config";
+
+interface Props { product: CollectionEntry<"products"> }
+const { product } = Astro.props;
+---
+{
+	product.data.zones?.length ? (
+		<div class="mt-[24px] space-y-[40px]">
+			{product.data.zones.map((z) => (
+				<section class="grid gap-[24px] lg:grid-cols-[minmax(0,1fr)_330px] lg:items-start">
+					<div class="lg:self-stretch">
+						{z.image ? (
+							<div class="zone-figure relative min-h-[420px] h-full w-full overflow-hidden rounded-[10px] border border-white/10">
+								<img
+									src={z.image}
+									alt={z.name}
+									class="absolute inset-0 h-full w-full object-cover object-top"
+									loading="lazy"
+								/>
+							</div>
+						) : (
+							<div class="flex h-[240px] w-full items-center justify-center rounded-[10px] border border-dashed border-white/15 text-[12px] text-slate-500">
+								Artwork pending
+							</div>
+						)}
+					</div>
+					<aside
+						class="zone-card rounded-[8px] border border-white/10 bg-[#111827]/70 p-[22px]"
+						data-zone-name={z.name}
+						data-zone-price={z.tiers?.[0]?.price ?? z.price}
+						data-zone-default-tier={z.tiers?.[0]?.name ?? ""}
+						data-zone-default-quote={z.tiers?.[0]?.quote ? "1" : ""}
+					>
+						<h3 class="text-[20px] font-bold text-white">{z.name}</h3>
+						<p class="mt-[8px] text-[13px] leading-relaxed text-slate-400">{z.description}</p>
+						<div class="mt-[14px] flex items-baseline gap-[6px]">
+							<span class="text-[13px] font-medium text-slate-400">Total</span>
+							<span class="zone-price text-[30px] font-extrabold leading-none tracking-tight text-white">
+								{z.tiers?.[0]?.quote ? QUOTE_PLACEHOLDER : `$${z.tiers?.[0]?.price ?? z.price}`}
+							</span>
+						</div>
+						<p class:list={["zone-quote-note mt-[6px] rounded-[6px] border border-[#F0C75E]/30 bg-[#F0C75E]/10 px-[8px] py-[5px] text-[11px] font-semibold text-[#F0C75E]", { hidden: !z.tiers?.[0]?.quote }]}>
+							{QUOTE_NOTE_EN}
+						</p>
+						{z.tiers?.length ? (
+							<div class="zone-tiers mt-[10px] grid grid-cols-2 gap-[6px]">
+								{z.tiers.map((t, ti) => (
+									<button
+										type="button"
+										class:list={[
+											"zone-tier-btn w-full rounded-[6px] border border-white/15 px-[8px] py-[7px] text-center text-[12px] font-semibold text-slate-200 transition-colors",
+											{ "is-active": ti === 0 },
+										]}
+										data-price={t.price}
+										data-name={t.name}
+										data-desc={t.desc ?? ""}
+										data-quote={t.quote ? "1" : ""}
+									>
+										{t.name}
+									</button>
+								))}
+							</div>
+						) : null}
+						{z.highlights?.length ? (
+							<ul class="mt-[12px] space-y-[6px]">
+								{z.highlights.map((h) => (
+									<li class="flex items-start gap-[6px] text-[12px] text-slate-300">
+										<Icon name="solar:check-circle-bold" class="mt-[2px] flex-none text-[#4EB80D]" />
+										<span>{h}</span>
+									</li>
+								))}
+							</ul>
+						) : null}
+						{z.achievements?.length ? (
+							<div class="mt-[14px] border-t border-white/10 pt-[12px]">
+								<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+									Achievements
+								</span>
+								<div class="mt-[8px] grid grid-cols-1 gap-[6px]">
+									{z.achievements.map((a) => (
+										<button
+											type="button"
+											class="zone-tier-btn flex w-full items-center justify-between gap-[10px] rounded-[6px] border border-white/15 px-[10px] py-[7px] text-left text-[12px] font-semibold text-slate-200 transition-colors"
+											data-price={a.price}
+											data-name={a.name}
+											data-desc={a.desc ?? ""}
+											data-quote={(a as { quote?: boolean }).quote ? "1" : ""}
+										>
+											<span>{a.name}</span>
+											<span class="text-[#F0C75E]">{(a as { quote?: boolean }).quote ? "Quote" : `$${a.price}`}</span>
+										</button>
+									))}
+								</div>
+							</div>
+						) : null}
+						<div class="mt-[12px] space-y-[6px] text-[13px] text-slate-400">
+							<div class="flex items-center gap-[6px]">
+								<Icon name="solar:global-linear" class="flex-none text-[#F0C75E]/80" />
+								<span>Regions: <strong class="font-semibold text-slate-200">NA · EU · OCE · JP</strong> · Choose your region and enter your home world (optional) at checkout.</span>
+							</div>
+							<div class="flex items-center gap-[6px]">
+								<Icon name="solar:clock-circle-linear" class="flex-none" />
+								<span>Scheduling simulated in Staff Orders</span>
+							</div>
+						</div>
+						<div class="mt-[16px] flex flex-col gap-[8px]">
+							<button
+								type="button"
+								data-zone-buy
+								class="flex h-[40px] w-full cursor-pointer items-center justify-center gap-[6px] rounded-full bg-[#D9A33A] text-[13px] font-bold text-[#181104] transition-colors hover:bg-[#F0C35A]"
+							>
+								<Icon name="solar:bag-check-bold" />
+								Order Now
+							</button>
+							<button
+								type="button"
+								data-zone-add
+								class="flex h-[38px] w-full cursor-pointer items-center justify-center gap-[6px] rounded-full border border-[#D9A33A]/50 bg-transparent text-[13px] font-semibold text-slate-100 transition-colors hover:border-[#F0C35A] hover:bg-[#D9A33A]/10 hover:text-white"
+							>
+								<Icon name="solar:cart-large-2-bold" />
+								Add to Cart
+							</button>
+							<p class="mt-[4px] text-center text-[13px] text-[#9CA3AF]">
+								Prefer to ask first?{" "}
+								<a
+									href={DISCORD}
+									target="_blank"
+									rel="noopener noreferrer"
+									class="font-semibold text-slate-300 underline decoration-white/20 underline-offset-4 transition-colors hover:text-[#F0C35A] hover:decoration-[#F0C35A]"
+								>
+									Demo guide →
+								</a>
+							</p>
+						</div>
+					</aside>
+				</section>
+			))}
+		</div>
+	) : null
+}
+<style>
+	[data-zone-add]:disabled, [data-zone-buy]:disabled {
+		cursor: wait;
+		opacity: 0.75;
+	}
+
+	.zone-tier-btn.is-active {
+		border-color: #f0c75e;
+		background: rgba(240, 199, 94, 0.1);
+		color: #f0c75e;
+	}
+
+	.zone-tier-btn:hover {
+		border-color: rgba(240, 199, 94, 0.5);
+	}
+</style>

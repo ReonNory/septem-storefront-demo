@@ -14,16 +14,7 @@ const dataBySlug = new Map<string, CategoryData>(
 
 const groups = cats
 	.filter((c) => c.data.kind === "group")
-	.sort((a, b) => {
-		// 首页希望 Raid Coaching 和 Leveling 排在一起（瀑布流会把相邻的塞进同一列）
-		const priority = ["ultimates", "leveling-serviceing", "savages"];
-		const ai = priority.indexOf(a.data.slug);
-		const bi = priority.indexOf(b.data.slug);
-		if (ai !== -1 || bi !== -1) {
-			return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
-		}
-		return a.data.order - b.data.order;
-	});
+	.sort((a, b) => a.data.order - b.data.order);
 
 const itemsOf = (slug: string) =>
 	cats
@@ -49,14 +40,13 @@ const rowClass =
 
 <Layout
 	title="All Septem Services & Categories"
-	description="Browse every Septem service by category — ultimates, savage raids, leveling and serviceing, collections, PVP, hunts and housing."
+	description="Browse Septem coaching, training labs and custom sessions by category."
 >
 	<div class="px-[30px] py-[30px]">
 		<header class="mb-[28px]">
 			<h1 class="text-[34px] font-extrabold text-white">All Services</h1>
 			<p class="mt-[10px] max-w-[880px] text-[14px] leading-relaxed text-slate-400">
-				{groups.length} categories, every current fight and grind covered. Pick a
-				service, or message us via demo contact and we'll build the run around you.
+				{groups.length} categories. Explore coaching sessions, progression plans and custom workshops.
 			</p>
 		</header>
 
@@ -136,7 +126,7 @@ const rowClass =
 										) : (
 											<a href={hrefFor(it.data)} class={rowClass}>
 												<span>{it.data.title}</span>
-												{isDiscordCategory(it.data.slug) ? <span class="text-[11px] text-[#F0C75E]">Contact (Demo) ↗</span> : countBadge(it.data)}
+												{isDiscordCategory(it.data.slug) ? <span class="text-[11px] text-[#F0C75E]">Demo guide ↗</span> : countBadge(it.data)}
 											</a>
 										)}
 									</li>

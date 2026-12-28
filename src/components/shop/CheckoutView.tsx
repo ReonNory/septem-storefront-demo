@@ -150,7 +150,7 @@ export default function CheckoutView({ selections }: { selections: Set<string> }
     );
   }
 
-  if (!auth.user) {
+  if (!userId) {
     return (
       <div className="mx-auto max-w-[680px] px-[24px] py-[44px] space-y-[20px]">
         <SetupBanner />
@@ -265,7 +265,7 @@ export default function CheckoutView({ selections }: { selections: Set<string> }
 
     inFlight.current = true;
     setSubmitting(true);
-    let res;
+    let res: Awaited<ReturnType<typeof createOrderFromCart>>;
     try {
       res = await createOrderFromCart(items, {
         character_name: characterName,
@@ -292,7 +292,7 @@ export default function CheckoutView({ selections }: { selections: Set<string> }
           is_quote: change.is_quote,
         };
       }
-      setReview({ cart, userId: auth.user!.id, previous: items, updated, accepted: false });
+      setReview({ cart, userId, previous: items, updated, accepted: false });
       return;
     }
     if (res.invalidKeys?.length) {
@@ -444,20 +444,9 @@ export default function CheckoutView({ selections }: { selections: Set<string> }
             <label htmlFor="customer-note" className="mb-[5px] block text-[12px] font-semibold text-slate-300">
               Notes / Preferred Time / Custom Details
             </label>
-            {items.some(item => false) && (
-              <p id="leveling-note" className="mb-2 text-sm text-[#F0C75E]">
-                Note: include your job and current level for each character, or share them on Discord before payment.
-              </p>
-            )}
-            {items.some(item => false) && (
-              <p className="mb-2 text-sm text-[#F0C75E]">
-                Note: list each tribe and the number of days you want for it.
-                Each unit covers all available daily quests for one tribe on one day.
-              </p>
-            )}
             <textarea
               id="customer-note"
-              aria-describedby={items.some(item => false) ? "leveling-note note-warning" : "note-warning"}
+              aria-describedby="note-warning"
               rows={4}
               value={customerNote}
               onChange={(e) => setCustomerNote(e.target.value)}
@@ -573,9 +562,11 @@ export default function CheckoutView({ selections }: { selections: Set<string> }
             </span>
           </div>
 
-          <p className="mt-[12px] text-[11px] leading-relaxed text-slate-400">
-            We check prices when you submit. You’ll review any changes before an order is created. For custom quote items,
-            switch to Support or Admin in the DEMO bar to confirm the exact quote price and watch the total recalculate.
+          <p className="mt-3 text-sm leading-relaxed text-slate-300">
+            {items.every(item => item.is_quote)
+              ? "All items need a quote. The demo price increase only applies to fixed prices."
+              : "You’ll review any price changes before an order is created."}
+            {hasQuoteItems && " After booking, switch to Support to confirm quotes in Staff Orders."}
           </p>
         </aside>
       </div>

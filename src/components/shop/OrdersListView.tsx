@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useHydrated } from "./useHydrated";
+import { useCallback, useEffect, useState } from "react";
 import { useStore } from "@nanostores/react";
 import { Package, RefreshCw, ArrowRight } from "lucide-react";
 import { $auth } from "@/lib/authStore";
@@ -8,16 +9,39 @@ import {
   ORDER_STATUS_META,
   QUOTE_PLACEHOLDER,
 } from "@/lib/config";
+import { formatCents } from "./quoteDraft";
 import SetupBanner from "./SetupBanner";
 
+function customerPaymentSummaryLine(order: OrderRecord): string | null {
+  if (order.quote.exempt) return null;
+  if (order.paidCents === null) return "Paid: Unverified";
+  const refundSuffix =
+    order.refundedCents > 0 ? ` · Refunded ${formatCents(order.refundedCents)}` : "";
+  if (order.status === "cancelled") {
+    return `Paid ${formatCents(order.paidCents)}${refundSuffix}`;
+  }
+  if (order.payment === "partial" && order.remainingCents !== null) {
+    return `Paid ${formatCents(order.paidCents)} · Balance due ${formatCents(order.remainingCents)}${refundSuffix}`;
+  }
+  if (order.payment === "paid") {
+    return `Paid in full (${formatCents(order.paidCents)})${refundSuffix}`;
+  }
+  if (!order.has_quote_items && order.remainingCents !== null && order.remainingCents > 0) {
+    return `Paid ${formatCents(order.paidCents)} · Balance due ${formatCents(order.remainingCents)}${refundSuffix}`;
+  }
+  return `Paid ${formatCents(order.paidCents)}${refundSuffix}`;
+}
+
 export default function OrdersListView() {
+  const hydrated = useHydrated();
   const auth = useStore($auth);
+  const viewerId = auth.user?.id;
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [signIn, setSignIn] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = async (userId: string) => {
+  const load = useCallback(async (userId: string) => {
     setLoading(true);
     setError(null);
     setSignIn(false);
@@ -34,18 +58,18 @@ export default function OrdersListView() {
       return;
     }
     setOrders(res.orders);
-  };
+  }, []);
 
   useEffect(() => {
     if (!auth.initialized) return;
-    if (!auth.user) {
+    if (!viewerId) {
       setLoading(false);
       return;
     }
-    void load(auth.user.id);
-  }, [auth.initialized, auth.user?.id]);
+    void load(viewerId);
+  }, [auth.initialized, viewerId, load]);
 
-  if (!auth.initialized) {
+  if (!hydrated || !auth.initialized) {
     return (
       <div className="mx-auto max-w-[1000px] px-[24px] py-[40px] text-slate-400">
         Loading orders...
@@ -53,7 +77,7 @@ export default function OrdersListView() {
     );
   }
 
-  if (!auth.user) {
+  if (!viewerId) {
     return (
       <div className="mx-auto max-w-[680px] px-[24px] py-[44px] space-y-[20px]">
         <SetupBanner />
@@ -88,7 +112,7 @@ export default function OrdersListView() {
 
         <button
           type="button"
-          disabled={loading} onClick={() => void load(auth.user!.id)}
+          disabled={loading} onClick={() => void load(viewerId)}
           className="inline-flex cursor-pointer items-center gap-[6px] rounded-full border border-white/15 bg-white/[0.04] px-[14px] py-[8px] text-[12px] font-bold text-slate-200 hover:border-[#F0C75E]/50 hover:text-[#F0C75E]"
         >
           <RefreshCw className={`h-[14px] w-[14px] ${loading ? "animate-spin" : ""}`} />
@@ -141,6 +165,39 @@ export default function OrdersListView() {
                     >
                       {st.label}
                     </span>
+                    {order.quote.exempt && (
+                      <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-[9px] py-[2px] text-[11px] font-bold text-emerald-300">
+                        No Payment Required
+                      </span>
+                    )}
+                    {order.payment === "partial" && order.paidCents !== null && (
+                      <span className="rounded-full border border-sky-400/40 bg-sky-500/15 px-[9px] py-[2px] text-[11px] font-bold text-sky-200">
+                        Partial · {formatCents(order.paidCents)} paid
+                      </span>
+                    )}
+                    {order.fulfillment === "halted" ? (
+                      <span className="rounded-full border border-rose-400/45 bg-rose-500/15 px-[9px] py-[2px] text-[11px] font-bold text-rose-200">
+                        Service Halted
+                      </span>
+                    ) : order.hasActiveCancellation ? (
+                      <span className="rounded-full border border-amber-400/45 bg-amber-500/15 px-[9px] py-[2px] text-[11px] font-bold text-amber-200">
+                        Cancellation Requested
+                      </span>
+                    ) : null}
+                    {order.refundState === "refunded" ? (
+                      <span className="rounded-full border border-purple-400/45 bg-purple-500/15 px-[9px] py-[2px] text-[11px] font-bold text-purple-200">
+                        Refunded
+                      </span>
+                    ) : order.refundState === "partial" ? (
+                      <span className="rounded-full border border-purple-400/45 bg-purple-500/15 px-[9px] py-[2px] text-[11px] font-bold text-purple-200">
+                        Partially Refunded · {formatCents(order.refundedCents)}
+                      </span>
+                    ) : null}
+                    {order.hasActiveRefund && (
+                      <span className="rounded-full border border-amber-400/45 bg-amber-500/15 px-[9px] py-[2px] text-[11px] font-bold text-amber-200">
+                        Refund in Progress
+                      </span>
+                    )}
                   </div>
                   <span className="text-[12px] text-slate-400">
                     {new Date(order.created_at).toLocaleString()}
@@ -176,11 +233,29 @@ export default function OrdersListView() {
                             ? "$0.00"
                             : ""}
                       </span>
+                      {!order.has_quote_items && order.status === "pending" && <span className="block text-xs text-[#F0C75E]">{order.quote.message}</span>}
                       {order.has_quote_items && (
-                        <span className="text-[11px] text-[#F0C75E]">
+                        <span className="block text-[11px] text-[#F0C75E]">
                           Quote pending confirmation
                         </span>
                       )}
+                      {(() => {
+                        const paymentLine = customerPaymentSummaryLine(order);
+                        if (!paymentLine) return null;
+                        return (
+                          <span
+                            className={`mt-[2px] block text-[11px] font-semibold ${
+                              order.payment === "partial"
+                                ? "text-sky-200"
+                                : order.payment === "paid"
+                                  ? "text-emerald-300"
+                                  : "text-slate-400"
+                            }`}
+                          >
+                            {paymentLine}
+                          </span>
+                        );
+                      })()}
                     </div>
                     <ArrowRight className="h-[18px] w-[18px] text-slate-400" />
                   </div>

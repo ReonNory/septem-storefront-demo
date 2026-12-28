@@ -31,7 +31,7 @@ function hrefFor(cat: { data: CategoryData }) {
 		: `/categories/${cat.data.slug}`;
 }
 
-// 有 Coaching & Carry 的组（Raid Coaching / Savages）只展示前 N 个 + Others
+// 有 Coaching & Carry 的组只展示前 N 个 + Others
 const COACHING = "Coaching & Carry";
 const DEFAULT_MAX = 2;
 
@@ -60,7 +60,8 @@ function rootGroupOf(entry: (typeof all)[number] | undefined) {
 	const seen = new Set<string>();
 	while (cur?.data.parent && !seen.has(cur.data.slug)) {
 		seen.add(cur.data.slug);
-		const parent = all.find((c) => c.data.slug === cur!.data.parent);
+		const parentSlug = cur.data.parent;
+		const parent = all.find((c) => c.data.slug === parentSlug);
 		if (!parent) break;
 		cur = parent;
 	}

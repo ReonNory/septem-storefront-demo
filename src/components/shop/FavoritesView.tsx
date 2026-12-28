@@ -1,3 +1,4 @@
+import { useHydrated } from "./useHydrated";
 import { useStore } from "@nanostores/react";
 import { Heart, Trash2, ArrowRight } from "lucide-react";
 import { $auth } from "@/lib/authStore";
@@ -20,11 +21,12 @@ interface Props {
 }
 
 export default function FavoritesView({ catalog }: Props) {
+  const hydrated = useHydrated();
   const auth = useStore($auth);
   const favoriteIds = useStore($favorites);
   const loading = useStore($favoritesLoading);
 
-  if (!auth.initialized) {
+  if (!hydrated || !auth.initialized) {
     return (
       <div className="mx-auto max-w-[1100px] px-[24px] py-[40px] text-slate-400">
         Loading favorites...
@@ -42,7 +44,7 @@ export default function FavoritesView({ catalog }: Props) {
             Sign in to view Favorites
           </h1>
           <p className="mt-[8px] text-[14px] text-slate-400">
-            Save your favorite ultimates, savage clears, mounts, and relics to your account.
+            Save your favorite raid coaching tracks, ranked workshops, and progression labs to your account.
           </p>
           <div className="mt-[22px] flex flex-wrap justify-center gap-[12px]">
             <a
