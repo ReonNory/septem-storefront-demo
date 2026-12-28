@@ -305,7 +305,8 @@ export async function createOrderFromCart(
       return {
         ok: false,
         recovery: "cart",
-        error: "Your cart has changed or was already submitted. Review your cart before trying again.",
+        error:
+          "Your cart has changed or was already submitted. Review your cart before trying again.",
       };
     }
   }

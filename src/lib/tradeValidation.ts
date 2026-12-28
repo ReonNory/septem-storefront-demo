@@ -97,7 +97,10 @@ export function isValidRevision(
   if (revision.version !== index + 1) return false;
   if (revision.before.length !== order.order_items.length) return false;
   if (revision.lines.length !== revision.before.length) return false;
-  if (index > 0 && (!previousRevision || !sameLineSnapshots(revision.before, previousRevision.lines))) {
+  if (
+    index > 0 &&
+    (!previousRevision || !sameLineSnapshots(revision.before, previousRevision.lines))
+  ) {
     return false;
   }
   if (typeof revision.zeroNote !== "string") return false;
@@ -195,7 +198,10 @@ export function isValidReceiptEntry(
     return false;
   }
   if (typeof candidate.channel !== "string" || !candidate.channel.trim()) return false;
-  if (typeof candidate.receivedAt !== "string" || !Number.isFinite(Date.parse(candidate.receivedAt))) {
+  if (
+    typeof candidate.receivedAt !== "string" ||
+    !Number.isFinite(Date.parse(candidate.receivedAt))
+  ) {
     return false;
   }
   if (
@@ -219,10 +225,7 @@ export function isValidReceiptEntry(
   return true;
 }
 
-export function isValidReversalEntry(
-  order: DemoOrder,
-  entry: unknown,
-): entry is Reversal {
+export function isValidReversalEntry(order: DemoOrder, entry: unknown): entry is Reversal {
   if (!entry || typeof entry !== "object") return false;
   const candidate = entry as Partial<Reversal>;
   if (candidate.kind !== "reversal") return false;
@@ -353,7 +356,9 @@ export function validPayments(order: DemoOrder, trade: Trade): boolean {
 export function validPaymentCorrections(order: DemoOrder, trade: Trade): boolean {
   const corrections = trade.paymentCorrections;
   if (corrections === undefined) {
-    return !trade.payments.some((entry) => entry.kind === "reversal" && entry.requestId !== undefined);
+    return !trade.payments.some(
+      (entry) => entry.kind === "reversal" && entry.requestId !== undefined,
+    );
   }
   if (!Array.isArray(corrections)) return false;
   if (corrections.length > 0 && trade.paymentEvidence !== "verified") return false;
@@ -467,8 +472,7 @@ function isValidCancellationResolution(
     return (candidate as Entry).actor.role === "customer";
   }
   return (
-    QUOTE_AUTHOR_ROLES.has((candidate as Entry).actor.role) &&
-    candidate.reason.trim().length > 0
+    QUOTE_AUTHOR_ROLES.has((candidate as Entry).actor.role) && candidate.reason.trim().length > 0
   );
 }
 
@@ -522,10 +526,7 @@ export function validCancellations(order: DemoOrder, trade: Trade): boolean {
     if (candidate.status === "withdrawn" || candidate.status === "rejected") {
       if (candidate.halt !== undefined) return false;
       if (!isValidCancellationResolution(candidate.resolution, candidate.status)) return false;
-      if (
-        seenIds.has(candidate.resolution.id) ||
-        seenOps.has(candidate.resolution.operationId)
-      ) {
+      if (seenIds.has(candidate.resolution.id) || seenOps.has(candidate.resolution.operationId)) {
         return false;
       }
       seenIds.add(candidate.resolution.id);
@@ -536,10 +537,7 @@ export function validCancellations(order: DemoOrder, trade: Trade): boolean {
     // status === "completed"
     if (candidate.requiresHalt && !candidate.halt) return false;
     if (!isValidCancellationResolution(candidate.resolution, "completed")) return false;
-    if (
-      seenIds.has(candidate.resolution.id) ||
-      seenOps.has(candidate.resolution.operationId)
-    ) {
+    if (seenIds.has(candidate.resolution.id) || seenOps.has(candidate.resolution.operationId)) {
       return false;
     }
     seenIds.add(candidate.resolution.id);
@@ -720,7 +718,10 @@ function isValidRefundExecution(
     return false;
   }
   if (candidate.result === "unknown") {
-    if (candidate.verification !== undefined && !isValidRefundVerification(candidate.verification)) {
+    if (
+      candidate.verification !== undefined &&
+      !isValidRefundVerification(candidate.verification)
+    ) {
       return false;
     }
   } else if (candidate.verification !== undefined) {
@@ -826,10 +827,7 @@ export function validRefunds(order: DemoOrder, trade: Trade): boolean {
       seenOps.add(rawExec.operationId);
 
       if (rawExec.verification) {
-        if (
-          seenIds.has(rawExec.verification.id) ||
-          seenOps.has(rawExec.verification.operationId)
-        ) {
+        if (seenIds.has(rawExec.verification.id) || seenOps.has(rawExec.verification.operationId)) {
           return false;
         }
         seenIds.add(rawExec.verification.id);

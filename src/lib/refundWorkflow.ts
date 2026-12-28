@@ -221,7 +221,10 @@ export function createRefundRequest(input: CreateRefundRequestInput): RefundWork
     input.requestedCents <= 0 ||
     input.requestedCents > MAX_REFUND_CENTS
   ) {
-    return { ok: false, error: "Requested refund amount must be a positive whole number of cents." };
+    return {
+      ok: false,
+      error: "Requested refund amount must be a positive whole number of cents.",
+    };
   }
 
   const reason = typeof input.reason === "string" ? input.reason.trim() : "";
@@ -453,7 +456,9 @@ export function approveRefundRequest(input: ApproveRefundRequestInput): RefundWo
       ...(customerReconfirmed !== undefined ? { customerReconfirmed } : {}),
     },
     reason,
-    internalNote: adjusted ? `Adjusted from ${request.requestedCents}c to ${decision.approvedCents}c` : "",
+    internalNote: adjusted
+      ? `Adjusted from ${request.requestedCents}c to ${decision.approvedCents}c`
+      : "",
   });
 
   order.updated_at = decision.at;
@@ -748,7 +753,10 @@ export function executeRefund(input: ExecuteRefundInput): RefundWorkflowResult {
     return { ok: false, error: "This refund has already been completed." };
   }
   if (request.status !== "approved" && request.status !== "failed") {
-    return { ok: false, error: "Refund request does not have an active approval ready to execute." };
+    return {
+      ok: false,
+      error: "Refund request does not have an active approval ready to execute.",
+    };
   }
 
   const approval = activeRefundApproval(request);
@@ -769,7 +777,8 @@ export function executeRefund(input: ExecuteRefundInput): RefundWorkflowResult {
   ) {
     return {
       ok: false,
-      error: "Refund execution uses the locked approved amount and does not accept a custom amount.",
+      error:
+        "Refund execution uses the locked approved amount and does not accept a custom amount.",
     };
   }
 
@@ -820,7 +829,10 @@ export function executeRefund(input: ExecuteRefundInput): RefundWorkflowResult {
     action: "refund.executed",
     orderId: order.id,
     subjectId: execution.id,
-    before: { status: beforeStatus, refundedCents: completedRefundedCents(trade) - (input.result === "success" ? lockedCents : 0) },
+    before: {
+      status: beforeStatus,
+      refundedCents: completedRefundedCents(trade) - (input.result === "success" ? lockedCents : 0),
+    },
     after: {
       operationId,
       requestId: request.id,
@@ -870,7 +882,10 @@ export function verifyRefundExecution(input: VerifyRefundExecutionInput): Refund
     return { ok: false, error: "Select a verified outcome (success or failed)." };
   }
   if (!note) {
-    return { ok: false, error: "Enter a verification note explaining how the outcome was confirmed." };
+    return {
+      ok: false,
+      error: "Enter a verification note explaining how the outcome was confirmed.",
+    };
   }
 
   const order = db.orders.find((entry) => entry.id === input.orderId);

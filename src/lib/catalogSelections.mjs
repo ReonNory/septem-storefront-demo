@@ -8,7 +8,8 @@ export function forEachSelection(p, add) {
   } else if (p.zones?.length) {
     for (const zone of p.zones) {
       if (!zone.tiers?.length) add(zone, "", zone.name);
-      for (const t of [...zone.tiers ?? [], ...zone.achievements ?? []]) add(t, t.name, zone.name);
+      for (const t of [...(zone.tiers ?? []), ...(zone.achievements ?? [])])
+        add(t, t.name, zone.name);
     }
   } else if (p.tierGroups?.length) {
     for (const g of p.tierGroups) {
@@ -30,7 +31,14 @@ export function catalogKeys(products) {
   const keys = new Set();
   for (const p of products) {
     forEachSelection(p, (_, tier, zone = "", addon) => {
-      keys.add(selectionKey({ product_id: p.id, tier_name: tier, addon_name: addon?.name ?? "", zone_name: zone }));
+      keys.add(
+        selectionKey({
+          product_id: p.id,
+          tier_name: tier,
+          addon_name: addon?.name ?? "",
+          zone_name: zone,
+        }),
+      );
     });
   }
   return keys;

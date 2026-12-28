@@ -48,7 +48,8 @@ export function makeExceptionScenariosState(preferredUserId?: string | null): De
     server_region: "EU — Central",
     discord_username: "sam.plays",
     customer_note: "Paid $50 deposit first; remaining balance before start or via exception.",
-    staff_note: "Scenario D204: Test Admin payment reversal or reject correction then exception start.",
+    staff_note:
+      "Scenario D204: Test Admin payment reversal or reject correction then exception start.",
     created_at: t(30),
     updated_at: t(26),
     order_items: [
@@ -325,7 +326,8 @@ export function makeExceptionScenariosState(preferredUserId?: string | null): De
     server_region: "EU — West",
     discord_username: "sam.plays",
     customer_note: "Apex clear + Protocol bundle; agreed to $150 combined rate.",
-    staff_note: "Scenario F831: Admin can adjust $90 request to $70, revoke, or test unknown verification.",
+    staff_note:
+      "Scenario F831: Admin can adjust $90 request to $70, revoke, or test unknown verification.",
     created_at: t(18),
     updated_at: t(4),
     order_items: [
@@ -433,7 +435,8 @@ export function makeExceptionScenariosState(preferredUserId?: string | null): De
           actor: supportActor,
           operationId: "scen-op-f831-cancel-halt",
           reason: "Coach confirmed session paused before Protocol encounter.",
-          progressNote: "Crown of Eclipse cleared (1/2 items delivered); Sovereign Protocol unstarted.",
+          progressNote:
+            "Crown of Eclipse cleared (1/2 items delivered); Sovereign Protocol unstarted.",
         },
         resolution: {
           id: "scen-cclose-f831-1",
@@ -455,7 +458,8 @@ export function makeExceptionScenariosState(preferredUserId?: string | null): De
         type: "Partial Cancellation Refund",
         requestedCents: 9000,
         reason: "Sovereign Protocol ($0 bundle line) was not delivered after halt.",
-        agreement: "Customer requested $90 in Discord; Admin may adjust to $70 based on delivered effort.",
+        agreement:
+          "Customer requested $90 in Discord; Admin may adjust to $70 based on delivered effort.",
         status: "review",
         decisions: [],
         executions: [],

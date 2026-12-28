@@ -3,9 +3,7 @@ import Layout from "@/layouts/Layout.astro";
 import { getCollection } from "astro:content";
 import ProductCard from "@/components/ProductCard.astro";
 
-const products = (await getCollection("products")).filter(
-	(p) => !p.data.hidden,
-);
+const products = (await getCollection("products")).filter((p) => !p.data.hidden);
 const sorted = [...products].sort((a, b) => a.data.id - b.data.id);
 ---
 

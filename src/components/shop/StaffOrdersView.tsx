@@ -16,21 +16,12 @@ import {
 } from "@/lib/staffQueue";
 import { useCallback, useEffect, useState } from "react";
 import { useStore } from "@nanostores/react";
-import {
-  ChevronRight,
-  ShieldCheck,
-  RefreshCw,
-  Search,
-  Check,
-  Users,
-
-} from "lucide-react";
+import { ChevronRight, ShieldCheck, RefreshCw, Search, Check, Users } from "lucide-react";
 import { $auth, isAdminRole, isStaffRole } from "@/lib/authStore";
 import {
   canSetStatus,
   fetchAllOrdersForStaff,
   updateOrderByStaff,
-
   type OrderRecord,
 } from "@/lib/ordersApi";
 import {
@@ -79,7 +70,7 @@ export default function StaffOrdersView() {
       setError(res.error || "Failed to load orders.");
       return;
     }
-    setLoadVersion(version => version + 1);
+    setLoadVersion((version) => version + 1);
     setOrders(res.orders);
     const statuses: Record<string, OrderStatus> = {};
     const notes: Record<string, string> = {};
@@ -134,11 +125,10 @@ export default function StaffOrdersView() {
     return (
       <div className="mx-auto max-w-[680px] px-[24px] py-[44px]">
         <div className="rounded-[12px] border border-rose-400/35 bg-rose-500/10 p-[28px] text-center">
-          <h1 className="text-[22px] font-extrabold text-white">
-            Access Denied
-          </h1>
+          <h1 className="text-[22px] font-extrabold text-white">Access Denied</h1>
           <p className="mt-[8px] text-[14px] text-rose-200">
-            This console is restricted to Support and Admin accounts. Use the DEMO button to switch roles.
+            This console is restricted to Support and Admin accounts. Use the DEMO button to switch
+            roles.
           </p>
           <div className="mt-[18px] flex flex-wrap justify-center gap-[10px]">
             <a
@@ -189,7 +179,7 @@ export default function StaffOrdersView() {
       return;
     }
     const updated = res.order;
-    setOrders(prev => prev.map(o => o.id === orderId ? updated : o));
+    setOrders((prev) => prev.map((o) => (o.id === orderId ? updated : o)));
     setDraftStatus((prev) => ({ ...prev, [orderId]: updated.status }));
     setSavedOrderId(orderId);
     setTimeout(() => {
@@ -248,9 +238,7 @@ export default function StaffOrdersView() {
             <ShieldCheck className="h-[13px] w-[13px]" />
             {admin ? "Admin" : "Support"}
           </span>
-          <h1 className="mt-[8px] text-[28px] font-extrabold text-white">
-            Staff Orders Console
-          </h1>
+          <h1 className="mt-[8px] text-[28px] font-extrabold text-white">Staff Orders Console</h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-[10px]">
@@ -265,7 +253,9 @@ export default function StaffOrdersView() {
           )}
           <button
             type="button"
-            onClick={() => { if (confirmDiscard()) void loadOrders(); }}
+            onClick={() => {
+              if (confirmDiscard()) void loadOrders();
+            }}
             className="inline-flex cursor-pointer items-center gap-[6px] rounded-full border border-white/15 bg-white/[0.04] px-[14px] py-[8px] text-[12px] font-bold text-slate-200 hover:border-[#F0C75E]/50 hover:text-[#F0C75E]"
           >
             <RefreshCw className={`h-[14px] w-[14px] ${loading ? "animate-spin" : ""}`} />
@@ -295,7 +285,8 @@ export default function StaffOrdersView() {
           {STAFF_QUEUE_ITEMS.map((item) => {
             const count = queueCounts[item.key];
             const active = queueFilter === item.key;
-            const highlight = !active && count > 0 && (item.key !== "all") && (!item.adminPriority || admin);
+            const highlight =
+              !active && count > 0 && item.key !== "all" && (!item.adminPriority || admin);
             return (
               <button
                 key={item.key}
@@ -416,7 +407,10 @@ export default function StaffOrdersView() {
               >
                 <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-[10px] rounded-[8px] py-[16px] hover:bg-white/[0.03] focus-visible:outline-2 focus-visible:outline-[#F0C75E] [&::-webkit-details-marker]:hidden">
                   <span className="flex flex-wrap items-center gap-[10px]">
-                    <ChevronRight aria-hidden="true" className="size-4 text-[#F0C75E] group-open/order:rotate-90" />
+                    <ChevronRight
+                      aria-hidden="true"
+                      className="size-4 text-[#F0C75E] group-open/order:rotate-90"
+                    />
                     <span className="font-mono text-[16px] font-extrabold text-[#F0C75E]">
                       {order.order_no}
                     </span>
@@ -425,7 +419,9 @@ export default function StaffOrdersView() {
                     >
                       {stMeta.label}
                     </span>
-                    {dirtyOrder(order) && <span className="text-xs text-amber-200">Unsaved changes</span>}
+                    {dirtyOrder(order) && (
+                      <span className="text-xs text-amber-200">Unsaved changes</span>
+                    )}
                     {order.has_quote_items && (
                       <span className="rounded-full border border-[#F0C75E]/40 bg-[#F0C75E]/15 px-[9px] py-[2px] text-[11px] font-bold text-[#F0C75E]">
                         Pending Quote
@@ -471,7 +467,9 @@ export default function StaffOrdersView() {
                     )}
                   </span>
                   <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <span className="text-[12px] text-slate-400">{new Date(order.created_at).toLocaleString()}</span>
+                    <span className="text-[12px] text-slate-400">
+                      {new Date(order.created_at).toLocaleString()}
+                    </span>
                     <span className="font-extrabold text-[#F0C75E]">
                       {order.subtotal > 0 ? formatMoney(order.subtotal) : ""}
                       {order.subtotal > 0 && order.has_quote_items ? " + " : ""}
@@ -564,9 +562,7 @@ export default function StaffOrdersView() {
                         className="flex flex-wrap items-center justify-between gap-[10px] rounded-[8px] border border-white/10 bg-[#0f1422]/80 px-[12px] py-[10px] text-[13px]"
                       >
                         <div className="min-w-0">
-                          <span className="font-bold text-white">
-                            {it.product_name}
-                          </span>
+                          <span className="font-bold text-white">{it.product_name}</span>
                           <span className="ml-[6px] text-[12px] text-slate-400">
                             {[
                               it.zone_name && `Zone: ${it.zone_name}`,
@@ -585,14 +581,18 @@ export default function StaffOrdersView() {
                                   : "bg-[#4EB80D]/20 text-[#7AE835]"
                               }`}
                             >
-                              {awaitingQuote ? `${QUOTE_PLACEHOLDER} · Awaiting Quote` : "Staff priced"}
+                              {awaitingQuote
+                                ? `${QUOTE_PLACEHOLDER} · Awaiting Quote`
+                                : "Staff priced"}
                             </span>
                           )}
                         </div>
 
-                          <span className="font-bold text-slate-200">
-                            {awaitingQuote ? QUOTE_PLACEHOLDER : formatMoney(it.unit_price * it.quantity)}
-                          </span>
+                        <span className="font-bold text-slate-200">
+                          {awaitingQuote
+                            ? QUOTE_PLACEHOLDER
+                            : formatMoney(it.unit_price * it.quantity)}
+                        </span>
                       </div>
                     );
                   })}
@@ -607,8 +607,24 @@ export default function StaffOrdersView() {
                   </p>
                 )}
 
-                <QuotePanel key={loadVersion+":"+order.id+":"+order.quote.version+":"+order.quote.exempt+":"+auth.user?.id} order={order} staff role={role} userId={auth.user?.id}
-                  saved={syncQuoteOrder}/>
+                <QuotePanel
+                  key={
+                    loadVersion +
+                    ":" +
+                    order.id +
+                    ":" +
+                    order.quote.version +
+                    ":" +
+                    order.quote.exempt +
+                    ":" +
+                    auth.user?.id
+                  }
+                  order={order}
+                  staff
+                  role={role}
+                  userId={auth.user?.id}
+                  saved={syncQuoteOrder}
+                />
 
                 <StaffPaymentPanel
                   key={`pay:${loadVersion}:${order.id}:${auth.user?.id}`}
@@ -632,7 +648,10 @@ export default function StaffOrdersView() {
 
                 <div className="mt-[14px] pb-[16px] flex flex-col gap-[10px] border-t border-white/10 pt-[14px] lg:flex-row lg:items-center">
                   <div className="flex min-w-0 items-center gap-[8px]">
-                    <label htmlFor={`status-${order.id}`} className="shrink-0 text-[12px] font-bold text-slate-400">
+                    <label
+                      htmlFor={`status-${order.id}`}
+                      className="shrink-0 text-[12px] font-bold text-slate-400"
+                    >
                       Status:
                     </label>
                     <select

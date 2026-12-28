@@ -1,5 +1,13 @@
 import { atom } from "nanostores";
-import { $storageNotice, storageError, type DemoState, loadDemoDb, saveDemoDb, uuid, type DemoCartRow } from "./demoDb";
+import {
+  $storageNotice,
+  storageError,
+  type DemoState,
+  loadDemoDb,
+  saveDemoDb,
+  uuid,
+  type DemoCartRow,
+} from "./demoDb";
 
 export interface CartItem {
   id?: string;
@@ -132,7 +140,7 @@ const mergeLimit = "Merge exceeds 99 per item. Reduce the guest quantity and try
 // new session only after a single successful localStorage write.
 export function activateCart(db: DemoState, userId: string, switching: boolean) {
   const rows = db.carts[userId] ?? [];
-  const merged = new Map(rows.map(row => [row.item_key, row]));
+  const merged = new Map(rows.map((row) => [row.item_key, row]));
   const guest = db.guestCart;
   for (const item of guest) {
     const existing = merged.get(item.item_key);
@@ -164,12 +172,18 @@ export function activateCart(db: DemoState, userId: string, switching: boolean) 
   if (guest.length) {
     const guestItemCount = getCartSummary(guest).totalCount;
     const existingItemCount = getCartSummary(rows).totalCount;
-    const notice = { guestItemCount, existingItemCount, totalItemCount: guestItemCount + existingItemCount };
+    const notice = {
+      guestItemCount,
+      existingItemCount,
+      totalItemCount: guestItemCount + existingItemCount,
+    };
     writeMergeNotice(notice);
     $cartMergeNotice.set(notice);
-    showCartToast(existingItemCount
-      ? `Merged ${guestItemCount} guest item(s) with ${existingItemCount} saved item(s).`
-      : "Your guest cart was synced to your demo account.");
+    showCartToast(
+      existingItemCount
+        ? `Merged ${guestItemCount} guest item(s) with ${existingItemCount} saved item(s).`
+        : "Your guest cart was synced to your demo account.",
+    );
   }
   return true;
 }

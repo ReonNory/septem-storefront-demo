@@ -3,7 +3,9 @@ import type { CollectionEntry } from "astro:content";
 import { Icon } from "astro-icon/components";
 import { DISCORD_INVITE_URL as DISCORD, QUOTE_NOTE_EN, QUOTE_PLACEHOLDER } from "@/lib/config";
 
-interface Props { product: CollectionEntry<"products"> }
+interface Props {
+  product: CollectionEntry<"products">;
+}
 const { product } = Astro.props;
 ---
 {

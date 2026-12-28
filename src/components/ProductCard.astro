@@ -12,9 +12,7 @@ const fromPrice = startingPrice(product.data);
 
 const allTags = ["hot", "new", "off"];
 
-const tag = allTags.filter((v) =>
-  product.data.tag.toLowerCase().includes(v),
-)?.[0];
+const tag = allTags.filter((v) => product.data.tag.toLowerCase().includes(v))?.[0];
 ---
 
 <div class="card relative h-[225px] w-full min-w-0 overflow-hidden rounded bg-[#0f1422] md:h-[380px]">

@@ -13,15 +13,13 @@ const { product, defaultTierIndex, requirements } = Astro.props;
 const upgrades = product.data.fullUpgradePrice ? weaponUpgrades(product.data) : null;
 const defaultTier = product.data.tiers?.[defaultTierIndex];
 const initialIsQuote = Boolean(
-	product.data.tierGroups?.[0]?.options?.[0]?.quote ??
-		defaultTier?.quote ??
-		false,
+  product.data.tierGroups?.[0]?.options?.[0]?.quote ?? defaultTier?.quote ?? false,
 );
-const minAddon = product.data.addons?.length ? Math.min(...product.data.addons.map(a => a.price)) : 0;
+const minAddon = product.data.addons?.length
+  ? Math.min(...product.data.addons.map((a) => a.price))
+  : 0;
 const initialPrice =
-	product.data.tierGroups?.[0]?.options?.[0]?.price ??
-	defaultTier?.price ??
-	product.data.price;
+  product.data.tierGroups?.[0]?.options?.[0]?.price ?? defaultTier?.price ?? product.data.price;
 ---
 <aside
 	id="product-order-panel"

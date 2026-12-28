@@ -23,9 +23,7 @@ export async function loadFavorites(userId: string) {
   }
 }
 
-export async function toggleFavorite(
-  productId: number,
-): Promise<{
+export async function toggleFavorite(productId: number): Promise<{
   ok: boolean;
   requiresAuth?: boolean;
   isFavorite?: boolean;

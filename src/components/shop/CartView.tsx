@@ -13,11 +13,7 @@ import {
   removeCartItem,
   updateCartQuantity,
 } from "@/lib/cartStore";
-import {
-  formatMoney,
-  QUOTE_NOTE_EN,
-  QUOTE_PLACEHOLDER,
-} from "@/lib/config";
+import { formatMoney, QUOTE_NOTE_EN, QUOTE_PLACEHOLDER } from "@/lib/config";
 
 export default function CartView({ selections }: { selections: Set<string> }) {
   const auth = useStore($auth);
@@ -33,9 +29,7 @@ export default function CartView({ selections }: { selections: Set<string> }) {
     <div className="mx-auto max-w-[1120px] px-[16px] py-[26px] sm:px-[24px] sm:py-[34px]">
       <div className="flex flex-wrap items-end justify-between gap-[12px]">
         <div>
-          <h1 className="text-[30px] font-extrabold text-white">
-            Shopping Cart
-          </h1>
+          <h1 className="text-[30px] font-extrabold text-white">Shopping Cart</h1>
           <p className="mt-[4px] text-[13px] text-slate-400">
             {isBusy
               ? "Loading your cart..."
@@ -74,14 +68,12 @@ export default function CartView({ selections }: { selections: Set<string> }) {
                     {mergeNotice.existingItemCount}{" "}
                     {mergeNotice.existingItemCount === 1 ? "item" : "items"}
                   </strong>{" "}
-                  already saved in your account. Please review your items before
-                  checkout.
+                  already saved in your account. Please review your items before checkout.
                 </>
               ) : (
                 <>
                   Your guest cart ({mergeNotice.guestItemCount}{" "}
-                  {mergeNotice.guestItemCount === 1 ? "item" : "items"}) was
-                  synced to your account.
+                  {mergeNotice.guestItemCount === 1 ? "item" : "items"}) was synced to your account.
                 </>
               )}
             </p>
@@ -105,9 +97,7 @@ export default function CartView({ selections }: { selections: Set<string> }) {
       ) : items.length === 0 ? (
         <div className="mt-[28px] rounded-[12px] border border-white/10 bg-[#111827]/70 p-[42px] text-center">
           <ShoppingCart className="mx-auto h-[36px] w-[36px] text-slate-500" />
-          <p className="mt-[14px] text-[18px] font-bold text-white">
-            Your cart is empty
-          </p>
+          <p className="mt-[14px] text-[18px] font-bold text-white">Your cart is empty</p>
           <p className="mt-[6px] text-[13px] text-slate-400">
             Pick a service, choose your tier or add-ons, and add it to your cart.
           </p>
@@ -147,7 +137,9 @@ export default function CartView({ selections }: { selections: Set<string> }) {
                       className="text-[16px] font-bold text-white hover:text-[#F0C75E]"
                     >
                       {item.product_name}
-                      {!selections.has(selectionKey(item)) && <span className="ml-2 text-amber-300">Selection unavailable</span>}
+                      {!selections.has(selectionKey(item)) && (
+                        <span className="ml-2 text-amber-300">Selection unavailable</span>
+                      )}
                     </a>
 
                     <div className="mt-[6px] flex flex-wrap gap-[6px]">
@@ -203,9 +195,7 @@ export default function CartView({ selections }: { selections: Set<string> }) {
                       <div className="flex items-center rounded-[6px] border border-white/15 bg-[#0f1422]">
                         <button
                           type="button"
-                          onClick={() =>
-                            void updateCartQuantity(item.item_key, item.quantity - 1)
-                          }
+                          onClick={() => void updateCartQuantity(item.item_key, item.quantity - 1)}
                           className="flex h-11 w-11 cursor-pointer items-center justify-center text-slate-300 hover:text-white sm:h-[34px] sm:w-[34px]"
                           aria-label="Decrease quantity"
                         >
@@ -216,9 +206,7 @@ export default function CartView({ selections }: { selections: Set<string> }) {
                         </span>
                         <button
                           type="button"
-                          onClick={() =>
-                            void updateCartQuantity(item.item_key, item.quantity + 1)
-                          }
+                          onClick={() => void updateCartQuantity(item.item_key, item.quantity + 1)}
                           className="flex h-11 w-11 cursor-pointer items-center justify-center text-slate-300 hover:text-white sm:h-[34px] sm:w-[34px]"
                           disabled={item.quantity >= 99}
                           aria-label="Increase quantity"
@@ -267,18 +255,17 @@ export default function CartView({ selections }: { selections: Set<string> }) {
               </div>
             )}
 
-            {items.some(item => !selections.has(selectionKey(item))) ? (
+            {items.some((item) => !selections.has(selectionKey(item))) ? (
               <p role="alert" className="mt-4 text-sm text-amber-300">
-                Remove unavailable selections before checkout. Open the service to choose a new option.
+                Remove unavailable selections before checkout. Open the service to choose a new
+                option.
               </p>
             ) : (
               <a
                 href={auth.user ? "/checkout" : "/login?next=/checkout"}
                 className="mt-[18px] flex w-full items-center justify-center gap-[8px] rounded-full bg-[#D9A33A] py-[12px] text-[14px] font-bold text-[#181104] transition-colors hover:bg-[#F0C35A]"
               >
-                <span>
-                  {auth.user ? "Proceed to Checkout" : "Sign In to Checkout"}
-                </span>
+                <span>{auth.user ? "Proceed to Checkout" : "Sign In to Checkout"}</span>
                 <ArrowRight className="h-[16px] w-[16px]" />
               </a>
             )}

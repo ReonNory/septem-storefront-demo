@@ -115,10 +115,11 @@ function toPublicRefunds(entries: RefundRequest[]): PublicRefundSummary[] {
     const lastDecisionAt = entry.decisions.at(-1)?.at;
     const lastExec = entry.executions.at(-1);
     const lastExecAt = lastExec?.verification?.at ?? lastExec?.at;
-    const updatedAt = [entry.at, lastDecisionAt, lastExecAt]
-      .filter((ts): ts is string => Boolean(ts))
-      .sort()
-      .at(-1) ?? entry.at;
+    const updatedAt =
+      [entry.at, lastDecisionAt, lastExecAt]
+        .filter((ts): ts is string => Boolean(ts))
+        .sort()
+        .at(-1) ?? entry.at;
 
     return {
       id: entry.id,
@@ -126,7 +127,10 @@ function toPublicRefunds(entries: RefundRequest[]): PublicRefundSummary[] {
       status: entry.status,
       at: entry.at,
       updatedAt,
-      ...(approval && approval.approvedCents !== null && entry.status !== "review" && entry.status !== "rejected"
+      ...(approval &&
+      approval.approvedCents !== null &&
+      entry.status !== "review" &&
+      entry.status !== "rejected"
         ? { approvedCents: approval.approvedCents }
         : {}),
       ...(entry.status === "completed" && succeededExec
@@ -190,7 +194,8 @@ export function buildOrderView(db: DemoState, order: DemoOrder, includeStaffFiel
     trade.source === "v1" && trade.originalStatus !== "pending"
       ? trade.originalStatus
       : trade.migratedStatus;
-  const hasUnknownLegacyPayment = previousStatus && previousStatus !== "pending" && paidCents === null;
+  const hasUnknownLegacyPayment =
+    previousStatus && previousStatus !== "pending" && paidCents === null;
 
   return {
     ...order,
@@ -246,17 +251,11 @@ export function canSetStatus(order: OrderRecord, nextStatus: OrderStatus): boole
   if (order.status === nextStatus) return true; // Staff can still annotate closed orders.
   if (nextStatus === "paid") return false;
 
-  if (
-    order.hasActiveCancellation &&
-    (nextStatus === "in_progress" || nextStatus === "completed")
-  ) {
+  if (order.hasActiveCancellation && (nextStatus === "in_progress" || nextStatus === "completed")) {
     return false;
   }
 
-  if (
-    order.hasPendingCorrection &&
-    (nextStatus === "in_progress" || nextStatus === "completed")
-  ) {
+  if (order.hasPendingCorrection && (nextStatus === "in_progress" || nextStatus === "completed")) {
     return false;
   }
 

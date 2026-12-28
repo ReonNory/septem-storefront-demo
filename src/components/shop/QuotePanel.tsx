@@ -10,8 +10,7 @@ import {
 import { useDraftGuard } from "./useDraftGuard";
 
 const FIELD_CLASS = "min-w-0 w-full rounded border border-white/20 bg-[#101827] p-2 text-white";
-const ACTION_CLASS =
-  "rounded bg-[#F0C75E] px-4 py-2 font-bold text-[#101827] disabled:opacity-40";
+const ACTION_CLASS = "rounded bg-[#F0C75E] px-4 py-2 font-bold text-[#101827] disabled:opacity-40";
 
 interface QuotePanelProps {
   order: OrderRecord;
@@ -223,13 +222,7 @@ function CustomerConfirmSection({
   );
 }
 
-export default function QuotePanel({
-  order,
-  role,
-  userId,
-  saved,
-  staff = false,
-}: QuotePanelProps) {
+export default function QuotePanel({ order, role, userId, saved, staff = false }: QuotePanelProps) {
   const { quote, order_items: items, id } = order;
   const [priceInputs, setPriceInputs] = useState(() => initialPriceInputs(items));
   const [reasons, setReasons] = useState<Record<string, PriceInput["reason"]>>({});
@@ -262,10 +255,7 @@ export default function QuotePanel({
   }
 
   function handlePublish() {
-    if (
-      approvalNote &&
-      !window.confirm("Discard the approval note and publish a new quote?")
-    ) {
+    if (approvalNote && !window.confirm("Discard the approval note and publish a new quote?")) {
       return;
     }
     applyResult(publishQuote(id, quote.version, draft.rows, zeroNote));

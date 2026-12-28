@@ -7,13 +7,13 @@ import Footer from "../components/Footer.astro";
 import BackToTop from "../components/BackToTop.astro";
 
 interface Props {
-	title?: string;
-	description?: string;
-	image?: string;
-	noindex?: boolean;
-	showFooter?: boolean;
-	hideSidebar?: boolean;
-	jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  title?: string;
+  description?: string;
+  image?: string;
+  noindex?: boolean;
+  showFooter?: boolean;
+  hideSidebar?: boolean;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
 
 const { title, description, image, noindex, showFooter, hideSidebar = false, jsonLd } = Astro.props;

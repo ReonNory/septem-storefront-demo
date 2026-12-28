@@ -2,13 +2,7 @@ import type { OrderRecord } from "./orderView";
 import type { RefundStatus } from "./trade";
 
 export type StaffQueueKey =
-  | "all"
-  | "quote"
-  | "correction"
-  | "balance"
-  | "cancellation"
-  | "refund_review"
-  | "refund_payout";
+  "all" | "quote" | "correction" | "balance" | "cancellation" | "refund_review" | "refund_payout";
 
 export interface StaffQueueItem {
   key: StaffQueueKey;
@@ -49,9 +43,7 @@ export function matchesStaffQueue(order: OrderRecord, queue: StaffQueueKey): boo
       return order.hasPendingCorrection;
     case "balance":
       return (
-        order.payment === "partial" &&
-        order.status !== "cancelled" &&
-        order.status !== "completed"
+        order.payment === "partial" && order.status !== "cancelled" && order.status !== "completed"
       );
     case "cancellation":
       return order.hasActiveCancellation;

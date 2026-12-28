@@ -30,16 +30,7 @@ interface SearchIndex {
   categories: SearchCategory[];
 }
 
-const QUICK_TAGS = [
-  "Apex",
-  "VOD",
-  "Relic",
-  "Zones",
-  "Blueprint",
-  "Quote",
-  "Bundle",
-  "Solo",
-];
+const QUICK_TAGS = ["Apex", "VOD", "Relic", "Zones", "Blueprint", "Quote", "Bundle", "Solo"];
 
 let cachedIndex: SearchIndex | null = null;
 let inflightIndex: Promise<SearchIndex> | null = null;
@@ -123,17 +114,11 @@ export default function SiteSearch() {
 
   const { matchedCategories, matchedProducts } = useMemo(() => {
     if (!index) return { matchedCategories: [], matchedProducts: [] };
-    const tokens = query
-      .trim()
-      .toLowerCase()
-      .split(/\s+/)
-      .filter(Boolean);
+    const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
 
     if (tokens.length === 0) {
       return {
-        matchedCategories: index.categories
-          .filter((c) => c.kind === "group")
-          .slice(0, 6),
+        matchedCategories: index.categories.filter((c) => c.kind === "group").slice(0, 6),
         matchedProducts: [],
       };
     }
@@ -153,7 +138,7 @@ export default function SiteSearch() {
         const combined = `${nameLower} ${catLower} ${hlLower}`;
         if (!tokens.every((t) => combined.includes(t) || p.aliases?.includes(t))) return null;
 
-        let score = tokens.some(t => p.aliases?.includes(t)) ? 120 : 1;
+        let score = tokens.some((t) => p.aliases?.includes(t)) ? 120 : 1;
         if (nameLower === query.trim().toLowerCase()) score += 100;
         else if (nameLower.startsWith(tokens[0])) score += 40;
         else if (tokens.every((t) => nameLower.includes(t))) score += 25;
@@ -214,217 +199,226 @@ export default function SiteSearch() {
         </kbd>
       </button>
 
-      {open && createPortal(
-        <dialog
-          ref={dialogRef}
-          onCancel={() => setOpen(false)}
-          aria-label="Search services"
-          className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none border-0 text-inherit backdrop:bg-transparent open:flex items-start justify-center bg-black/75 px-[14px] pt-[48px] backdrop-blur-sm sm:pt-[96px]"
-        >
-          <button
-            type="button"
-            tabIndex={-1}
-            aria-label="Dismiss search"
-            className="absolute inset-0"
-            onClick={() => setOpen(false)}
-          />
-          <div
-            className="relative w-full max-w-[620px] overflow-hidden rounded-[14px] border border-white/15 bg-[#0f1422] shadow-[0_24px_70px_rgba(0,0,0,0.75)]"
+      {open &&
+        createPortal(
+          <dialog
+            ref={dialogRef}
+            onCancel={() => setOpen(false)}
+            aria-label="Search services"
+            className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none border-0 text-inherit backdrop:bg-transparent open:flex items-start justify-center bg-black/75 px-[14px] pt-[48px] backdrop-blur-sm sm:pt-[96px]"
           >
-            {/* 搜索输入栏 */}
-            <div className="flex items-center gap-[10px] border-b border-white/10 px-[16px] py-[12px]">
-              <Search className="h-[18px] w-[18px] shrink-0 text-[#F0C75E]" />
-              <input
-                ref={inputRef}
-                aria-label="Search services"
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={handleInputKeyDown}
-                placeholder="Search raids, mounts, relics, leveling, PvP..."
-                className="min-w-0 flex-1 bg-transparent text-[15px] text-white outline-none placeholder:text-slate-500"
-              />
-              {query && (
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-label="Dismiss search"
+              className="absolute inset-0"
+              onClick={() => setOpen(false)}
+            />
+            <div className="relative w-full max-w-[620px] overflow-hidden rounded-[14px] border border-white/15 bg-[#0f1422] shadow-[0_24px_70px_rgba(0,0,0,0.75)]">
+              {/* 搜索输入栏 */}
+              <div className="flex items-center gap-[10px] border-b border-white/10 px-[16px] py-[12px]">
+                <Search className="h-[18px] w-[18px] shrink-0 text-[#F0C75E]" />
+                <input
+                  ref={inputRef}
+                  aria-label="Search services"
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={handleInputKeyDown}
+                  placeholder="Search raids, mounts, relics, leveling, PvP..."
+                  className="min-w-0 flex-1 bg-transparent text-[15px] text-white outline-none placeholder:text-slate-500"
+                />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery("");
+                      inputRef.current?.focus();
+                    }}
+                    className="cursor-pointer rounded p-[4px] text-slate-400 hover:bg-white/10 hover:text-white"
+                    aria-label="Clear search"
+                  >
+                    <X className="h-[15px] w-[15px]" />
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => {
-                    setQuery("");
-                    inputRef.current?.focus();
-                  }}
-                  className="cursor-pointer rounded p-[4px] text-slate-400 hover:bg-white/10 hover:text-white"
-                  aria-label="Clear search"
+                  onClick={() => setOpen(false)}
+                  aria-label="Close search"
+                  className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-white/10 text-[11px] font-semibold text-slate-400 hover:border-white/25 hover:text-white sm:h-auto sm:w-auto sm:px-[8px] sm:py-[3px]"
                 >
-                  <X className="h-[15px] w-[15px]" />
+                  <X className="h-[18px] w-[18px] sm:hidden" />
+                  <span className="hidden sm:inline">ESC</span>
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                aria-label="Close search"
-                className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-white/10 text-[11px] font-semibold text-slate-400 hover:border-white/25 hover:text-white sm:h-auto sm:w-auto sm:px-[8px] sm:py-[3px]"
-              >
-                <X className="h-[18px] w-[18px] sm:hidden" />
-                <span className="hidden sm:inline">ESC</span>
-              </button>
-            </div>
-
-            {/* 快捷标签 */}
-            {!query.trim() && (
-              <div className="border-b border-white/10 px-[16px] py-[10px]">
-                <p className="mb-[7px] text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
-                  Popular Searches
-                </p>
-                <div className="flex flex-wrap gap-[6px]">
-                  {QUICK_TAGS.map((tag) => (
-                    <button
-                      key={tag}
-                      type="button"
-                      onClick={() => {
-                        setQuery(tag);
-                        inputRef.current?.focus();
-                      }}
-                      className="cursor-pointer rounded-full border border-white/10 bg-white/[0.04] px-[11px] py-[4px] text-[12px] font-semibold text-slate-300 transition-colors hover:border-[#F0C75E]/50 hover:text-[#F0C75E]"
-                    >
-                      {tag}
-                    </button>
-                  ))}
-                </div>
               </div>
-            )}
 
-            {/* 搜索结果列表 */}
-            <div className="max-h-[min(78vh,640px)] overflow-y-auto overscroll-contain p-[10px]">
-              {loading ? (
-                <p className="px-[10px] py-[20px] text-center text-[13px] text-slate-400">
-                  Loading catalog...
-                </p>
-              ) : failed ? (
-                <p role="alert" className="p-4 text-sm text-slate-200">
-                  Couldn’t load the catalog.{" "}
-                  <button type="button" className="text-[#F0C75E] underline" onClick={() => { inputRef.current?.focus(); fetchIndex(); }}>Try again</button>
-                </p>
-              ) : (
-                <>
-                  {matchedCategories.length > 0 && (
-                    <div className="mb-[8px]">
-                      <p className="px-[10px] py-[5px] text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
-                        {query.trim() ? "Categories" : "Browse Categories"}
-                      </p>
-                      <div className="space-y-[2px]">
-                        {matchedCategories.map((c, idx) => {
-                          const isActive = idx === activeIdx;
-                          return (
-                            <a
-                              key={c.slug}
-                              href={c.href}
-                              target={c.external ? "_blank" : undefined}
-                              rel={c.external ? "noopener noreferrer" : undefined}
-                              onClick={() => setOpen(false)}
-                              className={`flex items-center justify-between rounded-[8px] px-[10px] py-[8px] text-[13px] transition-colors ${
-                                isActive
-                                  ? "bg-white/10 text-white"
-                                  : "text-slate-300 hover:bg-white/[0.06] hover:text-white"
-                              }`}
-                            >
-                              <span className="flex items-center gap-[8px] font-semibold">
-                                <FolderOpen className="h-[15px] w-[15px] text-[#F0C75E]" />
-                                {c.title}
-                              </span>
-                              <span className="text-[11px] text-slate-400">
-                                {c.external ? "External Link" : c.count === 1 ? "1 service" : c.count > 0 ? `${c.count} services` : "Open"}
-                              </span>
-                            </a>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
+              {/* 快捷标签 */}
+              {!query.trim() && (
+                <div className="border-b border-white/10 px-[16px] py-[10px]">
+                  <p className="mb-[7px] text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                    Popular Searches
+                  </p>
+                  <div className="flex flex-wrap gap-[6px]">
+                    {QUICK_TAGS.map((tag) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => {
+                          setQuery(tag);
+                          inputRef.current?.focus();
+                        }}
+                        className="cursor-pointer rounded-full border border-white/10 bg-white/[0.04] px-[11px] py-[4px] text-[12px] font-semibold text-slate-300 transition-colors hover:border-[#F0C75E]/50 hover:text-[#F0C75E]"
+                      >
+                        {tag}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
-                  {query.trim() && (
-                    <div>
-                      <p className="px-[10px] py-[5px] text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
-                        Services ({matchedProducts.length})
-                      </p>
-                      {matchedProducts.length === 0 &&
-                      matchedCategories.length === 0 ? (
-                        <div className="px-[12px] py-[24px] text-center">
-                          <p className="text-[14px] font-semibold text-slate-300">
-                            No services matched &ldquo;{query.trim()}&rdquo;
-                          </p>
-                          <p className="mt-[4px] text-[12px] text-slate-500">
-                            Try a boss name, expansion (7.x / 6.x), mount, or browse{" "}
-                            <a
-                              href="/services"
-                              className="text-[#F0C75E] underline"
-                              onClick={() => setOpen(false)}
-                            >
-                              All Boosts
-                            </a>
-                            .
-                          </p>
-                        </div>
-                      ) : (
-                        <div className="space-y-[3px]">
-                          {matchedProducts.map((p, pIdx) => {
-                            const flatIndex = matchedCategories.length + pIdx;
-                            const isActive = flatIndex === activeIdx;
+              {/* 搜索结果列表 */}
+              <div className="max-h-[min(78vh,640px)] overflow-y-auto overscroll-contain p-[10px]">
+                {loading ? (
+                  <p className="px-[10px] py-[20px] text-center text-[13px] text-slate-400">
+                    Loading catalog...
+                  </p>
+                ) : failed ? (
+                  <p role="alert" className="p-4 text-sm text-slate-200">
+                    Couldn’t load the catalog.{" "}
+                    <button
+                      type="button"
+                      className="text-[#F0C75E] underline"
+                      onClick={() => {
+                        inputRef.current?.focus();
+                        fetchIndex();
+                      }}
+                    >
+                      Try again
+                    </button>
+                  </p>
+                ) : (
+                  <>
+                    {matchedCategories.length > 0 && (
+                      <div className="mb-[8px]">
+                        <p className="px-[10px] py-[5px] text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                          {query.trim() ? "Categories" : "Browse Categories"}
+                        </p>
+                        <div className="space-y-[2px]">
+                          {matchedCategories.map((c, idx) => {
+                            const isActive = idx === activeIdx;
                             return (
                               <a
-                                key={p.id}
-                                href={p.href}
-                                target={p.external ? "_blank" : undefined}
-                                rel={
-                                  p.external ? "noopener noreferrer" : undefined
-                                }
+                                key={c.slug}
+                                href={c.href}
+                                target={c.external ? "_blank" : undefined}
+                                rel={c.external ? "noopener noreferrer" : undefined}
                                 onClick={() => setOpen(false)}
-                                className={`flex items-center gap-[12px] rounded-[8px] px-[10px] py-[8px] transition-colors ${
+                                className={`flex items-center justify-between rounded-[8px] px-[10px] py-[8px] text-[13px] transition-colors ${
                                   isActive
-                                    ? "bg-white/10"
-                                    : "hover:bg-white/[0.06]"
+                                    ? "bg-white/10 text-white"
+                                    : "text-slate-300 hover:bg-white/[0.06] hover:text-white"
                                 }`}
                               >
-                                <img
-                                  src={p.image}
-                                  alt=""
-                                  className="h-[42px] w-[42px] shrink-0 rounded-[6px] border border-white/10 object-cover object-top"
-                                  loading="lazy"
-                                />
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-center gap-[6px]">
-                                    <span className="truncate text-[14px] font-bold text-white">
-                                      {p.name}
-                                    </span>
-                                    {p.external && (
-                                      <ArrowUpRight className="h-[13px] w-[13px] shrink-0 text-[#9BA5FF]" />
-                                    )}
-                                  </div>
-                                  <p className="truncate text-[11px] text-slate-400">
-                                    {p.category.join(" · ")}
-                                  </p>
-                                </div>
-                                <span className="shrink-0 text-[13px] font-extrabold text-[#F0C75E]">
-                                  {p.guide
-                                    ? "Compare raids"
-                                    : p.external
-                                      ? "External Link"
-                                      : p.price === null
-                                        ? "Quote"
-                                        : `From ${formatMoney(p.price)}`}
+                                <span className="flex items-center gap-[8px] font-semibold">
+                                  <FolderOpen className="h-[15px] w-[15px] text-[#F0C75E]" />
+                                  {c.title}
+                                </span>
+                                <span className="text-[11px] text-slate-400">
+                                  {c.external
+                                    ? "External Link"
+                                    : c.count === 1
+                                      ? "1 service"
+                                      : c.count > 0
+                                        ? `${c.count} services`
+                                        : "Open"}
                                 </span>
                               </a>
                             );
                           })}
                         </div>
-                      )}
-                    </div>
-                  )}
-                </>
-              )}
+                      </div>
+                    )}
+
+                    {query.trim() && (
+                      <div>
+                        <p className="px-[10px] py-[5px] text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                          Services ({matchedProducts.length})
+                        </p>
+                        {matchedProducts.length === 0 && matchedCategories.length === 0 ? (
+                          <div className="px-[12px] py-[24px] text-center">
+                            <p className="text-[14px] font-semibold text-slate-300">
+                              No services matched &ldquo;{query.trim()}&rdquo;
+                            </p>
+                            <p className="mt-[4px] text-[12px] text-slate-500">
+                              Try a boss name, expansion (7.x / 6.x), mount, or browse{" "}
+                              <a
+                                href="/services"
+                                className="text-[#F0C75E] underline"
+                                onClick={() => setOpen(false)}
+                              >
+                                All Boosts
+                              </a>
+                              .
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="space-y-[3px]">
+                            {matchedProducts.map((p, pIdx) => {
+                              const flatIndex = matchedCategories.length + pIdx;
+                              const isActive = flatIndex === activeIdx;
+                              return (
+                                <a
+                                  key={p.id}
+                                  href={p.href}
+                                  target={p.external ? "_blank" : undefined}
+                                  rel={p.external ? "noopener noreferrer" : undefined}
+                                  onClick={() => setOpen(false)}
+                                  className={`flex items-center gap-[12px] rounded-[8px] px-[10px] py-[8px] transition-colors ${
+                                    isActive ? "bg-white/10" : "hover:bg-white/[0.06]"
+                                  }`}
+                                >
+                                  <img
+                                    src={p.image}
+                                    alt=""
+                                    className="h-[42px] w-[42px] shrink-0 rounded-[6px] border border-white/10 object-cover object-top"
+                                    loading="lazy"
+                                  />
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex items-center gap-[6px]">
+                                      <span className="truncate text-[14px] font-bold text-white">
+                                        {p.name}
+                                      </span>
+                                      {p.external && (
+                                        <ArrowUpRight className="h-[13px] w-[13px] shrink-0 text-[#9BA5FF]" />
+                                      )}
+                                    </div>
+                                    <p className="truncate text-[11px] text-slate-400">
+                                      {p.category.join(" · ")}
+                                    </p>
+                                  </div>
+                                  <span className="shrink-0 text-[13px] font-extrabold text-[#F0C75E]">
+                                    {p.guide
+                                      ? "Compare raids"
+                                      : p.external
+                                        ? "External Link"
+                                        : p.price === null
+                                          ? "Quote"
+                                          : `From ${formatMoney(p.price)}`}
+                                  </span>
+                                </a>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
-          </div>
-        </dialog>,
-        document.body,
-      )}
+          </dialog>,
+          document.body,
+        )}
     </>
   );
 }

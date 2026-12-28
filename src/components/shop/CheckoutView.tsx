@@ -17,12 +17,7 @@ import {
   createOrderFromCart,
   type CheckoutRecovery,
 } from "@/lib/ordersApi";
-import {
-  SERVICE_REGIONS,
-  formatMoney,
-  QUOTE_NOTE_EN,
-  QUOTE_PLACEHOLDER,
-} from "@/lib/config";
+import { SERVICE_REGIONS, formatMoney, QUOTE_NOTE_EN, QUOTE_PLACEHOLDER } from "@/lib/config";
 import SetupBanner from "./SetupBanner";
 
 function priceLabel(item: CartItem) {
@@ -43,7 +38,8 @@ export default function CheckoutView({ selections }: { selections: Set<string> }
     accepted: boolean;
   } | null>(null);
   // A price review applies only to this exact checkout, never a later cart.
-  const currentReview = review && review.cart === cart && review.userId === auth.user?.id ? review : null;
+  const currentReview =
+    review && review.cart === cart && review.userId === auth.user?.id ? review : null;
   const items = currentReview?.updated ?? cart;
   const mergeNotice = useStore($cartMergeNotice);
   const { totalCount, subtotal, hasQuoteItems } = getCartSummary(items);
@@ -59,8 +55,8 @@ export default function CheckoutView({ selections }: { selections: Set<string> }
   const [recovery, setRecovery] = useState<CheckoutRecovery>();
   const [rejected, setRejected] = useState<string[]>([]);
   const [removing, setRemoving] = useState(false);
-  const unavailable = items.filter(item =>
-    !selections.has(selectionKey(item)) || rejected.includes(item.item_key)
+  const unavailable = items.filter(
+    (item) => !selections.has(selectionKey(item)) || rejected.includes(item.item_key),
   );
 
   const [attempted, setAttempted] = useState(false);
@@ -81,9 +77,13 @@ export default function CheckoutView({ selections }: { selections: Set<string> }
     }
     setCharacterName(typeof draft.characterName === "string" ? draft.characterName : "");
     setWorldName(typeof draft.worldName === "string" ? draft.worldName : "");
-    setDiscordUsername(typeof draft.discordUsername === "string" ? draft.discordUsername : auth.profile?.discord_username ?? "");
+    setDiscordUsername(
+      typeof draft.discordUsername === "string"
+        ? draft.discordUsername
+        : (auth.profile?.discord_username ?? ""),
+    );
     setCustomerNote(typeof draft.customerNote === "string" ? draft.customerNote : "");
-    setDataCenter(SERVICE_REGIONS.find(dc => dc === draft.dataCenter) ?? SERVICE_REGIONS[0]);
+    setDataCenter(SERVICE_REGIONS.find((dc) => dc === draft.dataCenter) ?? SERVICE_REGIONS[0]);
     setReview(null);
     setRejected([]);
     setAttempted(false);
@@ -95,14 +95,31 @@ export default function CheckoutView({ selections }: { selections: Set<string> }
   useEffect(() => {
     if (!userId || draftOwner !== userId || !items.length) return;
     try {
-      sessionStorage.setItem(CHECKOUT_DRAFT_KEY, JSON.stringify({
-        userId, characterName, dataCenter, worldName, discordUsername, customerNote,
-        expires: Date.now() + 30 * 60 * 1000,
-      }));
+      sessionStorage.setItem(
+        CHECKOUT_DRAFT_KEY,
+        JSON.stringify({
+          userId,
+          characterName,
+          dataCenter,
+          worldName,
+          discordUsername,
+          customerNote,
+          expires: Date.now() + 30 * 60 * 1000,
+        }),
+      );
     } catch {
       // Checkout must still work without browser storage.
     }
-  }, [userId, draftOwner, items.length, characterName, dataCenter, worldName, discordUsername, customerNote]);
+  }, [
+    userId,
+    draftOwner,
+    items.length,
+    characterName,
+    dataCenter,
+    worldName,
+    discordUsername,
+    customerNote,
+  ]);
 
   if (!hydrated || !auth.initialized || draftOwner !== userId) {
     return (
@@ -118,7 +135,7 @@ export default function CheckoutView({ selections }: { selections: Set<string> }
       setError(null);
       try {
         await removeCartItem(key);
-        if ($cart.get().some(item => item.item_key === key)) {
+        if ($cart.get().some((item) => item.item_key === key)) {
           setError("Could not remove this item. Please try again.");
         }
       } catch {
@@ -129,28 +146,56 @@ export default function CheckoutView({ selections }: { selections: Set<string> }
     };
     return (
       <section className="mx-auto max-w-[760px] space-y-4 px-6 py-10 text-white">
-        <h1 role="alert" className="text-2xl font-bold">Review unavailable selections</h1>
+        <h1 role="alert" className="text-2xl font-bold">
+          Review unavailable selections
+        </h1>
         <p className="text-sm text-slate-300">
-          Remove the selections below to continue with the rest of your cart.
-          You can also open a service to check its current options.
+          Remove the selections below to continue with the rest of your cart. You can also open a
+          service to check its current options.
         </p>
         <ul className="space-y-3">
-          {unavailable.map(item => (
-            <li key={item.item_key} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-400/40 p-4">
+          {unavailable.map((item) => (
+            <li
+              key={item.item_key}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-400/40 p-4"
+            >
               <div className="min-w-0 break-words">
-                <a href={"/products/" + item.product_id} className="font-bold text-[#F0C75E] underline">{item.product_name}</a>
-                <p className="text-sm text-slate-300">{[item.zone_name, item.tier_name, item.addon_name].filter(Boolean).join(" · ")}</p>
+                <a
+                  href={"/products/" + item.product_id}
+                  className="font-bold text-[#F0C75E] underline"
+                >
+                  {item.product_name}
+                </a>
+                <p className="text-sm text-slate-300">
+                  {[item.zone_name, item.tier_name, item.addon_name].filter(Boolean).join(" · ")}
+                </p>
               </div>
-              <button type="button" disabled={removing} onClick={() => remove(item.item_key)}
-                aria-label={["Remove", item.product_name, item.tier_name, item.addon_name, item.zone_name].join(" ")}
-                className="rounded-full border border-rose-400/50 px-4 py-2 text-sm text-rose-200 disabled:opacity-50">
+              <button
+                type="button"
+                disabled={removing}
+                onClick={() => remove(item.item_key)}
+                aria-label={[
+                  "Remove",
+                  item.product_name,
+                  item.tier_name,
+                  item.addon_name,
+                  item.zone_name,
+                ].join(" ")}
+                className="rounded-full border border-rose-400/50 px-4 py-2 text-sm text-rose-200 disabled:opacity-50"
+              >
                 Remove
               </button>
             </li>
           ))}
         </ul>
-        {error && <p role="alert" className="text-rose-300">{error}</p>}
-        <a className="inline-block text-[#F0C75E] underline" href="/cart">Back to Cart</a>
+        {error && (
+          <p role="alert" className="text-rose-300">
+            {error}
+          </p>
+        )}
+        <a className="inline-block text-[#F0C75E] underline" href="/cart">
+          Back to Cart
+        </a>
       </section>
     );
   }
@@ -160,11 +205,10 @@ export default function CheckoutView({ selections }: { selections: Set<string> }
       <div className="mx-auto max-w-[680px] px-[24px] py-[44px] space-y-[20px]">
         <SetupBanner />
         <div className="rounded-[12px] border border-white/10 bg-[#111827]/80 p-[28px] sm:p-[32px] text-center">
-          <h1 className="text-[26px] font-extrabold text-white">
-            Sign in to submit your order
-          </h1>
+          <h1 className="text-[26px] font-extrabold text-white">Sign in to submit your order</h1>
           <p className="mt-[8px] text-[14px] text-slate-400">
-            Your {totalCount} cart {totalCount === 1 ? "item" : "items"} will automatically stay saved when you sign in.
+            Your {totalCount} cart {totalCount === 1 ? "item" : "items"} will automatically stay
+            saved when you sign in.
           </p>
           <div className="mt-[22px] flex flex-wrap justify-center gap-[12px]">
             <a
@@ -199,14 +243,19 @@ export default function CheckoutView({ selections }: { selections: Set<string> }
               </div>
               <ul className="divide-y divide-white/10">
                 {items.map((item) => (
-                  <li key={item.item_key} className="flex items-start justify-between gap-[12px] py-[10px] text-[13px]">
+                  <li
+                    key={item.item_key}
+                    className="flex items-start justify-between gap-[12px] py-[10px] text-[13px]"
+                  >
                     <div className="min-w-0">
                       <p className="font-bold text-slate-100">
                         {item.product_name}
                         {item.quantity > 1 ? ` × ${item.quantity}` : ""}
                       </p>
                       <p className="mt-[2px] text-[11px] text-slate-400">
-                        {[item.zone_name, item.tier_name, item.addon_name].filter(Boolean).join(" · ")}
+                        {[item.zone_name, item.tier_name, item.addon_name]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </p>
                     </div>
                     <span className="shrink-0 font-bold text-[#F0C75E]">
@@ -236,9 +285,7 @@ export default function CheckoutView({ selections }: { selections: Set<string> }
     return (
       <div className="mx-auto max-w-[680px] px-[24px] py-[44px]">
         <div className="rounded-[12px] border border-white/10 bg-[#111827]/80 p-[32px] text-center">
-          <h1 className="text-[24px] font-extrabold text-white">
-            Nothing to check out yet
-          </h1>
+          <h1 className="text-[24px] font-extrabold text-white">Nothing to check out yet</h1>
           <p className="mt-[8px] text-[14px] text-slate-400">
             Add at least one service to your cart before submitting an order.
           </p>
@@ -260,13 +307,13 @@ export default function CheckoutView({ selections }: { selections: Set<string> }
 
     setAttempted(true);
     if (!characterName.trim() || !discordUsername.trim()) {
-      document.getElementById(!characterName.trim() ? "character-name" : "discord-username")?.focus();
+      document
+        .getElementById(!characterName.trim() ? "character-name" : "discord-username")
+        ?.focus();
       return;
     }
 
-    const serverRegion = worldName.trim()
-      ? `${dataCenter} / ${worldName.trim()}`
-      : dataCenter;
+    const serverRegion = worldName.trim() ? `${dataCenter} / ${worldName.trim()}` : dataCenter;
 
     const payloadSignature = JSON.stringify({
       userId,
@@ -344,11 +391,10 @@ export default function CheckoutView({ selections }: { selections: Set<string> }
         <ArrowLeft className="h-[14px] w-[14px]" /> Back to Cart
       </a>
 
-      <h1 className="mt-[10px] text-[30px] font-extrabold text-white">
-        Submit Order
-      </h1>
+      <h1 className="mt-[10px] text-[30px] font-extrabold text-white">Submit Order</h1>
       <p className="mt-[4px] text-[13px] text-slate-400">
-        Fill in sample reservation details below. Everything runs locally in your browser — no real payment or backend call is sent.
+        Fill in sample reservation details below. Everything runs locally in your browser — no real
+        payment or backend call is sent.
       </p>
 
       {mergeNotice && mergeNotice.existingItemCount > 0 && (
@@ -360,8 +406,7 @@ export default function CheckoutView({ selections }: { selections: Set<string> }
             <Info className="mt-[2px] h-[16px] w-[16px] shrink-0 text-[#F0C75E]" />
             <p className="leading-relaxed">
               Heads up: your guest cart ({mergeNotice.guestItemCount}{" "}
-              {mergeNotice.guestItemCount === 1 ? "item" : "items"}) was merged
-              with{" "}
+              {mergeNotice.guestItemCount === 1 ? "item" : "items"}) was merged with{" "}
               <strong className="text-white">
                 {mergeNotice.existingItemCount}{" "}
                 {mergeNotice.existingItemCount === 1 ? "item" : "items"}
@@ -390,13 +435,14 @@ export default function CheckoutView({ selections }: { selections: Set<string> }
           onSubmit={handleSubmit}
           className="space-y-[18px] rounded-[12px] border border-white/10 bg-[#111827]/80 p-[18px] sm:p-[24px]"
         >
-          <h2 className="text-[18px] font-bold text-white">
-            Character &amp; Contact Information
-          </h2>
+          <h2 className="text-[18px] font-bold text-white">Character &amp; Contact Information</h2>
 
           <div className="grid gap-[16px] sm:grid-cols-2">
             <div>
-              <label htmlFor="character-name" className="mb-[5px] block text-[12px] font-semibold text-slate-300">
+              <label
+                htmlFor="character-name"
+                className="mb-[5px] block text-[12px] font-semibold text-slate-300"
+              >
                 Player Handle / Character Name <span className="text-rose-400">*</span>
               </label>
               <input
@@ -410,11 +456,18 @@ export default function CheckoutView({ selections }: { selections: Set<string> }
                 placeholder="e.g. SableValkyrie"
                 className="aria-invalid:border-rose-400 w-full rounded-[7px] border border-white/15 bg-[#0f1422] px-[13px] py-[10px] text-[16px] text-white outline-none focus:border-[#F0C75E]/70 sm:text-[14px]"
               />
-              {missingCharacter && <p id="character-name-error" role="alert" className="mt-1 text-sm text-rose-300">Enter your player handle or character name.</p>}
+              {missingCharacter && (
+                <p id="character-name-error" role="alert" className="mt-1 text-sm text-rose-300">
+                  Enter your player handle or character name.
+                </p>
+              )}
             </div>
 
             <div>
-              <label htmlFor="discord-username" className="mb-[5px] block text-[12px] font-semibold text-slate-300">
+              <label
+                htmlFor="discord-username"
+                className="mb-[5px] block text-[12px] font-semibold text-slate-300"
+              >
                 Contact Handle (Discord / Tag) <span className="text-rose-400">*</span>
               </label>
               <input
@@ -428,16 +481,24 @@ export default function CheckoutView({ selections }: { selections: Set<string> }
                 placeholder="e.g. yourname"
                 className="aria-invalid:border-rose-400 w-full rounded-[7px] border border-white/15 bg-[#0f1422] px-[13px] py-[10px] text-[16px] text-white outline-none focus:border-[#F0C75E]/70 sm:text-[14px]"
               />
-              {missingDiscord && <p id="discord-username-error" role="alert" className="mt-1 text-sm text-rose-300">Enter a contact handle.</p>}
+              {missingDiscord && (
+                <p id="discord-username-error" role="alert" className="mt-1 text-sm text-rose-300">
+                  Enter a contact handle.
+                </p>
+              )}
             </div>
           </div>
 
           <div className="grid gap-[16px] sm:grid-cols-2">
             <div>
-              <label htmlFor="dataCenter" className="mb-[5px] block text-[12px] font-semibold text-slate-300">
+              <label
+                htmlFor="dataCenter"
+                className="mb-[5px] block text-[12px] font-semibold text-slate-300"
+              >
                 Region / Server Cluster <span className="text-rose-400">*</span>
               </label>
-              <select id="dataCenter"
+              <select
+                id="dataCenter"
                 value={dataCenter}
                 onChange={(e) => setDataCenter(e.target.value)}
                 className="w-full rounded-[7px] border border-white/15 bg-[#0f1422] px-[13px] py-[10px] text-[16px] text-white outline-none focus:border-[#F0C75E]/70 sm:text-[14px]"
@@ -451,10 +512,14 @@ export default function CheckoutView({ selections }: { selections: Set<string> }
             </div>
 
             <div>
-              <label htmlFor="worldName" className="mb-[5px] block text-[12px] font-semibold text-slate-300">
+              <label
+                htmlFor="worldName"
+                className="mb-[5px] block text-[12px] font-semibold text-slate-300"
+              >
                 Sub-Region / World (Optional)
               </label>
-              <input id="worldName"
+              <input
+                id="worldName"
                 type="text"
                 value={worldName}
                 onChange={(e) => setWorldName(e.target.value)}
@@ -465,7 +530,10 @@ export default function CheckoutView({ selections }: { selections: Set<string> }
           </div>
 
           <div>
-            <label htmlFor="customer-note" className="mb-[5px] block text-[12px] font-semibold text-slate-300">
+            <label
+              htmlFor="customer-note"
+              className="mb-[5px] block text-[12px] font-semibold text-slate-300"
+            >
               Notes / Preferred Time / Custom Details
             </label>
             <textarea
@@ -488,60 +556,104 @@ export default function CheckoutView({ selections }: { selections: Set<string> }
 
           {currentReview && (
             <section className="space-y-3 rounded-lg border border-amber-400/50 bg-amber-400/10 p-4 text-sm">
-              <h3 role="alert" className="font-bold text-amber-200">Prices changed. No order was placed.</h3>
+              <h3 role="alert" className="font-bold text-amber-200">
+                Prices changed. No order was placed.
+              </h3>
               <ul className="space-y-2">
                 {items.map((item, i) => {
                   const old = currentReview.previous[i];
                   if (old === item) return null;
                   return (
                     <li key={item.item_key} className="break-words">
-                      {[item.product_name, item.zone_name, item.tier_name, item.addon_name].filter(Boolean).join(" · ")}
-                      <div className="font-semibold">{priceLabel(old)} → {priceLabel(item)} per unit × {item.quantity}</div>
+                      {[item.product_name, item.zone_name, item.tier_name, item.addon_name]
+                        .filter(Boolean)
+                        .join(" · ")}
+                      <div className="font-semibold">
+                        {priceLabel(old)} → {priceLabel(item)} per unit × {item.quantity}
+                      </div>
                     </li>
                   );
                 })}
               </ul>
-              <p>Updated total: <strong>{subtotal > 0 && formatMoney(subtotal)}{subtotal > 0 && hasQuoteItems && " + "}{hasQuoteItems ? QUOTE_PLACEHOLDER : subtotal === 0 && "$0.00"}</strong></p>
+              <p>
+                Updated total:{" "}
+                <strong>
+                  {subtotal > 0 && formatMoney(subtotal)}
+                  {subtotal > 0 && hasQuoteItems && " + "}
+                  {hasQuoteItems ? QUOTE_PLACEHOLDER : subtotal === 0 && "$0.00"}
+                </strong>
+              </p>
               <label className="flex items-start gap-2">
-                <input type="checkbox" checked={currentReview.accepted} disabled={submitting}
-                  onChange={e => setReview({ ...currentReview, accepted: e.target.checked })} />
+                <input
+                  type="checkbox"
+                  checked={currentReview.accepted}
+                  disabled={submitting}
+                  onChange={(e) => setReview({ ...currentReview, accepted: e.target.checked })}
+                />
                 I’ve reviewed the updated prices and any items requiring a quote.
               </label>
-              <a href="/cart" className="inline-block underline">Return to cart without ordering</a>
+              <a href="/cart" className="inline-block underline">
+                Return to cart without ordering
+              </a>
             </section>
           )}
 
           {error && (
-            <div role="alert" className="rounded-[7px] border border-rose-400/35 bg-rose-500/10 px-[12px] py-[9px] text-[13px] text-rose-200">
+            <div
+              role="alert"
+              className="rounded-[7px] border border-rose-400/35 bg-rose-500/10 px-[12px] py-[9px] text-[13px] text-rose-200"
+            >
               {error}{" "}
-              {!recovery && <a href="/cart" className="underline">Review cart</a>}
-              {recovery === "cart" && <a href="/orders" className="underline">My Orders</a>}
-              {recovery === "orders" && <a href="/cart" className="underline">Review cart</a>}
+              {!recovery && (
+                <a href="/cart" className="underline">
+                  Review cart
+                </a>
+              )}
+              {recovery === "cart" && (
+                <a href="/orders" className="underline">
+                  My Orders
+                </a>
+              )}
+              {recovery === "orders" && (
+                <a href="/cart" className="underline">
+                  Review cart
+                </a>
+              )}
             </div>
           )}
 
           {recovery ? (
-            <a className="block rounded-full bg-[#D9A33A] py-[13px] text-center font-extrabold text-[#181104] hover:bg-[#F0C35A]"
-              href={recovery === "login" ? "/login?reauth=1&next=/checkout" : recovery === "cart" ? "/cart" : "/orders"}>
-              {recovery === "login" ? "Sign In Again" : recovery === "cart" ? "Review Cart" : "Check My Orders"}
+            <a
+              className="block rounded-full bg-[#D9A33A] py-[13px] text-center font-extrabold text-[#181104] hover:bg-[#F0C35A]"
+              href={
+                recovery === "login"
+                  ? "/login?reauth=1&next=/checkout"
+                  : recovery === "cart"
+                    ? "/cart"
+                    : "/orders"
+              }
+            >
+              {recovery === "login"
+                ? "Sign In Again"
+                : recovery === "cart"
+                  ? "Review Cart"
+                  : "Check My Orders"}
             </a>
           ) : (
-          <button
-            type="submit"
-            disabled={submitting || Boolean(currentReview && !currentReview.accepted)}
-            className="flex w-full cursor-pointer items-center justify-center gap-[8px] rounded-full bg-[#D9A33A] py-[13px] text-[15px] font-extrabold text-[#181104] transition-colors hover:bg-[#F0C35A] disabled:opacity-50"
-          >
-            <ShieldCheck className="h-[18px] w-[18px]" />
-            <span>{submitting ? "Submitting Order..." : "Place Order"}</span>
-          </button>
+            <button
+              type="submit"
+              disabled={submitting || Boolean(currentReview && !currentReview.accepted)}
+              className="flex w-full cursor-pointer items-center justify-center gap-[8px] rounded-full bg-[#D9A33A] py-[13px] text-[15px] font-extrabold text-[#181104] transition-colors hover:bg-[#F0C35A] disabled:opacity-50"
+            >
+              <ShieldCheck className="h-[18px] w-[18px]" />
+              <span>{submitting ? "Submitting Order..." : "Place Order"}</span>
+            </button>
           )}
         </form>
 
         {/* 订单快照预览 */}
         <aside className="rounded-[12px] border border-white/10 bg-[#111827]/85 p-[22px] lg:sticky lg:top-[80px]">
-          <h2 className="text-[17px] font-bold text-white">
-            Order Snapshot ({totalCount})
-          </h2>
+          <h2 className="text-[17px] font-bold text-white">Order Snapshot ({totalCount})</h2>
 
           <div className="mt-[14px] divide-y divide-white/10">
             {items.map((item) => (
@@ -567,18 +679,14 @@ export default function CheckoutView({ selections }: { selections: Set<string> }
                     .join(" · ")}
                 </div>
                 {item.is_quote && (
-                  <p className="mt-[2px] text-[11px] text-[#F0C75E]">
-                    {QUOTE_NOTE_EN}
-                  </p>
+                  <p className="mt-[2px] text-[11px] text-[#F0C75E]">{QUOTE_NOTE_EN}</p>
                 )}
               </div>
             ))}
           </div>
 
           <div className="mt-[14px] flex items-baseline justify-between border-t border-white/10 pt-[14px]">
-            <span className="text-[14px] font-semibold text-slate-300">
-              Total
-            </span>
+            <span className="text-[14px] font-semibold text-slate-300">Total</span>
             <span className="text-[22px] font-extrabold text-[#F0C75E]">
               {subtotal > 0 ? formatMoney(subtotal) : ""}
               {subtotal > 0 && hasQuoteItems ? " + " : ""}
@@ -587,10 +695,11 @@ export default function CheckoutView({ selections }: { selections: Set<string> }
           </div>
 
           <p className="mt-3 text-sm leading-relaxed text-slate-300">
-            {items.every(item => item.is_quote)
+            {items.every((item) => item.is_quote)
               ? "All items need a quote. The demo price increase only applies to fixed prices."
               : "You’ll review any price changes before an order is created."}
-            {hasQuoteItems && " After booking, switch to Support to confirm quotes in Staff Orders."}
+            {hasQuoteItems &&
+              " After booking, switch to Support to confirm quotes in Staff Orders."}
           </p>
         </aside>
       </div>

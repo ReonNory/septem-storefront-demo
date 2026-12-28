@@ -1,14 +1,14 @@
 ---
 interface Weapon {
-	job: string;
-	name: string;
-	image?: string;
+  job: string;
+  name: string;
+  image?: string;
 }
 
 interface Props {
-	weapons: Weapon[];
-	note?: string;
-	subtitle?: string;
+  weapons: Weapon[];
+  note?: string;
+  subtitle?: string;
 }
 
 const { weapons, note, subtitle = "Exclusive showcase weapon skin for every class" } = Astro.props;

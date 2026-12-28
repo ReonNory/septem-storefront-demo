@@ -207,9 +207,7 @@ export function cancelOrderDirect(input: DirectCancelOrderInput): DirectCancelOr
   return { ok: true, order: buildOrderView(db, order, staff) };
 }
 
-export function requestCancellation(
-  input: RequestCancellationInput,
-): CancellationWorkflowResult {
+export function requestCancellation(input: RequestCancellationInput): CancellationWorkflowResult {
   const stale = checkStale();
   if (stale) return { ok: false, error: stale };
 
@@ -540,9 +538,7 @@ export function haltOrderForCancellation(
   return buildCancellationResult(db, order, request, true, false);
 }
 
-export function completeCancellation(
-  input: CompleteCancellationInput,
-): CancellationWorkflowResult {
+export function completeCancellation(input: CompleteCancellationInput): CancellationWorkflowResult {
   const stale = checkStale();
   if (stale) return { ok: false, error: stale };
 

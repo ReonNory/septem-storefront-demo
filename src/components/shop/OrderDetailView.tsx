@@ -3,14 +3,7 @@ import ReasonDialog from "./ReasonDialog";
 import { useHydrated } from "./useHydrated";
 import { useCallback, useEffect, useState } from "react";
 import { useStore } from "@nanostores/react";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  Copy,
-  Check,
-  RefreshCw,
-  ExternalLink,
-} from "lucide-react";
+import { ArrowLeft, CheckCircle2, Copy, Check, RefreshCw, ExternalLink } from "lucide-react";
 import { $auth, isStaffRole } from "@/lib/authStore";
 import {
   cancelOrderDirect,
@@ -96,17 +89,14 @@ function PublicPaymentActivity({ order }: { order: OrderRecord }) {
                     <strong className="font-bold">−{formatCents(entry.cents)}</strong>
                     <span>Payment adjustment (reversal)</span>
                   </span>
-                  <span className="text-rose-200/80">
-                    {new Date(entry.at).toLocaleString()}
-                  </span>
+                  <span className="text-rose-200/80">{new Date(entry.at).toLocaleString()}</span>
                 </li>
               );
             }
 
             const isReversed =
               ("reversed" in entry && Boolean(entry.reversed)) || reversedIds.has(entry.id);
-            const displayTime =
-              ("receivedAt" in entry && entry.receivedAt) || entry.at;
+            const displayTime = ("receivedAt" in entry && entry.receivedAt) || entry.at;
 
             return (
               <li
@@ -115,9 +105,7 @@ function PublicPaymentActivity({ order }: { order: OrderRecord }) {
               >
                 <span className="flex flex-wrap items-center gap-2">
                   <strong
-                    className={
-                      isReversed ? "text-slate-400 line-through" : "text-emerald-300"
-                    }
+                    className={isReversed ? "text-slate-400 line-through" : "text-emerald-300"}
                   >
                     +{formatCents(entry.cents)}
                   </strong>
@@ -130,9 +118,7 @@ function PublicPaymentActivity({ order }: { order: OrderRecord }) {
                     </span>
                   )}
                 </span>
-                <span className="text-slate-400">
-                  {new Date(displayTime).toLocaleString()}
-                </span>
+                <span className="text-slate-400">{new Date(displayTime).toLocaleString()}</span>
               </li>
             );
           })}
@@ -322,9 +308,7 @@ function CustomerCancellationSection({
                 className="rounded-lg border border-white/10 bg-black/25 px-3 py-2 text-xs text-slate-200"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <strong className="text-white">
-                    {CANCELLATION_PUBLIC_LABEL[entry.status]}
-                  </strong>
+                  <strong className="text-white">{CANCELLATION_PUBLIC_LABEL[entry.status]}</strong>
                   <span className="text-slate-400">
                     {submittedByCustomer ? "Submitted by you" : "Submitted by staff"} ·{" "}
                     {new Date(entry.at).toLocaleString()}
@@ -500,9 +484,7 @@ function PublicOrderTimeline({ order }: { order: OrderRecord }) {
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-bold text-[#F0C75E]">Order Timeline</h3>
-        <span className="text-xs text-slate-400">
-          Public milestones · Newest first
-        </span>
+        <span className="text-xs text-slate-400">Public milestones · Newest first</span>
       </div>
 
       <ol className="relative space-y-2.5 border-l border-white/15 pl-4">
@@ -551,18 +533,9 @@ function PublicOrderTimeline({ order }: { order: OrderRecord }) {
   );
 }
 
-const PROGRESS_STEPS: OrderStatus[] = [
-  "pending",
-  "paid",
-  "in_progress",
-  "completed",
-];
+const PROGRESS_STEPS: OrderStatus[] = ["pending", "paid", "in_progress", "completed"];
 
-const EXEMPT_PROGRESS_STEPS: OrderStatus[] = [
-  "pending",
-  "in_progress",
-  "completed",
-];
+const EXEMPT_PROGRESS_STEPS: OrderStatus[] = ["pending", "in_progress", "completed"];
 
 export default function OrderDetailView() {
   const hydrated = useHydrated();
@@ -624,9 +597,7 @@ export default function OrderDetailView() {
       `Discord: ${order.discord_username}`,
       `Items:`,
       ...order.order_items.map((it) => {
-        const opts = [it.zone_name, it.tier_name, it.addon_name]
-          .filter(Boolean)
-          .join(" / ");
+        const opts = [it.zone_name, it.tier_name, it.addon_name].filter(Boolean).join(" / ");
         const priceStr =
           it.is_quote && !it.price_confirmed
             ? `${QUOTE_PLACEHOLDER} (Quote)`
@@ -658,9 +629,7 @@ export default function OrderDetailView() {
       <div className="mx-auto max-w-[680px] px-[24px] py-[44px] space-y-[20px]">
         <SetupBanner />
         <div className="rounded-[12px] border border-white/10 bg-[#111827]/80 p-[32px] text-center">
-          <h1 className="text-[24px] font-extrabold text-white">
-            Sign in to view this order
-          </h1>
+          <h1 className="text-[24px] font-extrabold text-white">Sign in to view this order</h1>
           <a
             href={`/login?next=${encodeURIComponent(
               typeof window !== "undefined"
@@ -695,8 +664,17 @@ export default function OrderDetailView() {
         </a>
         <div className="mt-[18px] rounded-[10px] border border-rose-400/35 bg-rose-500/10 p-[20px] text-[14px] text-rose-200">
           {error || "Order not found."}{" "}
-          {signIn ? <a href="/login?reauth=1&next=/orders" className="underline">Sign In Again</a>
-            : orderId && <button type="button" className="underline" onClick={() => void load(orderId)}>Try again</button>}
+          {signIn ? (
+            <a href="/login?reauth=1&next=/orders" className="underline">
+              Sign In Again
+            </a>
+          ) : (
+            orderId && (
+              <button type="button" className="underline" onClick={() => void load(orderId)}>
+                Try again
+              </button>
+            )
+          )}
         </div>
       </div>
     );
@@ -734,9 +712,7 @@ export default function OrderDetailView() {
             <div>
               <h2 className="text-[18px] font-extrabold text-white sm:text-[20px]">
                 Order Placed! Your Order ID is{" "}
-                <span className="whitespace-nowrap font-mono text-[#F0C75E]">
-                  {order.order_no}
-                </span>
+                <span className="whitespace-nowrap font-mono text-[#F0C75E]">{order.order_no}</span>
               </h2>
               <p className="mt-[6px] text-[14px] leading-relaxed text-slate-200">
                 Switch to Support via DEMO to manage this order in Staff Orders (or expand sample{" "}
@@ -824,12 +800,9 @@ export default function OrderDetailView() {
             }`}
           >
             {progressSteps.map((step, idx) => {
-              const isPartialPaymentStep =
-                step === "paid" && order.payment === "partial";
-              const isHaltedStep =
-                step === "in_progress" && order.fulfillment === "halted";
-              const reached =
-                idx <= activeStepIdx && !isPartialPaymentStep && !isHaltedStep;
+              const isPartialPaymentStep = step === "paid" && order.payment === "partial";
+              const isHaltedStep = step === "in_progress" && order.fulfillment === "halted";
+              const reached = idx <= activeStepIdx && !isPartialPaymentStep && !isHaltedStep;
               const meta = ORDER_STATUS_META[step];
               return (
                 <li
@@ -891,7 +864,13 @@ export default function OrderDetailView() {
           </button>
         </div>
 
-        <QuotePanel key={order.id+":"+order.quote.version+":"+order.quote.locked} order={order} role={auth.profile?.role} userId={auth.user?.id} saved={setOrder}/>
+        <QuotePanel
+          key={order.id + ":" + order.quote.version + ":" + order.quote.locked}
+          order={order}
+          role={auth.profile?.role}
+          userId={auth.user?.id}
+          saved={setOrder}
+        />
         <PublicPaymentActivity order={order} />
         <CustomerCancellationSection
           order={order}
@@ -920,10 +899,7 @@ export default function OrderDetailView() {
             {order.order_items.map((it) => {
               const awaitingQuote = it.is_quote && !it.price_confirmed;
               return (
-                <div
-                  key={it.id}
-                  className="flex items-start justify-between gap-[14px] py-[14px]"
-                >
+                <div key={it.id} className="flex items-start justify-between gap-[14px] py-[14px]">
                   <div className="min-w-0">
                     <a
                       href={`/products/${it.product_id}`}
@@ -956,7 +932,9 @@ export default function OrderDetailView() {
                         {QUOTE_PLACEHOLDER} · {QUOTE_NOTE_EN}
                       </p>
                     )}
-                    <div className="min-h-4 text-xs text-[#F0C75E]">{order.quote.negotiated.includes(it.id) ? "Negotiated Price" : ""}</div>
+                    <div className="min-h-4 text-xs text-[#F0C75E]">
+                      {order.quote.negotiated.includes(it.id) ? "Negotiated Price" : ""}
+                    </div>
                     {it.is_quote && it.price_confirmed && (
                       <p className="mt-[6px] text-[11px] font-semibold text-[#7AE835]">
                         Priced by staff
@@ -970,9 +948,7 @@ export default function OrderDetailView() {
                         awaitingQuote ? "text-[#F0C75E]" : "text-white"
                       }`}
                     >
-                      {awaitingQuote
-                        ? QUOTE_PLACEHOLDER
-                        : formatMoney(it.unit_price * it.quantity)}
+                      {awaitingQuote ? QUOTE_PLACEHOLDER : formatMoney(it.unit_price * it.quantity)}
                     </span>
                   </div>
                 </div>
@@ -982,17 +958,11 @@ export default function OrderDetailView() {
 
           <div className="mt-[12px] space-y-[8px] border-t border-white/10 pt-[14px]">
             <div className="flex items-baseline justify-between">
-              <span className="text-[14px] font-semibold text-slate-300">
-                Total
-              </span>
+              <span className="text-[14px] font-semibold text-slate-300">Total</span>
               <span className="text-[24px] font-extrabold text-[#F0C75E]">
                 {order.subtotal > 0 ? formatMoney(order.subtotal) : ""}
                 {order.subtotal > 0 && order.has_quote_items ? " + " : ""}
-                {order.has_quote_items
-                  ? QUOTE_PLACEHOLDER
-                  : order.subtotal === 0
-                    ? "$0.00"
-                    : ""}
+                {order.has_quote_items ? QUOTE_PLACEHOLDER : order.subtotal === 0 ? "$0.00" : ""}
               </span>
             </div>
             <div className="flex items-baseline justify-between text-[13px] text-slate-300">
@@ -1010,9 +980,7 @@ export default function OrderDetailView() {
                 {order.netPaidCents !== null && (
                   <div className="flex items-baseline justify-between text-[13px] text-slate-200">
                     <span>Net paid</span>
-                    <span className="font-bold text-white">
-                      {formatCents(order.netPaidCents)}
-                    </span>
+                    <span className="font-bold text-white">{formatCents(order.netPaidCents)}</span>
                   </div>
                 )}
               </>
@@ -1057,9 +1025,7 @@ export default function OrderDetailView() {
             {order.customer_note && (
               <div>
                 <dt className="text-slate-400">Your Note</dt>
-                <dd className="whitespace-pre-wrap text-slate-200">
-                  {order.customer_note}
-                </dd>
+                <dd className="whitespace-pre-wrap text-slate-200">{order.customer_note}</dd>
               </div>
             )}
             {isStaffRole(auth.profile?.role) && order.staff_note && (
@@ -1067,9 +1033,7 @@ export default function OrderDetailView() {
                 <dt className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
                   Internal Note (Staff Only · Hidden from Customer)
                 </dt>
-                <dd className="mt-[4px] whitespace-pre-wrap text-slate-100">
-                  {order.staff_note}
-                </dd>
+                <dd className="mt-[4px] whitespace-pre-wrap text-slate-100">{order.staff_note}</dd>
               </div>
             )}
           </dl>

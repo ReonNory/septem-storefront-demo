@@ -44,7 +44,8 @@ export default function FavoritesView({ catalog }: Props) {
             Sign in to view Favorites
           </h1>
           <p className="mt-[8px] text-[14px] text-slate-400">
-            Save your favorite raid coaching tracks, ranked workshops, and progression labs to your account.
+            Save your favorite raid coaching tracks, ranked workshops, and progression labs to your
+            account.
           </p>
           <div className="mt-[22px] flex flex-wrap justify-center gap-[12px]">
             <a
@@ -92,9 +93,7 @@ export default function FavoritesView({ catalog }: Props) {
       ) : items.length === 0 ? (
         <div className="mt-[28px] rounded-[12px] border border-white/10 bg-[#111827]/70 p-[38px] text-center">
           <Heart className="mx-auto h-[32px] w-[32px] text-slate-500" />
-          <p className="mt-[12px] text-[16px] font-bold text-white">
-            No favorites yet
-          </p>
+          <p className="mt-[12px] text-[16px] font-bold text-white">No favorites yet</p>
           <p className="mt-[6px] text-[13px] text-slate-400">
             Click the Favorite button on any service page to save it here.
           </p>
@@ -140,7 +139,11 @@ export default function FavoritesView({ catalog }: Props) {
 
                 <div className="mt-[14px] flex items-center justify-between border-t border-white/10 pt-[12px]">
                   <span className="text-[14px] font-bold text-[#F0C75E]">
-                    {item.guide ? "Compare raids" : item.price === null ? "Request a quote" : `From ${formatMoney(item.price)}`}
+                    {item.guide
+                      ? "Compare raids"
+                      : item.price === null
+                        ? "Request a quote"
+                        : `From ${formatMoney(item.price)}`}
                   </span>
                   <div className="flex items-center gap-[8px]">
                     <a

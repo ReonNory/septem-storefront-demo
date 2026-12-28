@@ -68,7 +68,11 @@ function toUser(profile: DemoProfile): DemoUser {
   };
 }
 
-async function applyProfile(profile: DemoProfile | null, db: DemoState, switching = false): Promise<boolean> {
+async function applyProfile(
+  profile: DemoProfile | null,
+  db: DemoState,
+  switching = false,
+): Promise<boolean> {
   if (!profile) {
     clearCheckoutDraft();
     clearFavoritesState();
@@ -99,7 +103,7 @@ export function initAuth(): Promise<void> {
   initPromise = (async () => {
     const db = loadDemoDb();
     const active = db.activeUserId
-      ? db.profiles.find((p) => p.id === db.activeUserId) ?? null
+      ? (db.profiles.find((p) => p.id === db.activeUserId) ?? null)
       : null;
     await applyProfile(active, db);
   })();
@@ -107,7 +111,9 @@ export function initAuth(): Promise<void> {
   return initPromise;
 }
 
-export async function switchDemoRole(role: "guest" | "customer" | "support" | "admin"): Promise<boolean> {
+export async function switchDemoRole(
+  role: "guest" | "customer" | "support" | "admin",
+): Promise<boolean> {
   const db = loadDemoDb();
   if (role === "guest") {
     db.activeUserId = null;
@@ -115,8 +121,9 @@ export async function switchDemoRole(role: "guest" | "customer" | "support" | "a
     await applyProfile(null, db);
     return true;
   }
-  const target = db.profiles.find(p => p.id === demoIdentities[role] && p.role === role)
-    ?? db.profiles.find(p => p.role === role);
+  const target =
+    db.profiles.find((p) => p.id === demoIdentities[role] && p.role === role) ??
+    db.profiles.find((p) => p.role === role);
   if (!target) return false;
   return applyProfile(target, db, true);
 }
@@ -127,7 +134,7 @@ export async function resetAllDemoData(): Promise<boolean> {
   dismissCartMergeNotice();
   clearCheckoutDraft();
   const active = seed.activeUserId
-    ? seed.profiles.find((p) => p.id === seed.activeUserId) ?? null
+    ? (seed.profiles.find((p) => p.id === seed.activeUserId) ?? null)
     : null;
   await applyProfile(active, seed);
   return true;
@@ -140,7 +147,7 @@ export async function loadExceptionScenarios(): Promise<boolean> {
   dismissCartMergeNotice();
   clearCheckoutDraft();
   const active = scenarios.activeUserId
-    ? scenarios.profiles.find((p) => p.id === scenarios.activeUserId) ?? null
+    ? (scenarios.profiles.find((p) => p.id === scenarios.activeUserId) ?? null)
     : null;
   await applyProfile(active, scenarios);
   return true;
@@ -156,14 +163,15 @@ export async function signInWithEmail(
   if (!profile) {
     return {
       ok: false,
-      error: "Demo account not found. Try player@septem.example / demo1234 or use the Demo switcher below.",
+      error:
+        "Demo account not found. Try player@septem.example / demo1234 or use the Demo switcher below.",
     };
   }
   const expected = db.passwords[normalized];
   if (expected && password !== expected) {
     return { ok: false, error: "Incorrect password (seeded accounts use: demo1234)." };
   }
-  if (!await applyProfile(profile, db, true)) return { ok: false, error: storageError() };
+  if (!(await applyProfile(profile, db, true))) return { ok: false, error: storageError() };
   return { ok: true };
 }
 
@@ -189,7 +197,7 @@ export async function signUpWithEmail(
   };
   db.profiles.unshift(profile);
   db.passwords[normalized] = password;
-  if (!await applyProfile(profile, db, true)) return { ok: false, error: storageError() };
+  if (!(await applyProfile(profile, db, true))) return { ok: false, error: storageError() };
   return { ok: true, needsEmailConfirm: false };
 }
 
@@ -222,7 +230,9 @@ export async function updateMyProfile(patch: {
   const updated: DemoProfile = {
     ...db.profiles[idx],
     ...(patch.display_name !== undefined ? { display_name: patch.display_name.trim() } : {}),
-    ...(patch.discord_username !== undefined ? { discord_username: patch.discord_username.trim() } : {}),
+    ...(patch.discord_username !== undefined
+      ? { discord_username: patch.discord_username.trim() }
+      : {}),
   };
   db.profiles[idx] = updated;
   if (!saveDemoDb(db)) return { ok: false, error: storageError() };

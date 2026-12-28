@@ -13,75 +13,75 @@ import ProductFavoriteButton from "@/components/shop/ProductFavoriteButton";
 import "@fontsource/rubik";
 
 export async function getStaticPaths() {
-	const allProducts = await getCollection("products");
-	return allProducts.map((v) => ({
-		params: { id: v.data.id },
-		props: { product: v },
-	}));
+  const allProducts = await getCollection("products");
+  return allProducts.map((v) => ({
+    params: { id: v.data.id },
+    props: { product: v },
+  }));
 }
 
 const { product } = Astro.props;
 
 const SITE_URL = "https://septem.example";
-const absImage = new URL(
-	product.data.detailImg ?? product.data.image,
-	SITE_URL,
-).href;
+const absImage = new URL(product.data.detailImg ?? product.data.image, SITE_URL).href;
 
 const fromPrice = startingPrice(product.data);
 const quoteOnly = fromPrice === null;
 const jsonLd = {
-	"@context": "https://schema.org",
-	"@type": "Product",
-	name: product.data.name,
-	image: [absImage],
-	description: product.data.description,
-	brand: { "@type": "Brand", name: "Septem" },
-	offers: quoteOnly ? undefined : {
-		"@type": "Offer",
-		price: String(fromPrice),
-		priceCurrency: "USD",
-		availability: "https://schema.org/InStock",
-		url: new URL(`/products/${product.data.id}/`, SITE_URL).href,
-	},
+  "@context": "https://schema.org",
+  "@type": "Product",
+  name: product.data.name,
+  image: [absImage],
+  description: product.data.description,
+  brand: { "@type": "Brand", name: "Septem" },
+  offers: quoteOnly
+    ? undefined
+    : {
+        "@type": "Offer",
+        price: String(fromPrice),
+        priceCurrency: "USD",
+        availability: "https://schema.org/InStock",
+        url: new URL(`/products/${product.data.id}/`, SITE_URL).href,
+      },
 };
 
 const [allProducts, cats] = await Promise.all([
-	getCollection("products"),
-	getCollection("categories"),
+  getCollection("products"),
+  getCollection("categories"),
 ]);
 
 // Related products share an explicit top-level category. A repeated child
 // label such as "Custom" cannot establish membership in another group.
 const bySlug = new Map(cats.map(({ data }) => [data.slug, data]));
-const myGroups = cats.filter(({ data }) =>
-	data.kind === "group" && categoryMatches(product.data.category, data, bySlug),
+const myGroups = cats.filter(
+  ({ data }) => data.kind === "group" && categoryMatches(product.data.category, data, bySlug),
 );
 const group = myGroups[0];
 
 // 档位自带武器外观时，预览要跟着档位切换
 const hasTierWeapons = product.data.tiers?.some((t) => t.weapons?.length) ?? false;
 
-const categoryProducts = allProducts
-	.filter(
-		(p) =>
-			p.id !== product.id &&
-			!p.data.hidden &&
-			myGroups.some(({ data }) => categoryMatches(p.data.category, data, bySlug)),
-	);
+const categoryProducts = allProducts.filter(
+  (p) =>
+    p.id !== product.id &&
+    !p.data.hidden &&
+    myGroups.some(({ data }) => categoryMatches(p.data.category, data, bySlug)),
+);
 const related = categoryProducts.slice(0, 8);
 
 const help = product.data.help;
 const standardPanel = !product.data.externalUrl && !product.data.zones?.length;
 const raids = product.data.guide
-	? categoryProducts.filter(p => p.data.tiers?.some(t => t.name === "Clear Coaching"))
-		.sort((a, b) => (a.data.order ?? 0) - (b.data.order ?? 0))
-	: [];
-const bundle = categoryProducts.find(p => p.data.id === 4);
+  ? categoryProducts
+      .filter((p) => p.data.tiers?.some((t) => t.name === "Clear Coaching"))
+      .sort((a, b) => (a.data.order ?? 0) - (b.data.order ?? 0))
+  : [];
+const bundle = categoryProducts.find((p) => p.data.id === 4);
 // Match the card price without reordering progression tiers or weapon stages.
-const defaultTierIndex = product.data.fullUpgradePrice || product.data.addons?.length || product.data.tierGroups?.length
-	? 0
-	: Math.max(0, product.data.tiers?.findIndex(t => !t.quote && t.price === fromPrice) ?? 0);
+const defaultTierIndex =
+  product.data.fullUpgradePrice || product.data.addons?.length || product.data.tierGroups?.length
+    ? 0
+    : Math.max(0, product.data.tiers?.findIndex((t) => !t.quote && t.price === fromPrice) ?? 0);
 const defaultTier = product.data.tiers?.[defaultTierIndex];
 ---
 

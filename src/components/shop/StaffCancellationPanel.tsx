@@ -294,7 +294,8 @@ export default function StaffCancellationPanel({ order, saved }: StaffCancellati
 
           {blockedByPendingCorrection && (
             <p className="rounded border border-rose-400/40 bg-rose-500/15 px-2.5 py-2 text-xs font-semibold text-rose-100">
-              Pending payment correction requests must be resolved (rejected or reversed before start) before confirming cancellation.
+              Pending payment correction requests must be resolved (rejected or reversed before
+              start) before confirming cancellation.
             </p>
           )}
 
@@ -339,8 +340,7 @@ export default function StaffCancellationPanel({ order, saved }: StaffCancellati
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <strong className="text-white">{STATUS_LABELS[entry.status]}</strong>
                   <span className="text-slate-400">
-                    {entry.actor.name} ({entry.actor.role}) ·{" "}
-                    {new Date(entry.at).toLocaleString()}
+                    {entry.actor.name} ({entry.actor.role}) · {new Date(entry.at).toLocaleString()}
                   </span>
                 </div>
                 <p className="mt-1 text-slate-300">Request reason: {entry.reason}</p>

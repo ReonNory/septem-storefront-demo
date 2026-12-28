@@ -9,21 +9,10 @@ import {
 } from "./trade";
 
 export type PublicTimelineCategory =
-  | "order"
-  | "quote"
-  | "payment"
-  | "fulfillment"
-  | "cancellation"
-  | "refund";
+  "order" | "quote" | "payment" | "fulfillment" | "cancellation" | "refund";
 
 export type PublicTimelineTone =
-  | "neutral"
-  | "gold"
-  | "emerald"
-  | "sky"
-  | "amber"
-  | "rose"
-  | "purple";
+  "neutral" | "gold" | "emerald" | "sky" | "amber" | "rose" | "purple";
 
 export type PublicTimelineEvent = {
   id: string;
@@ -198,9 +187,7 @@ export function buildPublicOrderTimeline(
       category: "quote",
       title: "Final price confirmed & locked",
       detail:
-        trade.lock.version > 0
-          ? `Quote v${trade.lock.version} accepted`
-          : "Order pricing accepted",
+        trade.lock.version > 0 ? `Quote v${trade.lock.version} accepted` : "Order pricing accepted",
       tone: "emerald",
       rank: 30,
     });
@@ -215,9 +202,7 @@ export function buildPublicOrderTimeline(
         at: entry.receivedAt || entry.at,
         category: "payment",
         title: `Payment received · +${formatUsd(entry.cents)}`,
-        detail: lockedByThisReceipt
-          ? `${entry.channel} · Price & scope locked`
-          : entry.channel,
+        detail: lockedByThisReceipt ? `${entry.channel} · Price & scope locked` : entry.channel,
         tone: "emerald",
         rank: 40 + index,
       });
@@ -321,7 +306,10 @@ export function buildPublicOrderTimeline(
       tone: "sky",
       rank: 48,
     });
-  } else if (!sawStart && ((order.status === "completed" && sawCompleted) || hasHaltedCancellation)) {
+  } else if (
+    !sawStart &&
+    ((order.status === "completed" && sawCompleted) || hasHaltedCancellation)
+  ) {
     events.push({
       id: "fulfillment-started-fallback",
       at: null,

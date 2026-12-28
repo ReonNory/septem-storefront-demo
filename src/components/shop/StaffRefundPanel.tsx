@@ -44,8 +44,7 @@ const REFUND_STATUS_LABELS: Record<RefundStatus, string> = {
 };
 
 type DialogAction =
-  | { kind: "reject"; request: RefundRequest }
-  | { kind: "revoke"; request: RefundRequest };
+  { kind: "reject"; request: RefundRequest } | { kind: "revoke"; request: RefundRequest };
 
 interface StaffRefundPanelProps {
   order: OrderRecord;
@@ -150,11 +149,7 @@ export default function StaffRefundPanel({ order, role, saved }: StaffRefundPane
   const reservedRefund = order.reservedRefundCents ?? 0;
   const isActiveUncancelledOrder = order.status !== "cancelled" && order.status !== "completed";
   const canCreateRefund =
-    isSupport &&
-    hasVerifiedPaid &&
-    !active &&
-    !order.hasActiveCancellation &&
-    maxRequestable > 0;
+    isSupport && hasVerifiedPaid && !active && !order.hasActiveCancellation && maxRequestable > 0;
 
   const parsedApprovedCents = parsePaymentUsdToCents(approvedAmountInput);
   const isAmountAdjusted =
@@ -418,7 +413,10 @@ export default function StaffRefundPanel({ order, role, saved }: StaffRefundPane
           </div>
 
           <div className="grid gap-2.5 sm:grid-cols-2">
-            <label htmlFor={`${idPrefix}-type`} className="flex flex-col gap-1 text-xs text-slate-300">
+            <label
+              htmlFor={`${idPrefix}-type`}
+              className="flex flex-col gap-1 text-xs text-slate-300"
+            >
               Refund type
               <select
                 id={`${idPrefix}-type`}
@@ -638,7 +636,8 @@ export default function StaffRefundPanel({ order, role, saved }: StaffRefundPane
                     : "Record simulated refund execution"}
                 </p>
                 <span className="rounded bg-emerald-500/20 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-200">
-                  Locked: {formatCents(activeApproval.approvedCents ?? 0)} (v{activeApproval.version})
+                  Locked: {formatCents(activeApproval.approvedCents ?? 0)} (v
+                  {activeApproval.version})
                 </span>
               </div>
 
@@ -813,8 +812,9 @@ export default function StaffRefundPanel({ order, role, saved }: StaffRefundPane
                   </span>
                 </div>
                 <p>
-                  Requested: <strong className="text-white">{formatCents(entry.requestedCents)}</strong>{" "}
-                  · Reason: {entry.reason} · Agreement: {entry.agreement}
+                  Requested:{" "}
+                  <strong className="text-white">{formatCents(entry.requestedCents)}</strong> ·
+                  Reason: {entry.reason} · Agreement: {entry.agreement}
                 </p>
                 {entry.decisions.length > 0 && (
                   <ul className="space-y-1 border-l-2 border-white/15 pl-2.5 text-slate-300">

@@ -3,7 +3,7 @@ import { getCollection } from "astro:content";
 import Layout from "@/layouts/Layout.astro";
 import CartView from "@/components/shop/CartView";
 import { catalogKeys } from "@/lib/catalogSelections.mjs";
-const products = (await getCollection("products")).map(p => p.data);
+const products = (await getCollection("products")).map((p) => p.data);
 const selections = catalogKeys(products);
 ---
 

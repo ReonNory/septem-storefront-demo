@@ -1,7 +1,17 @@
 import { confirmDiscard } from "./useDraftGuard";
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "@nanostores/react";
-import { Shield, RotateCcw, ChevronUp, ChevronDown, Sparkles, UserCheck, Users, UserX, Layers } from "lucide-react";
+import {
+  Shield,
+  RotateCcw,
+  ChevronUp,
+  ChevronDown,
+  Sparkles,
+  UserCheck,
+  Users,
+  UserX,
+  Layers,
+} from "lucide-react";
 import { $auth, loadExceptionScenarios, resetAllDemoData, switchDemoRole } from "@/lib/authStore";
 import { $storageNotice, loadDemoDb, saveDemoDb } from "@/lib/demoDb";
 
@@ -38,7 +48,11 @@ export default function DemoSwitcher() {
       if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
     };
     const onEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && event.target instanceof Node && root.current?.contains(event.target)) {
+      if (
+        event.key === "Escape" &&
+        event.target instanceof Node &&
+        root.current?.contains(event.target)
+      ) {
         setOpen(false);
         trigger.current?.focus();
       }
@@ -60,12 +74,14 @@ export default function DemoSwitcher() {
     if (!confirmDiscard()) return;
     setBusy(true);
     try {
-      if (!await switchDemoRole(role)) {
+      if (!(await switchDemoRole(role))) {
         if ($storageNotice.get()) {
           setOpen(false);
           return;
         }
-        setNotice(`No ${role} account available. Your role is unchanged. Use Admin → Staff Users to restore the role or reset demo data.`);
+        setNotice(
+          `No ${role} account available. Your role is unchanged. Use Admin → Staff Users to restore the role or reset demo data.`,
+        );
         return;
       }
       setNotice("");
@@ -99,7 +115,7 @@ export default function DemoSwitcher() {
       ) {
         return;
       }
-      if (!await loadExceptionScenarios()) {
+      if (!(await loadExceptionScenarios())) {
         setOpen(false);
         return;
       }
@@ -113,8 +129,13 @@ export default function DemoSwitcher() {
   const handleReset = async () => {
     setBusy(true);
     try {
-      if (!window.confirm("Discard unsaved changes and replace all local demo orders, profiles and carts with the original examples?")) return;
-      if (!await resetAllDemoData()) {
+      if (
+        !window.confirm(
+          "Discard unsaved changes and replace all local demo orders, profiles and carts with the original examples?",
+        )
+      )
+        return;
+      if (!(await resetAllDemoData())) {
         setOpen(false);
         return;
       }
@@ -136,8 +157,12 @@ export default function DemoSwitcher() {
         className="flex cursor-pointer items-center gap-2 rounded-full border border-[#F0C75E]/45 bg-[#101625]/92 min-h-[40px] px-[8px] lg:px-3.5 py-[8px] text-[12px] font-bold text-[#F0C75E] shadow-lg backdrop-blur-md transition-colors hover:border-[#F0C75E] hover:bg-[#171f33]"
       >
         <span className="hidden lg:block h-2 w-2 rounded-full bg-[#4EB80D]" />
-        <span>DEMO<span className="hidden lg:inline"> · {activeKey.toUpperCase()}</span></span>
-        <span className="hidden lg:inline">{open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}</span>
+        <span>
+          DEMO<span className="hidden lg:inline"> · {activeKey.toUpperCase()}</span>
+        </span>
+        <span className="hidden lg:inline">
+          {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
+        </span>
       </button>
       {open && (
         <div className="fixed top-[64px] left-2 z-40 w-[min(330px,calc(100vw-16px))] max-h-[calc(100dvh-80px-env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain lg:absolute lg:top-auto lg:bottom-full lg:left-0 lg:mb-2 rounded-[12px] border border-[#F0C75E]/35 bg-[#0e1424]/95 p-4 text-slate-200 shadow-2xl backdrop-blur-md">
@@ -147,7 +172,8 @@ export default function DemoSwitcher() {
                 <Sparkles className="h-3.5 w-3.5" /> Portfolio Demo Controls
               </p>
               <p className="mt-0.5 text-[12px] leading-snug text-slate-300">
-                Roles and permissions are simulated in this browser. Only the commercial version uses Supabase RLS.
+                Roles and permissions are simulated in this browser. Only the commercial version
+                uses Supabase RLS.
               </p>
             </div>
           </div>
@@ -178,9 +204,15 @@ export default function DemoSwitcher() {
             })}
           </div>
 
-          {notice && <p role="alert" className="mt-2 text-sm text-amber-200">{notice}</p>}
+          {notice && (
+            <p role="alert" className="mt-2 text-sm text-amber-200">
+              {notice}
+            </p>
+          )}
           <label className="mt-3 flex cursor-pointer items-center justify-between gap-2 rounded-[8px] border border-white/10 bg-white/[0.02] px-2.5 py-2 text-[12px]">
-            <span className="text-slate-300">Simulate +$15 on the first fixed-price item (TBD excluded)</span>
+            <span className="text-slate-300">
+              Simulate +$15 on the first fixed-price item (TBD excluded)
+            </span>
             <input
               type="checkbox"
               checked={simPrice}
@@ -190,13 +222,22 @@ export default function DemoSwitcher() {
           </label>
 
           <div className="mt-3 flex flex-wrap gap-1.5 text-[12px]">
-            <a href="/orders" className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-slate-200 hover:border-[#F0C75E]/50 hover:text-[#F0C75E]">
+            <a
+              href="/orders"
+              className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-slate-200 hover:border-[#F0C75E]/50 hover:text-[#F0C75E]"
+            >
               My Orders
             </a>
-            <a href="/staff/orders" className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-slate-200 hover:border-[#F0C75E]/50 hover:text-[#F0C75E]">
+            <a
+              href="/staff/orders"
+              className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-slate-200 hover:border-[#F0C75E]/50 hover:text-[#F0C75E]"
+            >
               Staff Orders
             </a>
-            <a href="/staff/users" className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-slate-200 hover:border-[#F0C75E]/50 hover:text-[#F0C75E]">
+            <a
+              href="/staff/users"
+              className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-slate-200 hover:border-[#F0C75E]/50 hover:text-[#F0C75E]"
+            >
               Staff Users
             </a>
           </div>
@@ -220,7 +261,6 @@ export default function DemoSwitcher() {
           </button>
         </div>
       )}
-
     </div>
   );
 }

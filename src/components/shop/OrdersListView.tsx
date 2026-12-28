@@ -4,11 +4,7 @@ import { useStore } from "@nanostores/react";
 import { Package, RefreshCw, ArrowRight } from "lucide-react";
 import { $auth } from "@/lib/authStore";
 import { fetchMyOrders, type OrderRecord } from "@/lib/ordersApi";
-import {
-  formatMoney,
-  ORDER_STATUS_META,
-  QUOTE_PLACEHOLDER,
-} from "@/lib/config";
+import { formatMoney, ORDER_STATUS_META, QUOTE_PLACEHOLDER } from "@/lib/config";
 import { formatCents } from "./quoteDraft";
 import SetupBanner from "./SetupBanner";
 
@@ -105,14 +101,17 @@ export default function OrdersListView() {
       <div className="flex flex-wrap items-center justify-between gap-[12px]">
         <div>
           <h1 className="text-[30px] font-extrabold text-white">My Orders</h1>
-          {!loading && !error && <p className="mt-[4px] text-[13px] text-slate-400">
-            {orders.length} {orders.length === 1 ? "order" : "orders"} placed on this account
-          </p>}
+          {!loading && !error && (
+            <p className="mt-[4px] text-[13px] text-slate-400">
+              {orders.length} {orders.length === 1 ? "order" : "orders"} placed on this account
+            </p>
+          )}
         </div>
 
         <button
           type="button"
-          disabled={loading} onClick={() => void load(viewerId)}
+          disabled={loading}
+          onClick={() => void load(viewerId)}
           className="inline-flex cursor-pointer items-center gap-[6px] rounded-full border border-white/15 bg-white/[0.04] px-[14px] py-[8px] text-[12px] font-bold text-slate-200 hover:border-[#F0C75E]/50 hover:text-[#F0C75E]"
         >
           <RefreshCw className={`h-[14px] w-[14px] ${loading ? "animate-spin" : ""}`} />
@@ -123,7 +122,11 @@ export default function OrdersListView() {
       {error && (
         <div className="mt-[18px] rounded-[8px] border border-rose-400/35 bg-rose-500/10 p-[14px] text-[13px] text-rose-200">
           {error}{" "}
-          {signIn && <a href="/login?reauth=1&next=/orders" className="underline">Sign In Again</a>}
+          {signIn && (
+            <a href="/login?reauth=1&next=/orders" className="underline">
+              Sign In Again
+            </a>
+          )}
         </div>
       )}
 
@@ -132,9 +135,7 @@ export default function OrdersListView() {
       ) : error ? null : orders.length === 0 ? (
         <div className="mt-[28px] rounded-[12px] border border-white/10 bg-[#111827]/70 p-[40px] text-center">
           <Package className="mx-auto h-[34px] w-[34px] text-slate-500" />
-          <p className="mt-[12px] text-[17px] font-bold text-white">
-            No orders yet
-          </p>
+          <p className="mt-[12px] text-[17px] font-bold text-white">No orders yet</p>
           <p className="mt-[6px] text-[13px] text-slate-400">
             Once you submit an order, you can track every step here.
           </p>
@@ -208,9 +209,7 @@ export default function OrdersListView() {
                   <div className="min-w-0 flex-1 space-y-[4px] break-words text-[13px] text-slate-300">
                     {order.order_items.slice(0, 3).map((it) => (
                       <div key={it.id}>
-                        <span className="font-semibold text-white">
-                          {it.product_name}
-                        </span>
+                        <span className="font-semibold text-white">{it.product_name}</span>
                         {it.tier_name ? ` — ${it.tier_name}` : ""}
                         {it.quantity > 1 ? ` × ${it.quantity}` : ""}
                       </div>
@@ -233,7 +232,9 @@ export default function OrdersListView() {
                             ? "$0.00"
                             : ""}
                       </span>
-                      {!order.has_quote_items && order.status === "pending" && <span className="block text-xs text-[#F0C75E]">{order.quote.message}</span>}
+                      {!order.has_quote_items && order.status === "pending" && (
+                        <span className="block text-xs text-[#F0C75E]">{order.quote.message}</span>
+                      )}
                       {order.has_quote_items && (
                         <span className="block text-[11px] text-[#F0C75E]">
                           Quote pending confirmation

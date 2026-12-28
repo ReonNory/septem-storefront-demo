@@ -17,9 +17,7 @@ export function startingPrice(p: CollectionEntry<"products">["data"]): number | 
     for (const group of p.tierGroups) for (const option of group.options) add(option);
   } else {
     const tiers = p.tiers?.length ? p.tiers : [{ name: "", price: p.price }];
-    const hasServiceFixed = tiers.some(
-      (t) => !t.quote && !("stackSize" in t && t.stackSize),
-    );
+    const hasServiceFixed = tiers.some((t) => !t.quote && !("stackSize" in t && t.stackSize));
     for (const tier of tiers) {
       if (hasServiceFixed && "stackSize" in tier && tier.stackSize) continue;
       if (!p.addons?.length || tier.name === "Custom") add(tier);

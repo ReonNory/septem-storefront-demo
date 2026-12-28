@@ -34,8 +34,7 @@ export default function HeaderActions({ discordLogoSrc }: Props) {
   const { totalCount } = getCartSummary(cart);
   const isLoggedIn = hydrated && Boolean(auth.user);
   const isStaff = hydrated && isStaffRole(auth.profile?.role);
-  const displayName =
-    auth.profile?.display_name || auth.user?.email?.split("@")[0] || "Account";
+  const displayName = auth.profile?.display_name || auth.user?.email?.split("@")[0] || "Account";
 
   return (
     <>
@@ -100,9 +99,7 @@ export default function HeaderActions({ discordLogoSrc }: Props) {
             title="My Account & Orders"
           >
             <User className="h-[16px] w-[16px] shrink-0 text-[#F0C75E] sm:h-[15px] sm:w-[15px]" />
-            <span className="hidden max-w-[110px] truncate sm:inline">
-              {displayName}
-            </span>
+            <span className="hidden max-w-[110px] truncate sm:inline">{displayName}</span>
           </a>
         ) : (
           <a
@@ -131,11 +128,24 @@ export default function HeaderActions({ discordLogoSrc }: Props) {
       </div>
 
       {hydrated && warning && (
-        <div role="alert" className="fixed inset-x-3 top-[68px] flex items-center gap-3 rounded-lg border border-amber-400/40 bg-slate-900 p-3 text-sm text-amber-100 sm:left-auto sm:max-w-sm">
+        <div
+          role="alert"
+          className="fixed inset-x-3 top-[68px] flex items-center gap-3 rounded-lg border border-amber-400/40 bg-slate-900 p-3 text-sm text-amber-100 sm:left-auto sm:max-w-sm"
+        >
           {warning}
-          {warning === staleNotice
-            ? <button type="button" onClick={() => window.location.reload()} className="p-2 underline">Reload</button>
-            : <button type="button" onClick={() => $storageNotice.set("")} className="p-2 underline">Dismiss</button>}
+          {warning === staleNotice ? (
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="p-2 underline"
+            >
+              Reload
+            </button>
+          ) : (
+            <button type="button" onClick={() => $storageNotice.set("")} className="p-2 underline">
+              Dismiss
+            </button>
+          )}
         </div>
       )}
       {hydrated && !warning && toast && (

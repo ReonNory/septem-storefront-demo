@@ -6,9 +6,7 @@ import { Icon } from "astro-icon/components";
 import ProductCard from "@/components/ProductCard.astro";
 import "@fontsource/rubik";
 
-const allProducts = (await getCollection("products")).filter(
-	(p) => !p.data.hidden,
-);
+const allProducts = (await getCollection("products")).filter((p) => !p.data.hidden);
 
 // Featured sample products shown in Top Sellers
 const batchSize = 12;
@@ -17,66 +15,65 @@ const popularProducts = allProducts.filter((p) => TOP_SELLER_IDS.includes(p.data
 
 const cats = await getCollection("categories");
 const groups = cats
-	.filter((c) => c.data.kind === "group")
-	.sort((a, b) => a.data.order - b.data.order);
+  .filter((c) => c.data.kind === "group")
+  .sort((a, b) => a.data.order - b.data.order);
 const categorySummary: Record<string, string> = {
-	"raid-coaching": "Apex encounters, legacy wings and bundles",
-	"ranked-arena": "Placements, duo sessions and VOD reviews",
-	"progression-labs": "Two-level role tracks and solo gauntlets",
-	"artifact-workshop": "Stage-by-stage relic path calculator",
-	expeditions: "Multi-zone routes and resource packs",
-	"studio-custom": "Blueprints, events and custom scopes",
+  "raid-coaching": "Apex encounters, legacy wings and bundles",
+  "ranked-arena": "Placements, duo sessions and VOD reviews",
+  "progression-labs": "Two-level role tracks and solo gauntlets",
+  "artifact-workshop": "Stage-by-stage relic path calculator",
+  expeditions: "Multi-zone routes and resource packs",
+  "studio-custom": "Blueprints, events and custom scopes",
 };
-const countOf = (name: string) =>
-	allProducts.filter((p) => p.data.category.includes(name)).length;
+const countOf = (name: string) => allProducts.filter((p) => p.data.category.includes(name)).length;
 
 const SITE_URL = "https://septem.example";
 
 const jsonLd = [
-	{
-		"@context": "https://schema.org",
-		"@type": "Organization",
-		name: "Septem",
-		url: SITE_URL,
-		logo: SITE_URL + "/logo.svg",
-		description:
-			"Septem — sanitized portfolio demo storefront built with Astro 5, React 19, and nanostores.",
-	},
-	{
-		"@context": "https://schema.org",
-		"@type": "WebSite",
-		name: "Septem",
-		url: SITE_URL,
-	},
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "Septem",
+    url: SITE_URL,
+    logo: SITE_URL + "/logo.svg",
+    description:
+      "Septem — sanitized portfolio demo storefront built with Astro 5, React 19, and nanostores.",
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "Septem",
+    url: SITE_URL,
+  },
 ];
 
 import { DISCORD_INVITE_URL as DISCORD } from "@/lib/config";
 
 const slides = [
-	{
-		image: "/images/heroes/hero-1.svg",
-		alt: "Septem Crown of Eclipse Apex Coaching banner",
-		tag: "APEX SERIES",
-		title: "Crown of Eclipse",
-		desc: "Interactive coaching catalog with multi-tier selection, reward previews, and instant guest-to-account cart merging.",
-		cta: "/products/1",
-	},
-	{
-		image: "/images/heroes/hero-2.svg",
-		alt: "Septem Starforge Relic Path calculator banner",
-		tag: "CALCULATOR",
-		title: "Starforge Relic Path",
-		desc: "Pick any completed stage to target stage for exact cumulative pricing and automatic full-path bundle savings.",
-		cta: "/products/15",
-	},
-	{
-		image: "/images/heroes/hero-3.svg",
-		alt: "Septem Ranked & Arena coaching banner",
-		tag: "ROLE DEMO",
-		title: "Try All 4 Roles Live",
-		desc: "Open the DEMO button to switch between Guest, Customer, Support, and Admin — test quotes, receipts, halts, and refund approvals.",
-		cta: "#demo-tour",
-	},
+  {
+    image: "/images/heroes/hero-1.svg",
+    alt: "Septem Crown of Eclipse Apex Coaching banner",
+    tag: "APEX SERIES",
+    title: "Crown of Eclipse",
+    desc: "Interactive coaching catalog with multi-tier selection, reward previews, and instant guest-to-account cart merging.",
+    cta: "/products/1",
+  },
+  {
+    image: "/images/heroes/hero-2.svg",
+    alt: "Septem Starforge Relic Path calculator banner",
+    tag: "CALCULATOR",
+    title: "Starforge Relic Path",
+    desc: "Pick any completed stage to target stage for exact cumulative pricing and automatic full-path bundle savings.",
+    cta: "/products/15",
+  },
+  {
+    image: "/images/heroes/hero-3.svg",
+    alt: "Septem Ranked & Arena coaching banner",
+    tag: "ROLE DEMO",
+    title: "Try All 4 Roles Live",
+    desc: "Open the DEMO button to switch between Guest, Customer, Support, and Admin — test quotes, receipts, halts, and refund approvals.",
+    cta: "#demo-tour",
+  },
 ];
 ---
 

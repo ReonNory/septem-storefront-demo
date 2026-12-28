@@ -26,9 +26,7 @@ export const GET: APIRoute = async () => {
   ]);
 
   const visibleProducts = allProducts.filter((p) => !p.data.hidden);
-  const dataBySlug = new Map<string, CategoryData>(
-    allCategories.map((c) => [c.data.slug, c.data]),
-  );
+  const dataBySlug = new Map<string, CategoryData>(allCategories.map((c) => [c.data.slug, c.data]));
 
   const products = visibleProducts.map((p) => {
     const d = p.data;
@@ -53,9 +51,7 @@ export const GET: APIRoute = async () => {
         categoryMatches(p.data.category, c.data, dataBySlug),
       );
       const href =
-        matched.length === 1
-          ? `/products/${matched[0].data.id}`
-          : `/categories/${c.data.slug}`;
+        matched.length === 1 ? `/products/${matched[0].data.id}` : `/categories/${c.data.slug}`;
       return {
         slug: c.data.slug,
         title: c.data.title,

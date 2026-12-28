@@ -155,24 +155,13 @@ function runQuoteAction(
   return { ok: true, order: buildOrderView(db, order, isStaffRole(profile.role)) };
 }
 
-export function publishQuote(
-  orderId: string,
-  version: number,
-  rows: PriceInput[],
-  zeroNote = "",
-) {
+export function publishQuote(orderId: string, version: number, rows: PriceInput[], zeroNote = "") {
   return runQuoteAction(orderId, version, (db, profile, order, trade) => {
     if (!isStaffRole(profile.role)) {
       return "Staff must submit the complete order.";
     }
 
-    const validation = validateQuoteSubmission(
-      order,
-      trade.quotes.at(-1),
-      version,
-      rows,
-      zeroNote,
-    );
+    const validation = validateQuoteSubmission(order, trade.quotes.at(-1), version, rows, zeroNote);
     if (!validation.ok) return validation.error;
 
     for (const [index, cents] of validation.updatedPrices) {

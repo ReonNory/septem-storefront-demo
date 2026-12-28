@@ -132,9 +132,7 @@ function findExistingOperation(db: DemoState, operationId: string): ExistingOper
   for (const trade of db.trades) {
     for (const entry of trade.payments) {
       if (entry.operationId === operationId) {
-        return entry.kind === "receipt"
-          ? { kind: "receipt", entry }
-          : { kind: "reversal", entry };
+        return entry.kind === "receipt" ? { kind: "receipt", entry } : { kind: "reversal", entry };
       }
     }
     for (const req of trade.paymentCorrections ?? []) {
@@ -380,7 +378,8 @@ export function recordPayment(input: RecordPaymentInput): RecordPaymentResult {
       if (!linked || normalizeReferenceKey(linked.channel, linked.reference) !== refKey) {
         return {
           ok: false,
-          error: "Linked reversed receipt does not match the reused channel and external reference.",
+          error:
+            "Linked reversed receipt does not match the reused channel and external reference.",
         };
       }
     }
@@ -925,7 +924,10 @@ export function startOrderWithException(
 
   const { subtotalCents, hasUnpricedQuote } = orderTotals(order);
   if (hasUnpricedQuote || subtotalCents <= 0 || isExemptQuote(order, trade)) {
-    return { ok: false, error: "Exception start applies only to priced orders with a partial payment." };
+    return {
+      ok: false,
+      error: "Exception start applies only to priced orders with a partial payment.",
+    };
   }
   if (!trade.lock || (requiresCustomerConfirm(order, trade) && trade.lock.via !== "customer")) {
     return { ok: false, error: "Quote confirmation and lock are required before exception start." };

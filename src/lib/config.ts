@@ -5,12 +5,7 @@ export const DISCORD_INVITE_URL = COMMUNITY_URL;
 
 export type UserRole = "admin" | "support" | "customer" | "booster";
 
-export type OrderStatus =
-  | "pending"
-  | "paid"
-  | "in_progress"
-  | "completed"
-  | "cancelled";
+export type OrderStatus = "pending" | "paid" | "in_progress" | "completed" | "cancelled";
 
 export const ORDER_STATUS_LIST: OrderStatus[] = [
   "pending",
@@ -40,8 +35,7 @@ export const ORDER_STATUS_META: Record<
     label: "Paid",
     labelZh: "Paid",
     badgeClass: "border-sky-400/40 bg-sky-400/10 text-sky-300",
-    description:
-      "Payment confirmed (simulated). Your coach is finalizing session scheduling.",
+    description: "Payment confirmed (simulated). Your coach is finalizing session scheduling.",
   },
   in_progress: {
     label: "In Progress",

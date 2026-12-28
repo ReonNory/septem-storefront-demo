@@ -4,10 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useStore } from "@nanostores/react";
 import { Users, ShieldAlert, ArrowLeft, RefreshCw, Check } from "lucide-react";
 import { $auth, isAdminRole, isStaffRole, type UserProfile } from "@/lib/authStore";
-import {
-  fetchAllProfilesForAdmin,
-  updateUserRoleByAdmin,
-} from "@/lib/ordersApi";
+import { fetchAllProfilesForAdmin, updateUserRoleByAdmin } from "@/lib/ordersApi";
 import { USER_ROLE_META, type UserRole } from "@/lib/config";
 import { useHydrated } from "./useHydrated";
 
@@ -27,7 +24,7 @@ export default function StaffUsersView() {
 
   const admin = isAdminRole(auth.profile?.role);
 
-  const dirty = admin && profiles.some(p => draftRoles[p.id] !== p.role);
+  const dirty = admin && profiles.some((p) => draftRoles[p.id] !== p.role);
   useDraftGuard("roles", dirty);
 
   const loadProfiles = useCallback(async () => {
@@ -66,9 +63,7 @@ export default function StaffUsersView() {
     return (
       <div className="mx-auto max-w-[680px] px-[24px] py-[44px]">
         <div className="rounded-[12px] border border-white/10 bg-[#111827]/80 p-[32px] text-center">
-          <h1 className="text-[24px] font-extrabold text-white">
-            Admin Sign-In Required
-          </h1>
+          <h1 className="text-[24px] font-extrabold text-white">Admin Sign-In Required</h1>
           <p className="mt-[6px] text-[14px] text-slate-400">
             Switch to Admin via the DEMO button to manage roles.
           </p>
@@ -88,11 +83,10 @@ export default function StaffUsersView() {
       <div className="mx-auto max-w-[680px] px-[24px] py-[44px]">
         <div className="rounded-[12px] border border-rose-400/35 bg-rose-500/10 p-[30px] text-center">
           <ShieldAlert className="mx-auto h-[36px] w-[36px] text-rose-300" />
-          <h1 className="mt-[12px] text-[22px] font-extrabold text-white">
-            Admin Only
-          </h1>
+          <h1 className="mt-[12px] text-[22px] font-extrabold text-white">Admin Only</h1>
           <p className="mt-[8px] text-[14px] text-rose-200">
-            Account &amp; role management is restricted to Admins. Support accounts can manage orders but cannot access user accounts or assign roles.
+            Account &amp; role management is restricted to Admins. Support accounts can manage
+            orders but cannot access user accounts or assign roles.
           </p>
           <div className="mt-[20px] flex flex-wrap justify-center gap-[10px]">
             {isStaffRole(auth.profile?.role) ? (
@@ -144,9 +138,7 @@ export default function StaffUsersView() {
       return;
     }
     const updatedProfile = res.profile;
-    setProfiles((prev) =>
-      prev.map((p) => (p.id === userId ? updatedProfile : p)),
-    );
+    setProfiles((prev) => prev.map((p) => (p.id === userId ? updatedProfile : p)));
     setSavedId(userId);
     setTimeout(() => {
       setSavedId((curr) => (curr === userId ? null : curr));
@@ -176,7 +168,9 @@ export default function StaffUsersView() {
 
         <button
           type="button"
-          onClick={() => { if (confirmDiscard()) void loadProfiles(); }}
+          onClick={() => {
+            if (confirmDiscard()) void loadProfiles();
+          }}
           className="inline-flex cursor-pointer items-center gap-[6px] rounded-full border border-white/15 bg-white/[0.04] px-[14px] py-[8px] text-[12px] font-bold text-slate-200 hover:border-[#F0C75E]/50 hover:text-[#F0C75E]"
         >
           <RefreshCw className={`h-[14px] w-[14px] ${loading ? "animate-spin" : ""}`} />

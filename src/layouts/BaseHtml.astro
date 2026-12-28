@@ -1,30 +1,26 @@
 ---
 interface Props {
-	title?: string;
-	description?: string;
-	image?: string;
-	noindex?: boolean;
-	jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  title?: string;
+  description?: string;
+  image?: string;
+  noindex?: boolean;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
 
 const SITE = "Septem";
 const SITE_URL = "https://septem.example";
 const DEFAULT_DESCRIPTION =
-	"Septem — Tactical coaching, party progression, and custom service storefront portfolio demo powered by Astro, React 19, and nanostores.";
+  "Septem — Tactical coaching, party progression, and custom service storefront portfolio demo powered by Astro, React 19, and nanostores.";
 
 const {
-	title = "Septem · Coaching & Service Storefront Demo",
-	description = DEFAULT_DESCRIPTION,
-	image = "/images/heroes/hero-1.svg",
-	noindex = true,
-	jsonLd,
+  title = "Septem · Coaching & Service Storefront Demo",
+  description = DEFAULT_DESCRIPTION,
+  image = "/images/heroes/hero-1.svg",
+  noindex = true,
+  jsonLd,
 } = Astro.props;
 
-const jsonLdList = jsonLd
-	? Array.isArray(jsonLd)
-		? jsonLd
-		: [jsonLd]
-	: [];
+const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 
 const fullTitle = title.includes(SITE) ? title : `${title} | ${SITE}`;
 const canonical = new URL(Astro.url.pathname, SITE_URL).href;

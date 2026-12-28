@@ -99,13 +99,11 @@ function changes(event: Audit) {
     "outcome",
     "version",
     "locked",
-  ].flatMap(
-    (key) => {
-      if (!(key in after) || before[key] === after[key]) return [];
-      const from = before[key] !== undefined ? `${String(before[key])} → ` : "";
-      return [`${key}: ${from}${String(after[key])}`];
-    },
-  );
+  ].flatMap((key) => {
+    if (!(key in after) || before[key] === after[key]) return [];
+    const from = before[key] !== undefined ? `${String(before[key])} → ` : "";
+    return [`${key}: ${from}${String(after[key])}`];
+  });
 }
 
 export default function AuditHistory({ source }: { source: OrderRecord | OrderRecord[] }) {
@@ -128,29 +126,28 @@ export default function AuditHistory({ source }: { source: OrderRecord | OrderRe
   }, [open, source]);
 
   const normalizedQuery = query.trim().toLowerCase();
-  const filteredEvents =
-    result?.ok
-      ? result.events
-          .slice()
-          .reverse()
-          .filter((event) => {
-            if (category !== "all" && categoryForAction(event.action) !== category) return false;
-            if (!normalizedQuery) return true;
-            const haystack = [
-              actions[event.action],
-              event.action,
-              event.actor.name,
-              event.actor.role,
-              event.orderNo ?? "",
-              event.subjectId,
-              event.reason,
-              event.internalNote,
-            ]
-              .join(" ")
-              .toLowerCase();
-            return haystack.includes(normalizedQuery);
-          })
-      : [];
+  const filteredEvents = result?.ok
+    ? result.events
+        .slice()
+        .reverse()
+        .filter((event) => {
+          if (category !== "all" && categoryForAction(event.action) !== category) return false;
+          if (!normalizedQuery) return true;
+          const haystack = [
+            actions[event.action],
+            event.action,
+            event.actor.name,
+            event.actor.role,
+            event.orderNo ?? "",
+            event.subjectId,
+            event.reason,
+            event.internalNote,
+          ]
+            .join(" ")
+            .toLowerCase();
+          return haystack.includes(normalizedQuery);
+        })
+    : [];
 
   return (
     <details
@@ -220,44 +217,44 @@ export default function AuditHistory({ source }: { source: OrderRecord | OrderRe
           ) : (
             <ol className="divide-y divide-white/10">
               {filteredEvents.map((event) => (
-                  <li key={event.id} className="space-y-1 py-3">
-                    <div className="flex flex-wrap justify-between gap-1">
-                      <strong className="text-white">{actions[event.action]}</strong>
-                      <time className="text-xs text-slate-400" dateTime={event.at}>
-                        {new Date(event.at).toLocaleString()}
-                      </time>
-                    </div>
-                    <p>
-                      {event.actor.name} · {event.actor.role}
+                <li key={event.id} className="space-y-1 py-3">
+                  <div className="flex flex-wrap justify-between gap-1">
+                    <strong className="text-white">{actions[event.action]}</strong>
+                    <time className="text-xs text-slate-400" dateTime={event.at}>
+                      {new Date(event.at).toLocaleString()}
+                    </time>
+                  </div>
+                  <p>
+                    {event.actor.name} · {event.actor.role}
+                  </p>
+                  {global && (
+                    <p className="font-mono text-xs text-amber-200">
+                      {event.orderNo ?? event.subjectId}
                     </p>
-                    {global && (
-                      <p className="font-mono text-xs text-amber-200">
-                        {event.orderNo ?? event.subjectId}
-                      </p>
-                    )}
-                    {changes(event).map((change) => (
-                      <p key={change} className="capitalize">
-                        {change}
-                      </p>
-                    ))}
-                    {event.reason && (
-                      <p>
-                        Reason: <span>{event.reason}</span>
-                      </p>
-                    )}
-                    {event.internalNote && (
-                      <p>
-                        Internal note: <span>{event.internalNote}</span>
-                      </p>
-                    )}
-                    <details className="text-xs text-slate-300">
-                      <summary className="cursor-pointer py-1">Before / after</summary>
-                      <pre className="whitespace-pre-wrap break-all rounded bg-black/30 p-2">
-                        {JSON.stringify({ before: event.before, after: event.after }, null, 2)}
-                      </pre>
-                    </details>
-                  </li>
-                ))}
+                  )}
+                  {changes(event).map((change) => (
+                    <p key={change} className="capitalize">
+                      {change}
+                    </p>
+                  ))}
+                  {event.reason && (
+                    <p>
+                      Reason: <span>{event.reason}</span>
+                    </p>
+                  )}
+                  {event.internalNote && (
+                    <p>
+                      Internal note: <span>{event.internalNote}</span>
+                    </p>
+                  )}
+                  <details className="text-xs text-slate-300">
+                    <summary className="cursor-pointer py-1">Before / after</summary>
+                    <pre className="whitespace-pre-wrap break-all rounded bg-black/30 p-2">
+                      {JSON.stringify({ before: event.before, after: event.after }, null, 2)}
+                    </pre>
+                  </details>
+                </li>
+              ))}
             </ol>
           )}
         </div>

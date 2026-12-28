@@ -1,12 +1,7 @@
 import { useState, useEffect, useRef, type FormEvent } from "react";
 import { useHydrated } from "./useHydrated";
 import { useStore } from "@nanostores/react";
-import {
-  $auth,
-  signInWithEmail,
-  signUpWithEmail,
-  signInWithDiscord,
-} from "@/lib/authStore";
+import { $auth, signInWithEmail, signUpWithEmail, signInWithDiscord } from "@/lib/authStore";
 import { isDiscordOAuthEnabled, isSupabaseConfigured } from "@/lib/supabase";
 import SetupBanner from "./SetupBanner";
 
@@ -46,13 +41,14 @@ export default function AuthForm({ mode, discordLogoSrc }: Props) {
   const waiting = cooldown > 0;
   useEffect(() => {
     if (!waiting) return;
-    const timer = window.setInterval(() => setCooldown(left => Math.max(0, left - 1)), 1000);
+    const timer = window.setInterval(() => setCooldown((left) => Math.max(0, left - 1)), 1000);
     return () => window.clearInterval(timer);
   }, [waiting]);
 
   useEffect(() => {
     // An expired token can leave a cached user until the next refresh.
-    if (mode === "login" && new URLSearchParams(window.location.search).get("reauth") === "1") return;
+    if (mode === "login" && new URLSearchParams(window.location.search).get("reauth") === "1")
+      return;
     if (auth.initialized && auth.user && !redirecting.current) {
       redirecting.current = true;
       window.location.href = getSafeNext();
@@ -139,10 +135,7 @@ export default function AuthForm({ mode, discordLogoSrc }: Props) {
     }
   };
 
-  const nextQuery =
-    hydrated && window.location.search
-      ? window.location.search
-      : "";
+  const nextQuery = hydrated && window.location.search ? window.location.search : "";
 
   return (
     <div className="mx-auto w-full max-w-[460px] px-[20px] py-[44px]">
@@ -197,13 +190,21 @@ export default function AuthForm({ mode, discordLogoSrc }: Props) {
           </>
         )}
 
-        <form noValidate onSubmit={handleSubmit} className={`space-y-[14px] ${isDiscordOAuthEnabled ? "" : "mt-[22px]"}`}>
+        <form
+          noValidate
+          onSubmit={handleSubmit}
+          className={`space-y-[14px] ${isDiscordOAuthEnabled ? "" : "mt-[22px]"}`}
+        >
           {mode === "register" && (
             <div>
-              <label htmlFor="displayName" className="mb-[5px] block text-[12px] font-semibold text-slate-300">
+              <label
+                htmlFor="displayName"
+                className="mb-[5px] block text-[12px] font-semibold text-slate-300"
+              >
                 Display Name
               </label>
-              <input id="displayName"
+              <input
+                id="displayName"
                 type="text"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
@@ -214,10 +215,14 @@ export default function AuthForm({ mode, discordLogoSrc }: Props) {
           )}
 
           <div>
-            <label htmlFor="email" className="mb-[5px] block text-[12px] font-semibold text-slate-300">
+            <label
+              htmlFor="email"
+              className="mb-[5px] block text-[12px] font-semibold text-slate-300"
+            >
               Email Address
             </label>
-            <input id="email"
+            <input
+              id="email"
               type="email"
               required
               autoComplete="email"
@@ -234,32 +239,36 @@ export default function AuthForm({ mode, discordLogoSrc }: Props) {
                 Password
               </label>
               {mode === "login" && (
-                <a href="/reset-password/" className="text-[12px] font-semibold text-[#F0C75E] hover:underline">
+                <a
+                  href="/reset-password/"
+                  className="text-[12px] font-semibold text-[#F0C75E] hover:underline"
+                >
                   Forgot password?
                 </a>
               )}
             </div>
-            <input id="password"
+            <input
+              id="password"
               type="password"
               required
-              autoComplete={
-                mode === "login" ? "current-password" : "new-password"
-              }
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder={
-                mode === "register" ? "At least 6 characters" : "Enter password"
-              }
+              placeholder={mode === "register" ? "At least 6 characters" : "Enter password"}
               className="w-full rounded-[7px] border border-white/15 bg-[#0f1422] px-[13px] py-[10px] text-[14px] text-white outline-none transition-colors focus:border-[#F0C75E]/70"
             />
           </div>
 
           {mode === "register" && (
             <div>
-              <label htmlFor="confirmPassword" className="mb-[5px] block text-[12px] font-semibold text-slate-300">
+              <label
+                htmlFor="confirmPassword"
+                className="mb-[5px] block text-[12px] font-semibold text-slate-300"
+              >
                 Confirm Password
               </label>
-              <input id="confirmPassword"
+              <input
+                id="confirmPassword"
                 type="password"
                 required
                 autoComplete="new-password"
@@ -288,11 +297,13 @@ export default function AuthForm({ mode, discordLogoSrc }: Props) {
             disabled={submitting || waiting || !isSupabaseConfigured}
             className="w-full cursor-pointer rounded-full bg-[#D9A33A] py-[12px] text-[14px] font-extrabold text-[#181104] transition-colors hover:bg-[#F0C75E] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {waiting ? `Try again in ${cooldown}s` : submitting
-              ? "Please wait..."
-              : mode === "login"
-                ? "Sign In"
-                : "Create Account"}
+            {waiting
+              ? `Try again in ${cooldown}s`
+              : submitting
+                ? "Please wait..."
+                : mode === "login"
+                  ? "Sign In"
+                  : "Create Account"}
           </button>
         </form>
 
@@ -310,10 +321,7 @@ export default function AuthForm({ mode, discordLogoSrc }: Props) {
           ) : (
             <>
               Already have an account?{" "}
-              <a
-                href={`/login${nextQuery}`}
-                className="font-bold text-[#F0C75E] hover:underline"
-              >
+              <a href={`/login${nextQuery}`} className="font-bold text-[#F0C75E] hover:underline">
                 Sign in
               </a>
             </>
@@ -321,7 +329,9 @@ export default function AuthForm({ mode, discordLogoSrc }: Props) {
         </p>
         {!isDiscordOAuthEnabled && (
           <p className="mt-[14px] text-center text-[12px] text-slate-400">
-            Static demo: try <code className="text-[#F0C75E]">player@septem.example</code> / <code className="text-[#F0C75E]">demo1234</code>, or click the <strong className="text-[#F0C75E]">DEMO</strong> button to switch roles.
+            Static demo: try <code className="text-[#F0C75E]">player@septem.example</code> /{" "}
+            <code className="text-[#F0C75E]">demo1234</code>, or click the{" "}
+            <strong className="text-[#F0C75E]">DEMO</strong> button to switch roles.
           </p>
         )}
       </div>

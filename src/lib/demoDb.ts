@@ -5,7 +5,13 @@ import { forEachSelection, selectionKey } from "./catalogSelections.mjs";
 import type { OrderStatus, UserRole } from "./config";
 import { demoIdentities, makeSeedState, nowIso, upgradeLegacyState } from "./demoSeed";
 import { makeExceptionScenariosState } from "./demoScenarios";
-import { isValidPaymentForOrder, validGuestCartLines, validLedger, validLine, validState } from "./demoValidation";
+import {
+  isValidPaymentForOrder,
+  validGuestCartLines,
+  validLedger,
+  validLine,
+  validState,
+} from "./demoValidation";
 import { isExemptQuote, orderTotals, type Audit, type Trade, type PaymentState } from "./trade";
 
 export interface DemoProfile {
@@ -142,7 +148,8 @@ export function uuid(): string {
 }
 
 export const $storageNotice = atom("");
-export const saveError = "Could not save demo data. Allow site storage or free up space, then retry.";
+export const saveError =
+  "Could not save demo data. Allow site storage or free up space, then retry.";
 export const storageError = () => $storageNotice.get() || saveError;
 
 // Each page edits the snapshot it displayed. A storage event can arrive after

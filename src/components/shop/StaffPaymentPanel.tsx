@@ -39,9 +39,7 @@ interface StaffPaymentPanelProps {
   saved: (order: OrderRecord) => void;
 }
 
-function isStaffLedgerEntries(
-  entries: OrderRecord["payments"],
-): entries is (Receipt | Reversal)[] {
+function isStaffLedgerEntries(entries: OrderRecord["payments"]): entries is (Receipt | Reversal)[] {
   return entries.every((entry) => "operationId" in entry);
 }
 
@@ -58,12 +56,16 @@ export default function StaffPaymentPanel({ order, role, saved }: StaffPaymentPa
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const hasDraft = Boolean(amountInput.trim() || reference.trim() || note.trim() || correctsReceiptId);
+  const hasDraft = Boolean(
+    amountInput.trim() || reference.trim() || note.trim() || correctsReceiptId,
+  );
   useDraftGuard(`payment:${order.id}`, hasDraft);
 
   const ledgerEntries = isStaffLedgerEntries(order.payments) ? order.payments : [];
   const reversedIds = new Set(
-    ledgerEntries.filter((entry): entry is Reversal => entry.kind === "reversal").map((r) => r.reverses),
+    ledgerEntries
+      .filter((entry): entry is Reversal => entry.kind === "reversal")
+      .map((r) => r.reverses),
   );
   const reversedReceipts = ledgerEntries.filter(
     (entry): entry is Receipt => entry.kind === "receipt" && reversedIds.has(entry.id),
@@ -212,7 +214,9 @@ export default function StaffPaymentPanel({ order, role, saved }: StaffPaymentPa
         setError(res.error || "Could not approve exception start.");
         return;
       }
-      setNotice("Exception start approved. Collect the remaining balance before marking Completed.");
+      setNotice(
+        "Exception start approved. Collect the remaining balance before marking Completed.",
+      );
       saved(res.order);
     }
   }
@@ -321,7 +325,10 @@ export default function StaffPaymentPanel({ order, role, saved }: StaffPaymentPa
       )}
 
       {canCollect && (
-        <form onSubmit={handleRecordPayment} className="space-y-3 rounded-lg border border-white/10 bg-black/20 p-3">
+        <form
+          onSubmit={handleRecordPayment}
+          className="space-y-3 rounded-lg border border-white/10 bg-black/20 p-3"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-semibold text-slate-300">
               Record simulated payment · Amount and channel required; reference and note optional
@@ -343,7 +350,10 @@ export default function StaffPaymentPanel({ order, role, saved }: StaffPaymentPa
           </div>
 
           <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-            <label htmlFor={`${idPrefix}-amount`} className="flex flex-col gap-1 text-xs text-slate-300">
+            <label
+              htmlFor={`${idPrefix}-amount`}
+              className="flex flex-col gap-1 text-xs text-slate-300"
+            >
               Amount (USD)
               <input
                 id={`${idPrefix}-amount`}
@@ -356,7 +366,10 @@ export default function StaffPaymentPanel({ order, role, saved }: StaffPaymentPa
               />
             </label>
 
-            <label htmlFor={`${idPrefix}-channel`} className="flex flex-col gap-1 text-xs text-slate-300">
+            <label
+              htmlFor={`${idPrefix}-channel`}
+              className="flex flex-col gap-1 text-xs text-slate-300"
+            >
               Simulated channel
               <select
                 id={`${idPrefix}-channel`}
@@ -372,7 +385,10 @@ export default function StaffPaymentPanel({ order, role, saved }: StaffPaymentPa
               </select>
             </label>
 
-            <label htmlFor={`${idPrefix}-ref`} className="flex flex-col gap-1 text-xs text-slate-300">
+            <label
+              htmlFor={`${idPrefix}-ref`}
+              className="flex flex-col gap-1 text-xs text-slate-300"
+            >
               External reference (optional)
               <input
                 id={`${idPrefix}-ref`}
@@ -384,7 +400,10 @@ export default function StaffPaymentPanel({ order, role, saved }: StaffPaymentPa
               />
             </label>
 
-            <label htmlFor={`${idPrefix}-note`} className="flex flex-col gap-1 text-xs text-slate-300">
+            <label
+              htmlFor={`${idPrefix}-note`}
+              className="flex flex-col gap-1 text-xs text-slate-300"
+            >
               Internal note (optional)
               <input
                 id={`${idPrefix}-note`}
@@ -398,7 +417,10 @@ export default function StaffPaymentPanel({ order, role, saved }: StaffPaymentPa
           </div>
 
           {reversedReceipts.length > 0 && (
-            <label htmlFor={`${idPrefix}-corrects`} className="flex flex-col gap-1 text-xs text-slate-300">
+            <label
+              htmlFor={`${idPrefix}-corrects`}
+              className="flex flex-col gap-1 text-xs text-slate-300"
+            >
               Link reversed receipt (optional; required if reusing its reference)
               <select
                 id={`${idPrefix}-corrects`}
@@ -458,9 +480,7 @@ export default function StaffPaymentPanel({ order, role, saved }: StaffPaymentPa
                     className="rounded-lg border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-100"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-bold">
-                        Reversal −{formatCents(entry.cents)}
-                      </span>
+                      <span className="font-bold">Reversal −{formatCents(entry.cents)}</span>
                       <span className="text-rose-200/80">
                         {entry.actor.name} · {new Date(entry.at).toLocaleString()}
                       </span>
@@ -479,7 +499,9 @@ export default function StaffPaymentPanel({ order, role, saved }: StaffPaymentPa
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="flex flex-wrap items-center gap-2">
-                      <strong className={isReversed ? "text-slate-400 line-through" : "text-emerald-300"}>
+                      <strong
+                        className={isReversed ? "text-slate-400 line-through" : "text-emerald-300"}
+                      >
                         +{formatCents(entry.cents)}
                       </strong>
                       <span className="text-slate-200">{entry.channel}</span>
@@ -499,9 +521,7 @@ export default function StaffPaymentPanel({ order, role, saved }: StaffPaymentPa
                     </span>
                   </div>
 
-                  {entry.note && (
-                    <p className="mt-1 text-slate-300">Note: {entry.note}</p>
-                  )}
+                  {entry.note && <p className="mt-1 text-slate-300">Note: {entry.note}</p>}
 
                   {openReq && (
                     <div className="mt-2 rounded border border-amber-400/35 bg-amber-500/10 p-2 text-amber-100">

@@ -1,22 +1,8 @@
 import { useHydrated } from "./useHydrated";
 import { useState, useEffect, type FormEvent } from "react";
 import { useStore } from "@nanostores/react";
-import {
-  Heart,
-  ShoppingCart,
-  Package,
-  ShieldCheck,
-  Users,
-  LogOut,
-  Check,
-} from "lucide-react";
-import {
-  $auth,
-  isAdminRole,
-  isStaffRole,
-  signOut,
-  updateMyProfile,
-} from "@/lib/authStore";
+import { Heart, ShoppingCart, Package, ShieldCheck, Users, LogOut, Check } from "lucide-react";
+import { $auth, isAdminRole, isStaffRole, signOut, updateMyProfile } from "@/lib/authStore";
 import { $cart, getCartSummary } from "@/lib/cartStore";
 import { $favorites } from "@/lib/favoritesStore";
 import { USER_ROLE_META } from "@/lib/config";
@@ -54,9 +40,7 @@ export default function AccountView() {
       <div className="mx-auto max-w-[680px] px-[24px] py-[44px] space-y-[20px]">
         <SetupBanner />
         <div className="rounded-[12px] border border-white/10 bg-[#111827]/75 p-[32px] text-center">
-          <h1 className="text-[26px] font-extrabold text-white">
-            Sign in to view your account
-          </h1>
+          <h1 className="text-[26px] font-extrabold text-white">Sign in to view your account</h1>
           <p className="mt-[10px] text-[14px] text-slate-400">
             Track your orders, manage saved services, and sync your cart across devices.
           </p>
@@ -178,9 +162,7 @@ export default function AccountView() {
             className="group rounded-[10px] border border-[#F0C75E]/35 bg-[#F0C75E]/[0.07] p-[20px] transition-colors hover:border-[#F0C75E]"
           >
             <ShieldCheck className="h-[22px] w-[22px] text-[#F0C75E]" />
-            <h2 className="mt-[12px] text-[17px] font-bold text-[#F0C75E]">
-              Staff Orders Console
-            </h2>
+            <h2 className="mt-[12px] text-[17px] font-bold text-[#F0C75E]">Staff Orders Console</h2>
             <p className="mt-[4px] text-[13px] text-slate-300">
               View all customer orders, update status, and confirm custom quote prices.
             </p>
@@ -215,10 +197,14 @@ export default function AccountView() {
 
         <div className="mt-[18px] grid gap-[16px] sm:grid-cols-2">
           <div>
-            <label htmlFor="account-name" className="mb-[5px] block text-[12px] font-semibold text-slate-300">
+            <label
+              htmlFor="account-name"
+              className="mb-[5px] block text-[12px] font-semibold text-slate-300"
+            >
               Display Name
             </label>
-            <input id="account-name"
+            <input
+              id="account-name"
               type="text"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
@@ -227,10 +213,14 @@ export default function AccountView() {
           </div>
 
           <div>
-            <label htmlFor="account-contact" className="mb-[5px] block text-[12px] font-semibold text-slate-300">
+            <label
+              htmlFor="account-contact"
+              className="mb-[5px] block text-[12px] font-semibold text-slate-300"
+            >
               Contact Handle
             </label>
-            <input id="account-contact"
+            <input
+              id="account-contact"
               type="text"
               value={discordUsername}
               onChange={(e) => setDiscordUsername(e.target.value)}

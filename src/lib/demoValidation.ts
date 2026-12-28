@@ -95,7 +95,10 @@ export function validLine(line: unknown): boolean {
 }
 
 export function validGuestCartLines(value: unknown): value is CartItem[] {
-  return Array.isArray(value) && value.every((item) => validLine(item) && typeof item.item_key === "string");
+  return (
+    Array.isArray(value) &&
+    value.every((item) => validLine(item) && typeof item.item_key === "string")
+  );
 }
 
 export function validOrder(order: DemoOrder | undefined | null): boolean {
@@ -201,7 +204,8 @@ function expectedFulfillment(order: DemoOrder, trade: Trade): Trade["fulfillment
 
 export function validOrderLedger(order: DemoOrder, trade: Trade | undefined): boolean {
   if (!trade || "payment" in trade || !Array.isArray(trade.quotes)) return false;
-  if (trade.migratedStatus !== undefined && !ORDER_STATUS_LIST.includes(trade.migratedStatus)) return false;
+  if (trade.migratedStatus !== undefined && !ORDER_STATUS_LIST.includes(trade.migratedStatus))
+    return false;
   if (trade.paymentEvidence !== "verified" && trade.paymentEvidence !== "unverified") return false;
   if (
     !validPayments(order, trade) ||
@@ -230,7 +234,11 @@ export function validOrderLedger(order: DemoOrder, trade: Trade | undefined): bo
   ) {
     return false;
   }
-  const validPayment = isValidPaymentForOrder(order.status, paymentFacts(order, trade).payment, exempt);
+  const validPayment = isValidPaymentForOrder(
+    order.status,
+    paymentFacts(order, trade).payment,
+    exempt,
+  );
 
   return (
     trade.orderId === order.id &&
@@ -380,10 +388,7 @@ function validateCancellationAudits(
     }
 
     if (req.resolution) {
-      if (
-        seenEntryIds.has(req.resolution.id) ||
-        seenOperationIds.has(req.resolution.operationId)
-      ) {
+      if (seenEntryIds.has(req.resolution.id) || seenOperationIds.has(req.resolution.operationId)) {
         return false;
       }
       seenEntryIds.add(req.resolution.id);
@@ -686,15 +691,7 @@ export function validLedger(db: DemoState): boolean {
       return false;
     }
 
-    if (
-      !validateRefundAudits(
-        db.audit,
-        order.id,
-        trade.refunds,
-        seenEntryIds,
-        seenOperationIds,
-      )
-    ) {
+    if (!validateRefundAudits(db.audit, order.id, trade.refunds, seenEntryIds, seenOperationIds)) {
       return false;
     }
   }

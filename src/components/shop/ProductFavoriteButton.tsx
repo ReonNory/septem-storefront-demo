@@ -49,12 +49,18 @@ export default function ProductFavoriteButton({ productId }: Props) {
             ? "border-[#F0C75E]/70 bg-[#F0C75E]/15 text-[#F0C75E]"
             : "border-white/25 bg-white/[0.06] text-white hover:border-[#F0C75E]/60 hover:text-[#F0C75E]"
         }`}
-        title={!ready ? "Save to favorites" : auth.user ? (isFav ? "Remove from favorites" : "Save to favorites") : "Sign in to save to favorites"}
+        title={
+          !ready
+            ? "Save to favorites"
+            : auth.user
+              ? isFav
+                ? "Remove from favorites"
+                : "Save to favorites"
+              : "Sign in to save to favorites"
+        }
       >
         <Heart className={`h-[14px] w-[14px] ${isFav ? "fill-current" : ""}`} />
-        <span className="min-w-[48px]">
-          {isFav ? "Saved" : "Favorite"}
-        </span>
+        <span className="min-w-[48px]">{isFav ? "Saved" : "Favorite"}</span>
       </button>
       {hint && <span className="text-[11px] text-rose-400">{hint}</span>}
     </div>

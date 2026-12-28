@@ -109,12 +109,7 @@ export type ExceptionStart = Entry & {
   operationId: string;
 };
 
-export type CancellationStatus =
-  | "requested"
-  | "approved"
-  | "completed"
-  | "rejected"
-  | "withdrawn";
+export type CancellationStatus = "requested" | "approved" | "completed" | "rejected" | "withdrawn";
 
 export type CancellationHalt = Entry & {
   operationId: string;
@@ -149,12 +144,7 @@ export const REFUND_TYPES = [
 export type RefundType = (typeof REFUND_TYPES)[number];
 
 export type RefundStatus =
-  | "review"
-  | "approved"
-  | "completed"
-  | "rejected"
-  | "verification"
-  | "failed";
+  "review" | "approved" | "completed" | "rejected" | "verification" | "failed";
 
 export type RefundSummaryState = "none" | "partial" | "refunded";
 
@@ -255,7 +245,10 @@ export function isExemptQuote(order: DemoOrder, trade: Trade): boolean {
 }
 
 // Only validated ledgers reach the view. Approval is version-specific.
-export function paymentFacts(order: DemoOrder, trade: Trade): {
+export function paymentFacts(
+  order: DemoOrder,
+  trade: Trade,
+): {
   payment: PaymentState;
   paidCents: number | null;
 } {
@@ -301,9 +294,7 @@ export function pendingCorrectionRequests(trade: Trade): PaymentCorrectionReques
 }
 
 export function activeCancellationRequest(trade: Trade): CancellationRequest | undefined {
-  return trade.cancellations.find(
-    (req) => req.status === "requested" || req.status === "approved",
-  );
+  return trade.cancellations.find((req) => req.status === "requested" || req.status === "approved");
 }
 
 export function hasActiveCancellation(trade: Trade): boolean {
@@ -323,10 +314,7 @@ export function canDirectCancelOrder(order: DemoOrder, trade: Trade): boolean {
 
 export function isActiveRefundStatus(status: RefundStatus): boolean {
   return (
-    status === "review" ||
-    status === "approved" ||
-    status === "verification" ||
-    status === "failed"
+    status === "review" || status === "approved" || status === "verification" || status === "failed"
   );
 }
 
@@ -370,9 +358,7 @@ export function reservedRefundCents(trade: Trade): number {
   return approval?.approvedCents ?? 0;
 }
 
-export function allowedRefundTypesForOrder(
-  order: Pick<DemoOrder, "status">,
-): RefundType[] {
+export function allowedRefundTypesForOrder(order: Pick<DemoOrder, "status">): RefundType[] {
   if (order.status === "cancelled") {
     return ["Full Cancellation Refund", "Partial Cancellation Refund", "Other"];
   }
